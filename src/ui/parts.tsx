@@ -1,0 +1,106 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { STATUS_LABEL } from '../domain/fields'
+import type { FieldStatus } from '../domain/types'
+
+/** Linh vật: chiếc phao nhỏ có mắt chấm. */
+export function Mascot({ size = 120, mood = 'calm' }: { size?: number; mood?: 'calm' | 'happy' | 'think' }) {
+  const mouth =
+    mood === 'happy' ? 'M52 85 q8 7 16 0' : mood === 'think' ? 'M53 86 h14' : 'M53 85 q7 4 14 0'
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" className="bob">
+      <path d="M6 96 q14 -8 27 0 t27 0 t27 0 t27 0" fill="none" stroke="#9fd0f5" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="60" cy="58" r="34" fill="none" stroke="#e24d3c" strokeWidth="20" />
+      <circle cx="60" cy="58" r="34" fill="none" stroke="#fff7ee" strokeWidth="20" strokeDasharray="17.8 35.6" strokeDashoffset="8.9" />
+      <circle cx="60" cy="58" r="44" fill="none" stroke="#2b2622" strokeWidth="2" opacity=".12" />
+      <circle cx="48" cy="80" r="3.6" fill="#2b2622" />
+      <circle cx="72" cy="80" r="3.6" fill="#2b2622" />
+      <path d={mouth} fill="none" stroke="#2b2622" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="42" cy="86" r="3" fill="#ff9a7a" opacity=".7" />
+      <circle cx="78" cy="86" r="3" fill="#ff9a7a" opacity=".7" />
+    </svg>
+  )
+}
+
+export function Top({ back, where }: { back?: string; where?: string }) {
+  return (
+    <div className="top">
+      {back != null && (
+        <a className="back" href={back} aria-label="Quay lại">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </a>
+      )}
+      {where && <span className="where">{where}</span>}
+    </div>
+  )
+}
+
+export function StatusChip({ s }: { s: FieldStatus }) {
+  return <span className={`st st-${s}`}>{STATUS_LABEL[s]}</span>
+}
+
+export function Estimate() {
+  return <p className="note">Ước tính theo số bạn đã xác nhận, không phải tư vấn tài chính. Floaty không kết nối với ngân hàng nào.</p>
+}
+
+const icons = {
+  home: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z" />
+    </svg>
+  ),
+  cal: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="5" width="16" height="15" rx="3" />
+      <path d="M8 3v4M16 3v4M4 10h16" />
+    </svg>
+  ),
+  gear: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+    </svg>
+  ),
+}
+
+export function Tabs({ route }: { route: string }) {
+  const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') : route.startsWith(p))
+  return (
+    <div className="tabs">
+      <nav aria-label="Điều hướng chính">
+        <a href="#/" className={on('#/') ? 'on' : ''}>
+          {icons.home}Khoản vay
+        </a>
+        <a href="#/moc" className={on('#/moc') ? 'on' : ''}>
+          {icons.cal}Mốc
+        </a>
+        <a href="#/cai-dat" className={on('#/cai-dat') ? 'on' : ''}>
+          {icons.gear}Dữ liệu
+        </a>
+      </nav>
+    </div>
+  )
+}
+
+export function useToast(): [ReactNode, (m: string) => void] {
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => {
+    if (!msg) return
+    const t = setTimeout(() => setMsg(null), 2200)
+    return () => clearTimeout(t)
+  }, [msg])
+  return [msg ? <div className="toast" role="status">{msg}</div> : null, setMsg]
+}
+
+export function download(name: string, text: string, type: string) {
+  const blob = new Blob([text], { type })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

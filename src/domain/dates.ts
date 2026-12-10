@@ -1,0 +1,47 @@
+/** Ngày dạng YYYY-MM-DD, tính theo lịch, không theo múi giờ. */
+
+export function parse(d: string): { y: number; m: number; day: number } {
+  const [y, m, day] = d.split('-').map(Number)
+  return { y, m, day }
+}
+
+function daysInMonth(y: number, m: number): number {
+  return new Date(Date.UTC(y, m, 0)).getUTCDate()
+}
+
+export function fmtISO(y: number, m: number, day: number): string {
+  return `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/** Cộng n tháng, giữ ngày; tháng ngắn hơn thì lùi về ngày cuối tháng. */
+export function addMonths(d: string, n: number): string {
+  const { y, m, day } = parse(d)
+  const idx = y * 12 + (m - 1) + n
+  const ny = Math.floor(idx / 12)
+  const nm = (idx % 12) + 1
+  return fmtISO(ny, nm, Math.min(day, daysInMonth(ny, nm)))
+}
+
+export function toUTC(d: string): number {
+  const { y, m, day } = parse(d)
+  return Date.UTC(y, m - 1, day)
+}
+
+export function daysBetween(a: string, b: string): number {
+  return Math.round((toUTC(b) - toUTC(a)) / 86400000)
+}
+
+export function todayISO(now = new Date()): string {
+  return fmtISO(now.getFullYear(), now.getMonth() + 1, now.getDate())
+}
+
+export function fmtVN(d: string): string {
+  const { y, m, day } = parse(d)
+  return `${String(day).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`
+}
+
+export function isISODate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
+  const { y, m, day } = parse(s)
+  return m >= 1 && m <= 12 && day >= 1 && day <= daysInMonth(y, m)
+}
