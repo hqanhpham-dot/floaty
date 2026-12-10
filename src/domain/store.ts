@@ -21,11 +21,19 @@ export function load(): Saved {
 }
 
 export function save(data: Saved): void {
-  localStorage.setItem(KEY, JSON.stringify(data))
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data))
+  } catch {
+    // Trình duyệt chặn bộ nhớ: app vẫn chạy, chỉ không giữ được dữ liệu sau khi đóng.
+  }
 }
 
 export function wipe(): void {
-  localStorage.removeItem(KEY)
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    // như trên
+  }
 }
 
 export function newId(): string {
