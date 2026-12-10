@@ -1,0 +1,298 @@
+import { useStore } from '../App'
+import { allActions, type Action } from '../domain/actions'
+import { addMonths, fmtVN } from '../domain/dates'
+import { promoMonths } from '../domain/calc'
+import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
+import { forecast, overview, promoJump } from '../domain/forecast'
+import { money, pct } from '../domain/format'
+import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
+import type { Loan } from '../domain/types'
+import { LevelPill, Mascot, Term } from '../ui/parts'
+import { KindIcon } from './Home'
+
+function oneLine(l: Loan, today: string): string {
+  const s = loanState(l, today)
+  if (s === 'draft') return 'Còn thiếu vài ô để tính'
+  if (s === 'unsigned') return `${money(l.principal)} · chưa giải ngân`
+  if (s === 'promo') return `${money(l.principal)} · hết ưu đãi ${fmtVN(addMonths(l.disbursedOn, promoMonths(l)))}`
+  if (s === 'floating') {
+    const last = l.rateLog.at(-1)
+    return last ? `Lãi bạn ghi gần nhất: ${pct(last.rate)}` : 'Đã hết ưu đãi, chưa ghi lãi mới'
+  }
+  return 'Đã tất toán'
+}
+
+const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high: 'high', watch: 'watch', info: 'info' }
+const ACTION_TAG: Record<Action['level'], string> = { high: 'Gấp', watch: 'Cần làm', info: 'Để ý' }
+
+function Empty() {
+  const { loadSamples } = useStore()
+  return (
+    <div className="hero">
+      <Mascot size={140} />
+      <h1>Hết ưu đãi, mỗi tháng bạn trả bao nhiêu?</h1>
+      <p className="lead">
+        Floaty giúp bạn hiểu khoản vay mua nhà, mua xe, thấy trước tiền trả khi lãi đổi, và biết việc cần làm tiếp theo.
+      </p>
+      <div className="list" style={{ textAlign: 'left', marginTop: 8 }}>
+        <a className="li" href="#/them/nhanh/nha">
+          <span style={{ flex: 1 }}>
+            <b>Nhập nhanh 6 con số</b>
+            <p>Số tiền, kỳ hạn, lãi ưu đãi, ngày giải ngân. Khoảng 1 phút, bổ sung sau cũng được.</p>
+          </span>
+        </a>
+        <a className="li" href="#/them">
+          <span style={{ flex: 1 }}>
+            <b>Chụp hợp đồng để AI đọc</b>
+            <p>Bạn xác nhận từng ô trước khi Floaty dùng để tính.</p>
+          </span>
+        </a>
+        <a className="li" href="#/goi-vay">
+          <span style={{ flex: 1 }}>
+            <b>Chưa vay, đang so vài gói</b>
+            <p>Đặt các gói cạnh nhau, xem tiền trả và chi phí cả kỳ.</p>
+          </span>
+        </a>
+      </div>
+      <button className="btn sec" onClick={loadSamples}>
+        Xem thử với dữ liệu mẫu
+      </button>
+      <p className="note" style={{ textAlign: 'center' }}>
+        Không cần tài khoản. Dữ liệu lưu trong trình duyệt trên máy này.
+      </p>
+    </div>
+  )
+}
+
+export function Dashboard() {
+  const { loans, profile, today } = useStore()
+  if (loans.length === 0) return <Empty />
+
+  const ov = overview(loans, today)
+  const actions = allActions(loans, today)
+  const urgent = actions.filter((a) => a.level === 'high').length
+  const todo = actions.filter((a) => a.level !== 'info').length
+  const headline = urgent ? `Có ${urgent} việc nên làm sớm` : todo ? `Có ${todo} việc cần bạn xem` : 'Chưa có việc gấp'
+  const active = loans.filter((l) => !l.settled)
+  const h = household(loans, profile, today)
+  const afford = affordability(h)
+  const cash = cashSafety(h, profile)
+  const fc = forecast(loans, today, 6, STRESS)
+  const fcMax = Math.max(1, ...fc.map((f) => f.stress))
+  const hasFc = fc.some((f) => f.base > 0)
+  const jumps = active.map((l) => ({ l, j: promoJump(l, today) })).filter((x) => x.j && x.j.date <= addMonths(today, 6))
+  const isSample = loans.some((l) => l.isSample)
+
+  return (
+    <>
+      <p className="hi">Floaty</p>
+      <h1>{headline}</h1>
+      {isSample && (
+        <p className="note" style={{ marginTop: 0 }}>
+          Đang có dữ liệu mẫu (tên có chữ “mẫu”). Xoá ở tab Dữ liệu khi bạn nhập khoản vay thật.
+        </p>
+      )}
+
+      <section className="ov" aria-label="Tổng quan">
+        <small>Tổng dư nợ hiện tại</small>
+        <div className="num">{ov.tracked ? money(ov.balance) : '—'}</div>
+        <div className="stats">
+          <div>
+            <small>Khoản vay đang có</small>
+            <b>{ov.count}</b>
+          </div>
+          <div>
+            <small>Phải trả kỳ tới</small>
+            <b>{ov.nextMonthly ? money(ov.nextMonthly) : '—'}</b>
+          </div>
+        </div>
+        <p className="note2">
+          {Object.entries(ov.states)
+            .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)
+            .join(' · ')}
+          {ov.tracked < ov.count && `. ${ov.count - ov.tracked} khoản chưa đủ số hoặc chưa giải ngân nên chưa cộng vào.`}
+        </p>
+      </section>
+
+      <section className="sec">
+        <div className="sec-h">
+          <h2>Việc cần làm</h2>
+          {actions.length > 4 && <span className="hint">{actions.length} việc</span>}
+        </div>
+        {actions.length === 0 ? (
+          <div className="list">
+            <div className="li">
+              <span>
+                <b>Không có mốc nào trong 90 ngày tới</b>
+                <p>Floaty nhắc khi gần hết ưu đãi, gần kỳ điều chỉnh lãi hoặc khi phí trả trước sắp giảm.</p>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="list">
+            {actions.slice(0, 4).map((a) => (
+              <a key={a.id} className="li" href={a.cta.href}>
+                <span style={{ flex: 1 }}>
+                  <LevelPill level={ACTION_LEVEL[a.level]}>{ACTION_TAG[a.level]}</LevelPill>
+                  <b style={{ marginTop: 6 }}>{a.title}</b>
+                  <p>{a.reason}</p>
+                  <span className="go">{a.cta.label} →</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
+        {actions.length > 4 && (
+          <details className="more">
+            <summary>Xem thêm {actions.length - 4} việc</summary>
+            <div className="list" style={{ marginTop: 10 }}>
+              {actions.slice(4).map((a) => (
+                <a key={a.id} className="li" href={a.cta.href}>
+                  <span style={{ flex: 1 }}>
+                    <b>{a.title}</b>
+                    <p>{a.reason}</p>
+                    <span className="go">{a.cta.label} →</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
+
+      <section className="sec">
+        <div className="sec-h">
+          <h2>Sức khoẻ khoản vay</h2>
+        </div>
+        <div className="list">
+          {[afford, cash].map((c) => (
+            <a key={c.key} className="li" href="#/thu-chi">
+              <span style={{ flex: 1 }}>
+                <b>{c.title}</b>
+                <p>{c.reason}</p>
+              </span>
+              <span className="right">
+                <LevelPill level={c.level}>{LEVEL_LABEL[c.level]}</LevelPill>
+              </span>
+            </a>
+          ))}
+          {active.map((l) => {
+            const cs = loanHealth(l, loans, profile, today).filter((c) => c.key === 'rate' || c.key === 'fees' || c.key === 'data')
+            const lv = cs.reduce<Level>((m, c) => worse(m, c.level), 'unknown')
+            const worst = cs.find((c) => c.level === lv) ?? cs[0]
+            return (
+              <a key={l.id} className="li" href={`#/vay/${l.id}/suc-khoe`}>
+                <span style={{ flex: 1 }}>
+                  <b>{l.name}</b>
+                  <p>
+                    {worst.title}: {worst.reason}
+                  </p>
+                </span>
+                <span className="right">
+                  <LevelPill level={lv}>{LEVEL_LABEL[lv]}</LevelPill>
+                </span>
+              </a>
+            )
+          })}
+        </div>
+        <p className="note">Không có điểm tổng. Mỗi dòng có lý do riêng, bấm vào để xem cách tính.</p>
+      </section>
+
+      <section className="sec">
+        <div className="sec-h">
+          <h2>6 tháng tới</h2>
+        </div>
+        {hasFc ? (
+          <div className="fc">
+            {fc.map((f) => (
+              <div className="rowm" key={f.ym}>
+                <span>T{Number(f.ym.slice(5))}</span>
+                <div className="track" aria-label={`Tháng ${f.ym}: ${money(f.base)}${f.stress > f.base ? `, nếu lãi tăng ${STRESS} điểm ${money(f.stress)}` : ''}`}>
+                  <i className="s" style={{ width: `${(f.stress / fcMax) * 100}%` }} />
+                  <i className="b" style={{ width: `${(f.base / fcMax) * 100}%` }} />
+                </div>
+                <span className="val">
+                  {money(f.base)}
+                  {f.partial ? '*' : ''}
+                </span>
+              </div>
+            ))}
+            <div className="legend">
+              <span>
+                <i style={{ background: 'var(--ink)' }} />
+                Tiền trả theo lãi hiện tại
+              </span>
+              <span>
+                <i style={{ background: 'repeating-linear-gradient(135deg, var(--high) 0 4px, var(--high-s) 4px 7px)' }} />
+                Thêm nếu lãi tăng {STRESS} điểm
+              </span>
+            </div>
+            {fc.some((f) => f.partial) && <p className="hint">* Chưa tính khoản vay chưa biết lãi sau ưu đãi.</p>}
+          </div>
+        ) : (
+          <div className="list">
+            <div className="li">
+              <span>
+                <b>Chưa đủ dữ liệu để dự báo</b>
+                <p>Cần ít nhất một khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+              </span>
+            </div>
+          </div>
+        )}
+        {(jumps.length > 0 || hasFc) && (
+          <div className="list" style={{ marginTop: 12 }}>
+            {jumps.map(({ l, j }) => (
+              <a key={l.id} className="li" href={`#/vay/${l.id}/kich-ban`}>
+                <span style={{ flex: 1 }}>
+                  <b>Hết ưu đãi {fmtVN(j!.date)}</b>
+                  <p>
+                    {l.name}: từ {money(j!.before)} lên khoảng {money(j!.after)} mỗi kỳ theo công thức <Term k="lai-co-so">lãi cơ sở</Term> +{' '}
+                    <Term k="bien-do">biên độ</Term>.
+                  </p>
+                </span>
+              </a>
+            ))}
+            {hasFc && (
+              <div className="li">
+                <span>
+                  <b>Nếu lãi cơ sở tăng {STRESS} điểm</b>
+                  <p>
+                    Tháng cao nhất có thể thêm khoảng {money(Math.max(...fc.map((f) => f.stress - f.base)))}. Chỉ áp từ lần lãi đổi tới của mỗi khoản
+                    vay.
+                  </p>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="sec">
+        <div className="sec-h">
+          <h2>Khoản vay</h2>
+          <a href="#/moc">Lịch mốc</a>
+        </div>
+        {loans.map((l) => {
+          const s = loanState(l, today)
+          return (
+            <a key={l.id} className="loanrow" href={`#/vay/${l.id}`}>
+              <span className={`blob s-${s}`}>
+                <KindIcon kind={l.kind} />
+              </span>
+              <span style={{ flex: 1 }}>
+                <b>{l.name}</b>
+                <span>{oneLine(l, today)}</span>
+              </span>
+              <span className="pill" style={{ background: 'var(--bg)' }}>
+                {STATE_LABEL[s]}
+              </span>
+            </a>
+          )
+        })}
+        <a className="btn" href="#/them">
+          Thêm khoản vay
+        </a>
+      </section>
+    </>
+  )
+}

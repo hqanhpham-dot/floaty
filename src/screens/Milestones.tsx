@@ -34,7 +34,7 @@ function List({ items }: { items: { m: Milestone; loan?: Loan }[] }) {
 }
 
 export function MilestonesScreen({ loan }: { loan: Loan }) {
-  const { today } = useStore()
+  const { today, track } = useStore()
   const ms = milestones(loan, 4, today)
   return (
     <>
@@ -46,7 +46,10 @@ export function MilestonesScreen({ loan }: { loan: Loan }) {
       ) : (
         <>
           <List items={ms.map((m) => ({ m }))} />
-          <button className="btn" onClick={() => download(`floaty-${loan.id}.ics`, toICS(loan, ms), 'text/calendar')}>
+          <button className="btn" onClick={() => {
+            download(`floaty-${loan.id}.ics`, toICS(loan, ms), 'text/calendar')
+            track('ics_downloaded', { loanId: loan.id })
+          }}>
             Thêm vào lịch (.ics)
           </button>
         </>

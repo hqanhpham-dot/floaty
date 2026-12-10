@@ -1,11 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { todayISO } from './domain/dates'
-import { load, save, wipe, type Saved } from './domain/store'
-import { sampleLoans } from './domain/samples'
-import type { Loan } from './domain/types'
+import { checklistItems, hasMinimum } from './domain/fields'
+import { appendHistory, diffLoan } from './domain/history'
+import { VALUE_EVENTS } from './domain/events'
+import { load, save, wipe, emptySaved, type Saved } from './domain/store'
+import { sampleLoans, sampleOffers, sampleProfile } from './domain/samples'
+import type { AppEvent, EventName, Loan, Offer, Profile } from './domain/types'
 import { Tabs } from './ui/parts'
-import { HomeScreen } from './screens/Home'
+import { Dashboard } from './screens/Dashboard'
 import { NewLoan, PhotoRead } from './screens/NewLoan'
+import { QuickLoan } from './screens/QuickLoan'
 import { EditLoan } from './screens/EditLoan'
 import { LoanHome } from './screens/LoanHome'
 import { Checklist } from './screens/Checklist'
@@ -15,16 +19,29 @@ import { MilestonesScreen, AllMilestones } from './screens/Milestones'
 import { RateScreen } from './screens/Rate'
 import { CompareScreen } from './screens/Compare'
 import { Settings } from './screens/Settings'
+import { HealthScreen } from './screens/Health'
+import { HistoryScreen } from './screens/History'
+import { OffersList, OfferEdit, OffersCompare } from './screens/Offers'
+import { CashFlow } from './screens/CashFlow'
 
-interface Store {
+export interface Store {
   loans: Loan[]
+  offers: Offer[]
+  profile: Profile
+  events: AppEvent[]
   today: string
   upsert: (l: Loan) => void
-  /** Sửa khoản vay từ bản mới nhất trong bộ nhớ, tránh ghi đè khi thao tác nhanh. */
+  /** Sửa khoản vay từ bản mới nhất trong bộ nhớ; ghi lịch sử sửa. */
   patch: (id: string, fn: (l: Loan) => Loan) => void
   remove: (id: string) => void
-  replaceAll: (d: Saved | null) => void
-  /** Ảnh vừa đọc, chỉ giữ trong bộ nhớ của trang, không lưu. */
+  replaceAll: (d: Saved | null, label: string) => void
+  setProfile: (fn: (p: Profile) => Profile) => void
+  upsertOffer: (o: Offer) => void
+  removeOffer: (id: string) => void
+  loadSamples: () => void
+  track: (name: EventName, extra?: Omit<AppEvent, 't' | 'name'>) => void
+  /** Chạy một thay đổi lớn và cho phép hoàn tác trong 8 giây. */
+  withUndo: (label: string, fn: (d: Saved) => Saved) => void
   photo: Record<string, string>
   setPhoto: (id: string, url: string | null) => void
 }
@@ -45,34 +62,126 @@ function useRoute(): string {
   return r
 }
 
+const stamp = () => new Date().toISOString()
+
+function addEvents(d: Saved, evs: AppEvent[]): Saved {
+  if (!evs.length) return d
+  let events = [...d.events, ...evs]
+  if (!d.events.some((e) => e.name === 'first_value') && evs.some((e) => VALUE_EVENTS.includes(e.name)))
+    events = [...events, { t: stamp(), name: 'first_value' as const }]
+  return { ...d, events: events.slice(-500) }
+}
+
 export default function App() {
-  const [data, setData] = useState<Saved>(() => load())
+  const [data, setData] = useState<Saved>(() => {
+    const d = load()
+    try {
+      if (sessionStorage.getItem('floaty.open')) return d
+      sessionStorage.setItem('floaty.open', '1')
+    } catch {
+      // không có sessionStorage: vẫn ghi
+    }
+    return addEvents(d, [{ t: stamp(), name: 'app_open' }])
+  })
+  const dataRef = useRef(data)
+  useEffect(() => {
+    dataRef.current = data
+    save(data)
+  }, [data])
   const [photo, setPhotoMap] = useState<Record<string, string>>({})
+  const [undo, setUndo] = useState<{ label: string; snapshot: Saved } | null>(null)
   const route = useRoute()
   const today = useMemo(() => new URLSearchParams(window.location.search).get('hom-nay') ?? todayISO(), [])
 
-  useEffect(() => save(data), [data])
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), 8000)
+    return () => clearTimeout(t)
+  }, [undo])
+
+  const track = useCallback((name: EventName, extra: Omit<AppEvent, 't' | 'name'> = {}) => {
+    setData((d) => addEvents(d, [{ t: stamp(), name, ...extra }]))
+  }, [])
+
 
   const upsert = useCallback((l: Loan) => {
     setData((d) => {
       const i = d.loans.findIndex((x) => x.id === l.id)
       const loans = [...d.loans]
+      const evs: AppEvent[] = []
       if (i >= 0) loans[i] = l
-      else loans.push(l)
-      return { ...d, loans }
+      else {
+        loans.push(l)
+        evs.push({ t: stamp(), name: 'loan_created', loanId: l.id })
+        if (hasMinimum(l)) evs.push({ t: stamp(), name: 'loan_setup_min', loanId: l.id })
+      }
+      return addEvents({ ...d, loans }, evs)
     })
   }, [])
+
   const patch = useCallback((id: string, fn: (l: Loan) => Loan) => {
-    setData((d) => ({ ...d, loans: d.loans.map((l) => (l.id === id ? fn(l) : l)) }))
+    setData((d) => {
+      const prev = d.loans.find((l) => l.id === id)
+      if (!prev) return d
+      const at = stamp()
+      const next0 = fn(prev)
+      const diff = diffLoan(prev, next0, at)
+      const next = { ...next0, history: appendHistory(prev.history, diff.entries) }
+      const evs: AppEvent[] = [
+        ...diff.aiAccepted.map(() => ({ t: at, name: 'ai_field_accepted' as const, loanId: id })),
+        ...diff.aiCorrected.map(() => ({ t: at, name: 'ai_field_corrected' as const, loanId: id })),
+      ]
+      if (!hasMinimum(prev) && hasMinimum(next)) evs.push({ t: at, name: 'loan_setup_min', loanId: id })
+      const full = (l: Loan) => checklistItems(l).every((f) => l.fields[f.key] === 'confirmed')
+      if (!full(prev) && full(next)) evs.push({ t: at, name: 'loan_setup_full', loanId: id })
+      return addEvents({ ...d, loans: d.loans.map((l) => (l.id === id ? next : l)) }, evs)
+    })
   }, [])
-  const remove = useCallback((id: string) => setData((d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id) })), [])
-  const replaceAll = useCallback((d: Saved | null) => {
-    if (!d) {
-      wipe()
-      setData({ version: 1, loans: [] })
-      setPhotoMap({})
-    } else setData(d)
+
+  const withUndo = useCallback((label: string, fn: (d: Saved) => Saved) => {
+    setUndo({ label, snapshot: dataRef.current })
+    setData((d) => fn(d))
   }, [])
+
+  const remove = useCallback(
+    (id: string) => withUndo('Đã xoá khoản vay', (d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id) })),
+    [withUndo],
+  )
+  const replaceAll = useCallback(
+    (d: Saved | null, label: string) => {
+      if (!d) {
+        wipe()
+        setPhotoMap({})
+      }
+      withUndo(label, () => d ?? emptySaved())
+    },
+    [withUndo],
+  )
+  const setProfile = useCallback((fn: (p: Profile) => Profile) => setData((d) => ({ ...d, profile: fn(d.profile) })), [])
+  const upsertOffer = useCallback((o: Offer) => {
+    setData((d) => {
+      const i = d.offers.findIndex((x) => x.id === o.id)
+      const offers = [...d.offers]
+      if (i >= 0) offers[i] = o
+      else offers.push(o)
+      return { ...d, offers }
+    })
+  }, [])
+  const removeOffer = useCallback(
+    (id: string) => withUndo('Đã xoá gói vay', (d) => ({ ...d, offers: d.offers.filter((o) => o.id !== id) })),
+    [withUndo],
+  )
+  const loadSamples = useCallback(() => {
+    setData((d) => {
+      const loans = [...d.loans]
+      for (const s of sampleLoans(today)) if (!loans.some((l) => l.id === s.id)) loans.push(s)
+      const offers = [...d.offers]
+      for (const s of sampleOffers(today)) if (!offers.some((o) => o.id === s.id)) offers.push(s)
+      const p = d.profile
+      const empty = [p.monthlyIncome, p.livingCosts, p.otherDebtPayments, p.otherFixedCosts, p.savings, p.emergencyFund].every((v) => v == null)
+      return { ...d, loans, offers, profile: empty || p.isSample ? sampleProfile() : p }
+    })
+  }, [today])
   const setPhoto = useCallback((id: string, url: string | null) => {
     setPhotoMap((m) => {
       const n = { ...m }
@@ -82,20 +191,44 @@ export default function App() {
     })
   }, [])
 
-  const store: Store = { loans: data.loans, today, upsert, patch, remove, replaceAll, photo, setPhoto }
+  const store: Store = {
+    loans: data.loans,
+    offers: data.offers,
+    profile: data.profile,
+    events: data.events,
+    today,
+    upsert,
+    patch,
+    remove,
+    replaceAll,
+    setProfile,
+    upsertOffer,
+    removeOffer,
+    loadSamples,
+    track,
+    withUndo,
+    photo,
+    setPhoto,
+  }
   const [path] = route.slice(1).split('?')
   const parts = path.split('/').filter(Boolean)
   const loan = parts[0] === 'vay' ? data.loans.find((l) => l.id === parts[1]) : undefined
 
   let screen
-  if (parts.length === 0) screen = <HomeScreen />
+  if (parts.length === 0) screen = <Dashboard />
   else if (parts[0] === 'mau') screen = <LoadSamples />
   else if (parts[0] === 'them' && parts[1] === 'anh') screen = <PhotoRead kind={parts[2] === 'xe' ? 'car' : 'home'} />
+  else if (parts[0] === 'them' && parts[1] === 'nhanh') screen = <QuickLoan kind={parts[2] === 'xe' ? 'car' : 'home'} />
   else if (parts[0] === 'them') screen = <NewLoan />
   else if (parts[0] === 'moc') screen = <AllMilestones />
   else if (parts[0] === 'cai-dat') screen = <Settings />
-  else if (parts[0] === 'vay' && !loan) screen = <NotFound />
-  else if (loan) {
+  else if (parts[0] === 'thu-chi') screen = <CashFlow />
+  else if (parts[0] === 'goi-vay' && !parts[1]) screen = <OffersList />
+  else if (parts[0] === 'goi-vay' && parts[1] === 'so') screen = <OffersCompare />
+  else if (parts[0] === 'goi-vay') {
+    const o = data.offers.find((x) => x.id === parts[1])
+    screen = o ? <OfferEdit offer={o} /> : <NotFound />
+  } else if (loan) {
     const sub = parts[2]
     if (!sub) screen = <LoanHome loan={loan} />
     else if (sub === 'nhap') screen = <EditLoan loan={loan} step={Number(parts[3] ?? 0)} />
@@ -105,6 +238,8 @@ export default function App() {
     else if (sub === 'moc') screen = <MilestonesScreen loan={loan} />
     else if (sub === 'lai-moi') screen = <RateScreen loan={loan} />
     else if (sub === 'so-sanh') screen = <CompareScreen loan={loan} />
+    else if (sub === 'suc-khoe') screen = <HealthScreen loan={loan} />
+    else if (sub === 'lich-su') screen = <HistoryScreen loan={loan} />
     else screen = <NotFound />
   } else screen = <NotFound />
 
@@ -113,18 +248,31 @@ export default function App() {
       <main className="page" key={route}>
         {screen}
       </main>
+      {undo && (
+        <div className="undo" role="status">
+          <span>{undo.label}</span>
+          <button
+            onClick={() => {
+              setData(undo.snapshot)
+              setUndo(null)
+            }}
+          >
+            Hoàn tác
+          </button>
+        </div>
+      )}
       <Tabs route={route} />
     </Ctx.Provider>
   )
 }
 
-/** Đường dẫn #/mau: thêm hai khoản vay mẫu rồi về danh sách, để chia sẻ bản demo. */
+/** Đường dẫn #/mau: thêm dữ liệu mẫu rồi về tổng quan, để chia sẻ bản demo. */
 function LoadSamples() {
-  const { loans, today, upsert } = useStore()
+  const { loadSamples } = useStore()
   useEffect(() => {
-    for (const s of sampleLoans(today)) if (!loans.some((l) => l.id === s.id)) upsert(s)
+    loadSamples()
     window.location.replace('#/')
-  }, [loans, today, upsert])
+  }, [loadSamples])
   return null
 }
 
@@ -132,9 +280,9 @@ function NotFound() {
   return (
     <div className="hero">
       <h1>Không tìm thấy trang này</h1>
-      <p className="lead">Có thể khoản vay đã bị xoá trên máy này.</p>
+      <p className="lead">Có thể mục này đã bị xoá trên máy này.</p>
       <a className="btn" href="#/">
-        Về danh sách khoản vay
+        Về tổng quan
       </a>
     </div>
   )

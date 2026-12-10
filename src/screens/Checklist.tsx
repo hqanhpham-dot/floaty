@@ -1,13 +1,8 @@
-import { checklistItems, STATUS_LABEL } from '../domain/fields'
+import { useStore } from '../App'
+import { clauses, GROUP_LABEL, type Clause, type ClauseGroup } from '../domain/contract'
+import { STATUS_LABEL } from '../domain/fields'
 import type { Loan } from '../domain/types'
-import { Top, useToast } from '../ui/parts'
-
-const DOT: Record<string, { bg: string; ch: string }> = {
-  confirmed: { bg: 'var(--sage)', ch: '✓' },
-  ai: { bg: 'var(--butter)', ch: '?' },
-  not_in_contract: { bg: 'var(--lilac)', ch: '!' },
-  empty: { bg: 'var(--line)', ch: '' },
-}
+import { LevelPill, Top, useToast } from '../ui/parts'
 
 const STEP_OF: Record<string, number> = {
   method: 0,
@@ -21,14 +16,58 @@ const STEP_OF: Record<string, number> = {
   insurance: 4,
 }
 
+const SRC: Record<string, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng tư vấn', self: 'Tự nhập' }
+const GROUP_LV: Record<ClauseGroup, 'good' | 'watch' | 'unknown' | 'info'> = { key: 'info', watch: 'watch', unclear: 'unknown', missing: 'unknown' }
+
+function ClauseRow({ c, loanId }: { c: Clause; loanId: string }) {
+  return (
+    <details className="li clause">
+      <summary>
+        <span style={{ flex: 1 }}>
+          <b>{c.label}</b>
+          <p>
+            {c.value ?? (c.group === 'missing' ? STATUS_LABEL.empty : STATUS_LABEL.not_in_contract)}
+            {c.source ? ` · ${SRC[c.source]}` : ''}
+          </p>
+        </span>
+        <span className="chev" aria-hidden="true">⌄</span>
+      </summary>
+      <div className="clause-body">
+        {c.quote && (
+          <div className="quote">
+            <b>Nguyên văn trên ảnh:</b> “{c.quote}”
+          </div>
+        )}
+        <p>
+          <b>Nghĩa là:</b> {c.explain}
+        </p>
+        {c.impact && (
+          <p>
+            <b>Ảnh hưởng tới bạn:</b> {c.impact}
+          </p>
+        )}
+        <p className="q">
+          <b>Hỏi ngân hàng:</b> “{c.question}”
+        </p>
+        <a className="go" href={`#/vay/${loanId}/nhap/${STEP_OF[c.key] ?? 0}`}>
+          {c.group === 'missing' ? 'Nhập ô này' : c.group === 'unclear' ? 'Kiểm và xác nhận' : 'Sửa'} →
+        </a>
+      </div>
+    </details>
+  )
+}
+
 export function Checklist({ loan }: { loan: Loan }) {
+  const { track } = useStore()
   const [toast, say] = useToast()
-  const items = checklistItems(loan)
-  const ask = items.filter((f) => loan.fields[f.key] !== 'confirmed')
+  const cs = clauses(loan)
+  const ask = cs.filter((c) => c.group === 'unclear' || c.group === 'missing')
+  const groups: ClauseGroup[] = ['unclear', 'missing', 'watch', 'key']
   const copy = async () => {
-    const text = `Câu hỏi về khoản vay của tôi:\n${ask.map((f, i) => `${i + 1}. ${f.question}`).join('\n')}`
+    const text = `Câu hỏi về khoản vay của tôi:\n${ask.map((c, i) => `${i + 1}. ${c.question}`).join('\n')}`
     try {
       await navigator.clipboard.writeText(text)
+      track('questions_copied', { loanId: loan.id, n: ask.length })
       say('Đã chép câu hỏi')
     } catch {
       say('Không chép được, bạn bôi đen để chép nhé')
@@ -37,25 +76,28 @@ export function Checklist({ loan }: { loan: Loan }) {
   return (
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
-      <h1>Danh sách kiểm hợp đồng</h1>
+      <h1>Kiểm hợp đồng</h1>
       <p className="lead">
-        {items.length - ask.length}/{items.length} ô đã rõ ràng.{' '}
-        {ask.length ? 'Những ô còn lại nên hỏi ngân hàng trước khi ký, hoặc trước ngày hết ưu đãi.' : 'Bạn đã có đủ các con số quan trọng.'}
+        {cs.length - ask.length}/{cs.length} ô đã rõ.{' '}
+        {ask.length ? 'Ô chưa rõ nên hỏi ngân hàng trước khi ký, hoặc trước ngày hết ưu đãi.' : 'Bạn đã có đủ các con số quan trọng.'} Bấm vào từng ô để xem
+        giải thích và câu hỏi gợi ý.
       </p>
-      {items.map((f) => {
-        const s = loan.fields[f.key]
-        const d = DOT[s]
+      {groups.map((g) => {
+        const items = cs.filter((c) => c.group === g)
+        if (!items.length) return null
         return (
-          <a key={f.key} className="row" href={`#/vay/${loan.id}/nhap/${STEP_OF[f.key] ?? 0}`} style={{ textDecoration: 'none' }}>
-            <span className="dot" style={{ background: d.bg }}>
-              {d.ch}
-            </span>
-            <span style={{ flex: 1 }}>
-              <b style={{ fontWeight: 900 }}>{f.label}</b>
-              <small>{STATUS_LABEL[s]}</small>
-              {s !== 'confirmed' && <span className="q" style={{ display: 'block' }}>“{f.question}”</span>}
-            </span>
-          </a>
+          <section key={g} className="sec" style={{ marginTop: 18 }}>
+            <div className="sec-h">
+              <h2>{GROUP_LABEL[g].title}</h2>
+              <LevelPill level={GROUP_LV[g]}>{items.length}</LevelPill>
+            </div>
+            <p className="hint" style={{ margin: '-4px 2px 10px' }}>{GROUP_LABEL[g].sub}</p>
+            <div className="list">
+              {items.map((c) => (
+                <ClauseRow key={c.key} c={c} loanId={loan.id} />
+              ))}
+            </div>
+          </section>
         )
       })}
       {ask.length > 0 && (
@@ -64,8 +106,8 @@ export function Checklist({ loan }: { loan: Loan }) {
         </button>
       )}
       <p className="note">
-        Thông tư 39/2016/TT-NHNN yêu cầu hợp đồng ghi nguyên tắc, các yếu tố xác định lãi và thời điểm điều chỉnh, các loại phí và mức
-        phí. Nếu hợp đồng không ghi rõ, bạn có quyền hỏi lại trước khi ký.
+        Thông tư 39/2016/TT-NHNN yêu cầu hợp đồng ghi nguyên tắc, các yếu tố xác định lãi và thời điểm điều chỉnh, các loại phí và mức phí. Floaty chỉ giải
+        thích và gợi ý câu hỏi, không đánh giá điều khoản nào đúng hay sai luật. Cần ý kiến pháp lý, hãy hỏi luật sư hoặc ngân hàng.
       </p>
       {toast}
     </>

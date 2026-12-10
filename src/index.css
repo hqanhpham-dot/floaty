@@ -147,7 +147,7 @@ table.sch tr.fl td { background: #fff4ef; }
 
 .tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; background: var(--card); border-top: 2px solid var(--line); z-index: 10; }
 .tabs nav { display: flex; justify-content: space-around; width: 100%; max-width: 480px; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); }
-.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 800; color: var(--mute); text-decoration: none; padding: 4px 12px; }
+.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 800; color: var(--mute); text-decoration: none; padding: 4px 6px; text-align: center; flex: 1; }
 .tabs a.on { color: var(--tomato); }
 .tabs svg { width: 26px; height: 26px; }
 
@@ -167,3 +167,102 @@ ul.tips li { margin: 3px 0; }
   @keyframes bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---- Iteration 2: màu theo ý nghĩa ----
+   Rủi ro: tốt = sage, cần chú ý = butter, rủi ro cao = coral, chưa đủ dữ liệu = xám ấm.
+   Trạng thái khoản vay dùng màu trung tính khác hẳn: nháp xám, chưa ký cát, ưu đãi trời, thả nổi tím nhạt. */
+:root {
+  --good: #a8d48f; --good-s: #e3f3d8; --good-ink: #2f6e3f;
+  --watch: #ffd66b; --watch-s: #fff0c2; --watch-ink: #7a5000;
+  --high: #ff9a7a; --high-s: #ffe1d6; --high-ink: #a8321f;
+  --unk: #e6ddd1; --unk-s: #f3ede5; --unk-ink: #6f655c;
+  --sand: #f3dfc4;
+}
+.s-draft { background: var(--unk); }
+.s-unsigned { background: var(--sand); }
+.s-promo { background: var(--sky); }
+.s-floating { background: var(--lilac); }
+.s-settled { background: var(--good); }
+
+.lv { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 900; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.lv::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.lv-good { background: var(--good-s); color: var(--good-ink); }
+.lv-watch { background: var(--watch-s); color: var(--watch-ink); }
+.lv-high { background: var(--high-s); color: var(--high-ink); }
+.lv-unknown { background: var(--unk-s); color: var(--unk-ink); }
+.lv-info { background: var(--sky-s); color: #24577d; }
+
+.sec { margin-top: 26px; }
+.sec-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 10px; }
+.sec-h h2 { margin: 0; }
+.sec-h a { font-size: 14px; font-weight: 800; color: var(--tomato); }
+.list { background: var(--card); border-radius: 24px; box-shadow: 0 4px 0 var(--line); overflow: hidden; }
+.li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-top: 1.5px solid var(--line); text-decoration: none; color: inherit; }
+.li:first-child { border-top: 0; }
+.li .bar-l { width: 6px; align-self: stretch; border-radius: 99px; flex: none; }
+.li b { display: block; font-weight: 900; font-size: 15.5px; line-height: 1.3; }
+.li p { margin: 3px 0 0; font-size: 14px; color: var(--ink2); line-height: 1.45; }
+.li .go { margin-top: 6px; display: inline-block; font-size: 14px; font-weight: 900; color: var(--tomato); }
+.li .right { margin-left: auto; flex: none; }
+
+.ov { border-radius: 30px; padding: 20px; background: var(--ink); color: #fff; }
+.ov small { color: #d9cfc5; font-weight: 800; font-size: 13px; }
+.ov .num { font-size: clamp(32px, 9vw, 40px); font-weight: 900; letter-spacing: -0.02em; margin: 2px 0 12px; }
+.ov .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ov .stats div { background: rgba(255,255,255,.08); border-radius: 16px; padding: 10px 12px; }
+.ov .stats b { display: block; font-size: 19px; font-weight: 900; }
+.ov .note2 { font-size: 13px; color: #d9cfc5; margin: 12px 0 0; }
+
+.fc { background: var(--card); border-radius: 24px; padding: 16px; box-shadow: 0 4px 0 var(--line); }
+.fc .rowm { display: grid; grid-template-columns: 44px 1fr 74px; gap: 10px; align-items: center; margin: 8px 0; font-size: 13.5px; }
+.fc .rowm span:first-child { font-weight: 800; color: var(--mute); }
+.fc .track { position: relative; height: 22px; background: var(--bg); border-radius: 8px; overflow: hidden; }
+.fc .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
+.fc .track i.b { background: var(--ink); }
+.fc .track i.s { background: repeating-linear-gradient(135deg, var(--high) 0 5px, var(--high-s) 5px 9px); }
+.fc .val { text-align: right; font-weight: 900; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink2); margin-top: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.term { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline dotted 2px; text-underline-offset: 3px; cursor: help; }
+.sheet-bg { position: fixed; inset: 0; background: rgba(43,38,34,.35); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--card); width: 100%; max-width: 480px; border-radius: 26px 26px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); }
+.sheet h3 { margin: 0 0 6px; font-size: 20px; font-weight: 900; }
+.sheet p { margin: 0; font-size: 15.5px; color: var(--ink2); }
+
+.src { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 13px; color: var(--mute); font-weight: 800; }
+.src button { border: 1.5px solid var(--line); background: var(--bg); border-radius: 99px; padding: 3px 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; color: var(--ink2); }
+.src button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.undo { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 99px; padding: 8px 8px 8px 18px; display: flex; gap: 12px; align-items: center; z-index: 25; font-weight: 800; font-size: 14.5px; box-shadow: 0 6px 20px rgba(0,0,0,.18); max-width: calc(100% - 32px); }
+.undo button { background: #fff; color: var(--ink); border: 0; border-radius: 99px; padding: 8px 14px; font-weight: 900; cursor: pointer; }
+
+.ctable { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--card); border-radius: 18px; overflow: hidden; box-shadow: 0 3px 0 var(--line); }
+.ctable th, .ctable td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+.ctable th { background: #fffdf9; font-size: 12.5px; font-weight: 900; }
+.ctable td:first-child, .ctable th:first-child { text-align: left; color: var(--ink2); font-weight: 700; }
+.ctable td { font-weight: 800; }
+.chart-bars { display: flex; align-items: flex-end; gap: 8px; height: 150px; padding: 8px 0 0; }
+.chart-bars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; font-size: 12px; font-weight: 800; color: var(--ink2); }
+.chart-bars i { width: 100%; border-radius: 10px 10px 4px 4px; display: block; }
+.stack { display: flex; height: 26px; border-radius: 10px; overflow: hidden; background: var(--bg); }
+.stack i { display: block; height: 100%; }
+@media (min-width: 720px) {
+  #root { max-width: 560px; }
+}
+details.more { margin-top: 10px; }
+details.more summary { cursor: pointer; font-weight: 800; color: var(--tomato); font-size: 14.5px; padding: 6px 2px; }
+.lbl { margin-bottom: 8px; }
+.srcmark { font-size: 10px; font-weight: 900; color: var(--mute); margin-left: 3px; }
+dl.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14.5px; margin: 12px 0 0; }
+dl.kv dt { color: var(--ink2); }
+dl.kv dd { margin: 0; font-weight: 900; text-align: right; }
+details.clause { display: block; }
+details.clause summary { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; list-style: none; }
+details.clause summary::-webkit-details-marker { display: none; }
+details.clause .chev { font-weight: 900; color: var(--mute); transition: transform .15s; }
+details.clause[open] .chev { transform: rotate(180deg); }
+.clause-body { margin-top: 10px; font-size: 14.5px; }
+.clause-body p { margin: 8px 0 0; color: var(--ink2); }
+.clause-body .q { background: var(--bg); border-radius: 12px; padding: 8px 10px; }

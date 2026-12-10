@@ -1,6 +1,9 @@
 export type LoanKind = 'home' | 'car'
 export type Method = 'equal_principal' | 'annuity'
 
+/** Nguồn của một con số: hợp đồng, ngân hàng tư vấn (chưa thấy trên giấy), hay người dùng tự ước lượng. */
+export type Source = 'contract' | 'bank' | 'self'
+
 /** Trạng thái của một ô. Chỉ "confirmed" được dùng để tính. */
 export type FieldStatus = 'empty' | 'ai' | 'confirmed' | 'not_in_contract'
 
@@ -50,6 +53,16 @@ export interface RateRecord {
   /** Lãi cơ sở người dùng nhập lúc ghi, nếu có. */
   baseRate: number | null
   recordedAt: string
+  /** Tiền trả mỗi kỳ ngân hàng báo kèm, nếu có. */
+  payment?: number | null
+}
+
+export interface HistoryEntry {
+  at: string
+  field: string
+  label: string
+  from: string
+  to: string
 }
 
 export interface AiNote {
@@ -82,4 +95,83 @@ export interface Loan {
   ai: Partial<Record<FieldKey, AiNote>>
   rateLog: RateRecord[]
   createdAt: string
+  /** Nguồn từng ô (khi đã có giá trị). */
+  sources: Partial<Record<FieldKey, Source>>
+  /** Lịch sử sửa, mới nhất ở cuối, tối đa 120 dòng. */
+  history: HistoryEntry[]
+}
+
+/** Thu chi của cả hộ, dùng chung cho mọi khoản vay. Mọi ô đều không bắt buộc. */
+export interface Profile {
+  monthlyIncome: number | null
+  livingCosts: number | null
+  otherDebtPayments: number | null
+  otherFixedCosts: number | null
+  savings: number | null
+  emergencyFund: number | null
+  /** Số tháng trả nợ mà người dùng muốn quỹ dự phòng đủ chi. */
+  emergencyTargetMonths: number
+  isSample: boolean
+}
+
+export type OfferKey =
+  | 'principal'
+  | 'termMonths'
+  | 'method'
+  | 'promo'
+  | 'baseRate'
+  | 'margin'
+  | 'floorRate'
+  | 'prepayFees'
+  | 'insurancePerYear'
+  | 'upfrontFees'
+
+/** Nguồn của một ô trong gói vay đang so; "unknown" là chưa rõ. */
+export type OfferSource = Source | 'unknown'
+
+/** Một gói vay đang cân nhắc, trước khi ký. */
+export interface Offer {
+  id: string
+  bank: string
+  isSample: boolean
+  principal: number
+  termMonths: number
+  method: Method
+  promo: PromoTier[]
+  baseRate: number
+  margin: number
+  floorRate: number | null
+  prepayFees: PrepayFee[]
+  insurancePerYear: number
+  /** Phí một lần: thẩm định, công chứng, đăng ký thế chấp... */
+  upfrontFees: number
+  sources: Record<OfferKey, OfferSource>
+  createdAt: string
+}
+
+export type EventName =
+  | 'app_open'
+  | 'loan_created'
+  | 'loan_setup_min'
+  | 'loan_setup_full'
+  | 'first_value'
+  | 'scenario_viewed'
+  | 'health_viewed'
+  | 'ics_downloaded'
+  | 'rate_recorded'
+  | 'questions_copied'
+  | 'compare_used'
+  | 'offers_compared'
+  | 'ai_fields_proposed'
+  | 'ai_field_accepted'
+  | 'ai_field_corrected'
+  | 'cashflow_viewed'
+
+/** Sự kiện dùng để đo sản phẩm. Chỉ lưu trên máy, không có số tiền hay nội dung hợp đồng. */
+export interface AppEvent {
+  t: string
+  name: EventName
+  loanId?: string
+  n?: number
+  via?: string
 }

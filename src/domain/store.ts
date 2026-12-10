@@ -1,22 +1,82 @@
 import { emptyFields } from './fields'
-import type { Loan, LoanKind } from './types'
+import type { AppEvent, Loan, LoanKind, Offer, OfferKey, Profile } from './types'
 
 const KEY = 'floaty.v1'
 
 export interface Saved {
-  version: 1
+  version: 2
   loans: Loan[]
+  offers: Offer[]
+  profile: Profile
+  events: AppEvent[]
+}
+
+export function blankProfile(): Profile {
+  return {
+    monthlyIncome: null,
+    livingCosts: null,
+    otherDebtPayments: null,
+    otherFixedCosts: null,
+    savings: null,
+    emergencyFund: null,
+    emergencyTargetMonths: 6,
+    isSample: false,
+  }
+}
+
+export function emptySaved(): Saved {
+  return { version: 2, loans: [], offers: [], profile: blankProfile(), events: [] }
+}
+
+/** Đưa một khoản vay lưu từ bản cũ về đủ trường của bản mới. */
+function upgradeLoan(l: Loan): Loan {
+  const sources = { ...(l.sources ?? {}) }
+  for (const [k, st] of Object.entries(l.fields ?? {})) {
+    const key = k as keyof Loan['fields']
+    if (st === 'confirmed' && !sources[key]) sources[key] = l.isSample || l.ai?.[key] ? 'contract' : 'self'
+  }
+  return {
+    ...l,
+    ai: l.ai ?? {},
+    rateLog: l.rateLog ?? [],
+    sources,
+    history: Array.isArray(l.history) ? l.history : [],
+  }
+}
+
+/** Đọc dữ liệu đã lưu, kể cả bản 1 (chưa có gói vay, thu chi, sự kiện). Trả null nếu không hợp lệ. */
+export function migrate(raw: unknown): Saved | null {
+  const d = raw as { version?: number; loans?: Loan[]; offers?: Offer[]; profile?: Partial<Profile>; events?: AppEvent[] }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.loans)) return null
+  if (!d.loans.every((l) => l && typeof l.id === 'string' && typeof l.principal === 'number' && l.fields)) return null
+  if (d.version === 1) {
+    const incomes = d.loans.filter((l) => l.fields.monthlyIncome === 'confirmed' && l.monthlyIncome).map((l) => l.monthlyIncome as number)
+    const profile = blankProfile()
+    if (incomes.length) {
+      profile.monthlyIncome = Math.max(...incomes)
+      profile.isSample = d.loans.every((l) => l.isSample)
+    }
+    return { version: 2, loans: d.loans.map(upgradeLoan), offers: [], profile, events: [] }
+  }
+  if (d.version === 2) {
+    return {
+      version: 2,
+      loans: d.loans.map(upgradeLoan),
+      offers: Array.isArray(d.offers) ? d.offers : [],
+      profile: { ...blankProfile(), ...(d.profile ?? {}) },
+      events: Array.isArray(d.events) ? d.events.slice(-500) : [],
+    }
+  }
+  return null
 }
 
 export function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return { version: 1, loans: [] }
-    const parsed = JSON.parse(raw) as Saved
-    if (parsed.version !== 1 || !Array.isArray(parsed.loans)) return { version: 1, loans: [] }
-    return parsed
+    if (!raw) return emptySaved()
+    return migrate(JSON.parse(raw)) ?? emptySaved()
   } catch {
-    return { version: 1, loans: [] }
+    return emptySaved()
   }
 }
 
@@ -66,16 +126,49 @@ export function blankLoan(kind: LoanKind, today: string): Loan {
     ai: {},
     rateLog: [],
     createdAt: today,
+    sources: {},
+    history: [],
   }
 }
 
-/** Kiểm sơ bộ file nhập vào. */
+export const OFFER_KEYS: OfferKey[] = [
+  'principal',
+  'termMonths',
+  'method',
+  'promo',
+  'baseRate',
+  'margin',
+  'floorRate',
+  'prepayFees',
+  'insurancePerYear',
+  'upfrontFees',
+]
+
+export function blankOffer(today: string, from?: Partial<Offer>): Offer {
+  return {
+    id: newId(),
+    bank: '',
+    isSample: false,
+    principal: 0,
+    termMonths: 240,
+    method: 'equal_principal',
+    promo: [{ months: 12, rate: 0 }],
+    baseRate: 0,
+    margin: 0,
+    floorRate: null,
+    prepayFees: [{ fromYear: 1, pct: 0 }],
+    insurancePerYear: 0,
+    upfrontFees: 0,
+    sources: Object.fromEntries(OFFER_KEYS.map((k) => [k, 'unknown'])) as Offer['sources'],
+    createdAt: today,
+    ...from,
+  }
+}
+
+/** Kiểm sơ bộ file nhập vào (bản 1 hoặc 2). */
 export function parseImport(text: string): Saved | null {
   try {
-    const d = JSON.parse(text) as Saved
-    if (d.version !== 1 || !Array.isArray(d.loans)) return null
-    if (!d.loans.every((l) => typeof l.id === 'string' && typeof l.principal === 'number' && l.fields)) return null
-    return d
+    return migrate(JSON.parse(text))
   } catch {
     return null
   }
