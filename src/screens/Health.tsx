@@ -17,7 +17,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>Sức khoẻ khoản vay</h1>
       <p className="lead">
-        Năm tiêu chí, mỗi tiêu chí có lý do và cách tính riêng. Floaty không chấm điểm tổng và không kết luận khoản vay tốt hay xấu.
+        Năm điều đáng để mắt tới, mỗi điều kèm lý do bằng con số. Floaty không chấm điểm và không phán khoản vay tốt hay xấu.
       </p>
       <p className="hint" style={{ marginBottom: 12 }}>
         {(['high', 'watch', 'good', 'unknown'] as const)
@@ -32,7 +32,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
             <LevelPill level={c.level}>{LEVEL_LABEL[c.level]}</LevelPill>
           </div>
           <p style={{ margin: '8px 0 0', fontSize: 15 }}>{c.reason}</p>
-          {(c.key === 'afford' || c.key === 'cash') && <p className="hint">Tính cho cả hộ, gồm mọi khoản vay bạn đã nhập.</p>}
+          {(c.key === 'afford' || c.key === 'cash') && <p className="hint">Tính chung cho cả nhà, gồm mọi khoản vay bạn đã nhập.</p>}
           <details style={{ marginTop: 8 }}>
             <summary className="hint" style={{ cursor: 'pointer', fontWeight: 800 }}>
               Cách tính
@@ -50,7 +50,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
           )}
         </section>
       ))}
-      <p className="note">Các mốc trong phần Cách tính là mốc tham khảo để nhắc chú ý, không phải quy định hay lời khuyên tài chính.</p>
+      <p className="note">Các mốc trong “Cách tính” chỉ để nhắc bạn để ý, không phải quy định hay lời khuyên tài chính.</p>
     </>
   )
 }

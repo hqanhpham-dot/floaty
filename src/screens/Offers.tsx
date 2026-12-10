@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../App'
-import { compareOffers, missingFor, OFFER_LABEL } from '../domain/offers'
+import { compareOffers, hasFormula, missingFor, OFFER_LABEL } from '../domain/offers'
 import { dong, money, parseAmount, parseRate, pct } from '../domain/format'
 import { blankLoan, blankOffer } from '../domain/store'
 import { STRESS } from '../domain/health'
@@ -27,7 +27,7 @@ export function OffersList() {
       <p className="hi">Trước khi ký</p>
       <h1>So các gói vay</h1>
       <p className="lead">
-        Nhập các gói ngân hàng chào, Floaty tính tiền trả và chi phí cả kỳ theo cùng một cách. Floaty không xếp hạng ngân hàng, chỉ cho bạn
+        Nhập các gói ngân hàng chào, Floaty tính cho tất cả theo cùng một cách. Floaty không chấm gói nào hơn, chỉ cho bạn
         thấy mỗi gói được gì, mất gì.
       </p>
       {offers.length === 0 ? (
@@ -35,7 +35,7 @@ export function OffersList() {
           <div className="li">
             <span>
               <b>Chưa có gói vay nào</b>
-              <p>Cần ít nhất 2 gói để so. Lấy số từ bảng tư vấn hoặc dự thảo hợp đồng ngân hàng gửi.</p>
+              <p>Cần ít nhất 2 gói. Số liệu lấy từ bảng tư vấn hoặc bản hợp đồng nháp ngân hàng gửi.</p>
             </span>
           </div>
         </div>
@@ -51,7 +51,7 @@ export function OffersList() {
                     {o.principal ? money(o.principal) : 'Chưa có số tiền'}
                     {o.sources.promo !== 'unknown' && ` · ưu đãi ${pct(o.promo[0].rate)} trong ${o.promo[0].months} tháng`}
                   </p>
-                  {miss.length > 0 ? <LevelPill level="unknown">Thiếu {miss.length} ô để so</LevelPill> : <LevelPill level="good">Đủ để so</LevelPill>}
+                  {miss.length > 0 ? <LevelPill level="unknown">Còn thiếu {miss.length} số</LevelPill> : <LevelPill level="good">Đủ để so</LevelPill>}
                 </a>
                 <button className="link" onClick={() => removeOffer(o.id)} aria-label={`Xoá ${o.bank || 'gói vay'}`}>
                   Xoá
@@ -74,7 +74,7 @@ export function OffersList() {
           Thử với hai gói mẫu
         </button>
       )}
-      <p className="note">Gói mẫu dùng tên “Ngân hàng A/B (mẫu)”, số liệu giả định theo mức thị trường năm 2026, không phải lời chào của ngân hàng nào.</p>
+      <p className="note">Hai gói mẫu lấy từ tin báo tháng 12/2026 (Dân Trí, Thương gia). Lãi có thể đã đổi; hỏi lại ngân hàng trước khi quyết.</p>
     </>
   )
 }
@@ -180,7 +180,13 @@ export function OfferEdit({ offer }: { offer: Offer }) {
     <>
       <Top back="#/goi-vay" where="Gói vay" />
       <h1>{o.bank.trim() || 'Gói vay mới'}</h1>
-      <p className="lead">Ô nào chưa biết thì để “Chưa rõ”. Bấm nguồn để ghi số này lấy từ đâu.</p>
+      <p className="lead">Chưa biết ô nào thì cứ để “Chưa rõ”. Bấm vào nguồn để nhớ con số này lấy từ đâu.</p>
+      {o.note && (
+        <div className="warn-box" style={{ marginTop: 0, marginBottom: 12, background: 'var(--sky-s)' }}>
+          <b>Số này lấy từ đâu</b>
+          <p>{o.note}</p>
+        </div>
+      )}
       <div className="card">
         <label className="lbl" htmlFor="bank">Tên ngân hàng hoặc gói</label>
         <input id="bank" className="in sm" value={o.bank} onChange={(e) => set({ bank: e.target.value })} placeholder="Ví dụ: Ngân hàng X, gói nhà ở 2027" />
@@ -215,6 +221,10 @@ export function OfferEdit({ offer }: { offer: Offer }) {
       {row('margin', <>
         <NumIn label="Biên độ" init={rs(o.margin || null)} parse={rate} onValue={(v) => v != null && set({ margin: v }, 'margin')} unit="điểm %" />
       </>, 'bien-do')}
+      {row('afterRate', <>
+        <NumIn label="Lãi sau ưu đãi ngân hàng báo" init={rs(o.afterRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ afterRate: v }, 'afterRate', v == null ? 'unknown' : undefined)} unit="%" placeholder="ví dụ 11,5" />
+        <p className="hint">Điền ô này nếu ngân hàng chỉ nói “sau ưu đãi khoảng 11,5%” mà chưa tách lãi cơ sở và biên độ. Có đủ lãi cơ sở và biên độ thì Floaty dùng công thức.</p>
+      </>)}
       {row('floorRate', <>
         <NumIn label="Lãi sàn" init={rs(o.floorRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ floorRate: v }, 'floorRate')} unit="%" placeholder="để trống nếu không có" />
       </>, 'lai-san')}
@@ -325,7 +335,7 @@ export function OffersCompare() {
   const src = (o: Offer, k: OfferKey) => <sup className="srcmark" title={SOURCE_LABEL[o.sources[k]]}>{SOURCE_SHORT[o.sources[k]]}</sup>
   const rows: [string, (i: number) => ReactNode][] = [
     ['Lãi ưu đãi', (i) => <>{pct(R[i].offer.promo[0].rate)} · {R[i].offer.promo[0].months} th{src(R[i].offer, 'promo')}</>],
-    ['Lãi sau ưu đãi (công thức)', (i) => <>{pct(R[i].floatRate)}{src(R[i].offer, 'margin')}</>],
+    ['Lãi sau ưu đãi', (i) => <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</>],
     ['Trả tháng đầu', (i) => money(R[i].firstPayment)],
     ['Trả tháng đầu sau ưu đãi', (i) => (R[i].firstFloatPayment == null ? '—' : money(R[i].firstFloatPayment!))],
     ['Lãi trong ưu đãi', (i) => money(R[i].promoInterest)],
@@ -333,8 +343,8 @@ export function OffersCompare() {
     ['Tổng tiền lãi', (i) => money(R[i].totalInterest)],
     ['Tổng phí', (i) => <>{money(R[i].fees)}{src(R[i].offer, 'upfrontFees')}</>],
     ['Tổng chi phí khoản vay', (i) => <b>{money(R[i].totalCost)}</b>],
-    [`Lãi cơ sở +${STRESS} điểm: trả sau ưu đãi`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
-    [`Lãi cơ sở +${STRESS} điểm: tổng chi phí`, (i) => money(R[i].stress.totalCost)],
+    [`Lãi sau ưu đãi +${STRESS} điểm: trả tháng đầu sau ưu đãi`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
+    [`Lãi sau ưu đãi +${STRESS} điểm: tổng chi phí`, (i) => money(R[i].stress.totalCost)],
   ]
 
   return (

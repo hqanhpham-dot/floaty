@@ -12,7 +12,7 @@ import { KindIcon } from './Home'
 
 function oneLine(l: Loan, today: string): string {
   const s = loanState(l, today)
-  if (s === 'draft') return 'Còn thiếu vài ô để tính'
+  if (s === 'draft') return 'Còn thiếu vài con số'
   if (s === 'unsigned') return `${money(l.principal)} · chưa giải ngân`
   if (s === 'promo') return `${money(l.principal)} · hết ưu đãi ${fmtVN(addMonths(l.disbursedOn, promoMonths(l)))}`
   if (s === 'floating') {
@@ -32,7 +32,7 @@ function Empty() {
       <Mascot size={140} />
       <h1>Hết ưu đãi, mỗi tháng bạn trả bao nhiêu?</h1>
       <p className="lead">
-        Floaty giúp bạn hiểu khoản vay mua nhà, mua xe, thấy trước tiền trả khi lãi đổi, và biết việc cần làm tiếp theo.
+        Floaty giúp bạn đọc hiểu khoản vay mua nhà, mua xe, thấy trước tiền trả khi lãi đổi, và nhắc bạn việc cần làm.
       </p>
       <div className="list" style={{ textAlign: 'left', marginTop: 8 }}>
         <a className="li" href="#/them/nhanh/nha">
@@ -44,13 +44,13 @@ function Empty() {
         <a className="li" href="#/them">
           <span style={{ flex: 1 }}>
             <b>Chụp hợp đồng để AI đọc</b>
-            <p>Bạn xác nhận từng ô trước khi Floaty dùng để tính.</p>
+            <p>AI đọc giúp, bạn soát lại từng con số rồi mới tính.</p>
           </span>
         </a>
         <a className="li" href="#/goi-vay">
           <span style={{ flex: 1 }}>
             <b>Chưa vay, đang so vài gói</b>
-            <p>Đặt các gói cạnh nhau, xem tiền trả và chi phí cả kỳ.</p>
+            <p>Đặt các gói cạnh nhau để thấy mỗi tháng trả bao nhiêu, cả kỳ tốn bao nhiêu.</p>
           </span>
         </a>
       </div>
@@ -72,7 +72,7 @@ export function Dashboard() {
   const actions = allActions(loans, today)
   const urgent = actions.filter((a) => a.level === 'high').length
   const todo = actions.filter((a) => a.level !== 'info').length
-  const headline = urgent ? `Có ${urgent} việc nên làm sớm` : todo ? `Có ${todo} việc cần bạn xem` : 'Chưa có việc gấp'
+  const headline = urgent ? `Có ${urgent} việc nên làm sớm` : todo ? `Có ${todo} việc chờ bạn` : 'Tạm thời chưa có gì gấp'
   const active = loans.filter((l) => !l.settled)
   const h = household(loans, profile, today)
   const afford = affordability(h)
@@ -89,7 +89,7 @@ export function Dashboard() {
       <h1>{headline}</h1>
       {isSample && (
         <p className="note" style={{ marginTop: 0 }}>
-          Đang có dữ liệu mẫu (tên có chữ “mẫu”). Xoá ở tab Dữ liệu khi bạn nhập khoản vay thật.
+          Đang có khoản vay mẫu, dựng từ chuyện người vay thật đã kể trên báo. Khi nhập khoản vay của bạn, xoá mẫu ở tab Dữ liệu.
         </p>
       )}
 
@@ -110,7 +110,7 @@ export function Dashboard() {
           {Object.entries(ov.states)
             .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)
             .join(' · ')}
-          {ov.tracked < ov.count && `. ${ov.count - ov.tracked} khoản chưa đủ số hoặc chưa giải ngân nên chưa cộng vào.`}
+          {ov.tracked < ov.count && `. ${ov.count - ov.tracked} khoản chưa đủ số hoặc chưa giải ngân nên chưa cộng.`}
         </p>
       </section>
 
@@ -123,8 +123,8 @@ export function Dashboard() {
           <div className="list">
             <div className="li">
               <span>
-                <b>Không có mốc nào trong 90 ngày tới</b>
-                <p>Floaty nhắc khi gần hết ưu đãi, gần kỳ điều chỉnh lãi hoặc khi phí trả trước sắp giảm.</p>
+                <b>3 tháng tới chưa có mốc nào</b>
+                <p>Gần hết ưu đãi, gần kỳ đổi lãi hay phí trả trước sắp giảm, Floaty sẽ nhắc ở đây.</p>
               </span>
             </div>
           </div>
@@ -195,7 +195,7 @@ export function Dashboard() {
             )
           })}
         </div>
-        <p className="note">Không có điểm tổng. Mỗi dòng có lý do riêng, bấm vào để xem cách tính.</p>
+        <p className="note">Floaty không chấm điểm. Bấm vào từng dòng để xem vì sao.</p>
       </section>
 
       <section className="sec">
@@ -233,8 +233,8 @@ export function Dashboard() {
           <div className="list">
             <div className="li">
               <span>
-                <b>Chưa đủ dữ liệu để dự báo</b>
-                <p>Cần ít nhất một khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+                <b>Chưa đủ số để nhìn trước</b>
+                <p>Cần ít nhất một khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân.</p>
               </span>
             </div>
           </div>
@@ -257,7 +257,7 @@ export function Dashboard() {
                 <span>
                   <b>Nếu lãi cơ sở tăng {STRESS} điểm</b>
                   <p>
-                    Tháng cao nhất có thể thêm khoảng {money(Math.max(...fc.map((f) => f.stress - f.base)))}. Chỉ áp từ lần lãi đổi tới của mỗi khoản
+                    Tháng cao nhất có thể thêm khoảng {money(Math.max(...fc.map((f) => f.stress - f.base)))}. Chỉ tính từ lần đổi lãi tới của mỗi khoản
                     vay.
                   </p>
                 </span>

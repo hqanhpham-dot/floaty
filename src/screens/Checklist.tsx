@@ -35,7 +35,7 @@ function ClauseRow({ c, loanId }: { c: Clause; loanId: string }) {
       <div className="clause-body">
         {c.quote && (
           <div className="quote">
-            <b>Nguyên văn trên ảnh:</b> “{c.quote}”
+            <b>Trong hợp đồng ghi:</b> “{c.quote}”
           </div>
         )}
         <p>
@@ -50,7 +50,7 @@ function ClauseRow({ c, loanId }: { c: Clause; loanId: string }) {
           <b>Hỏi ngân hàng:</b> “{c.question}”
         </p>
         <a className="go" href={`#/vay/${loanId}/nhap/${STEP_OF[c.key] ?? 0}`}>
-          {c.group === 'missing' ? 'Nhập ô này' : c.group === 'unclear' ? 'Kiểm và xác nhận' : 'Sửa'} →
+          {c.group === 'missing' ? 'Nhập số này' : c.group === 'unclear' ? 'Kiểm và xác nhận' : 'Sửa'} →
         </a>
       </div>
     </details>
@@ -78,9 +78,9 @@ export function Checklist({ loan }: { loan: Loan }) {
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>Kiểm hợp đồng</h1>
       <p className="lead">
-        {cs.length - ask.length}/{cs.length} ô đã rõ.{' '}
-        {ask.length ? 'Ô chưa rõ nên hỏi ngân hàng trước khi ký, hoặc trước ngày hết ưu đãi.' : 'Bạn đã có đủ các con số quan trọng.'} Bấm vào từng ô để xem
-        giải thích và câu hỏi gợi ý.
+        {cs.length - ask.length}/{cs.length} điều khoản đã rõ.{' '}
+        {ask.length ? 'Chỗ nào chưa rõ thì hỏi ngân hàng trước khi ký, hoặc trước ngày hết ưu đãi.' : 'Bạn đã có đủ các con số quan trọng.'} Bấm vào từng dòng để xem
+        nghĩa là gì và nên hỏi gì.
       </p>
       {groups.map((g) => {
         const items = cs.filter((c) => c.group === g)

@@ -62,7 +62,7 @@ export function migrate(raw: unknown): Saved | null {
     return {
       version: 2,
       loans: d.loans.map(upgradeLoan),
-      offers: Array.isArray(d.offers) ? d.offers : [],
+      offers: Array.isArray(d.offers) ? d.offers.map((o) => ({ ...o, afterRate: o.afterRate ?? null, sources: { ...o.sources, afterRate: o.sources?.afterRate ?? 'unknown' } })) : [],
       profile: { ...blankProfile(), ...(d.profile ?? {}) },
       events: Array.isArray(d.events) ? d.events.slice(-500) : [],
     }
@@ -138,6 +138,7 @@ export const OFFER_KEYS: OfferKey[] = [
   'promo',
   'baseRate',
   'margin',
+  'afterRate',
   'floorRate',
   'prepayFees',
   'insurancePerYear',
@@ -155,6 +156,7 @@ export function blankOffer(today: string, from?: Partial<Offer>): Offer {
     promo: [{ months: 12, rate: 0 }],
     baseRate: 0,
     margin: 0,
+    afterRate: null,
     floorRate: null,
     prepayFees: [{ fromYear: 1, pct: 0 }],
     insurancePerYear: 0,

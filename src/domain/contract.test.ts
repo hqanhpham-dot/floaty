@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyAi, DEMO_RESULT } from './aiRead'
 import { clauses } from './contract'
-import { sampleLoans } from './samples'
+import { testLoans as sampleLoans } from './fixtures'
 import { blankLoan } from './store'
 
 describe('đọc hiểu điều khoản', () => {

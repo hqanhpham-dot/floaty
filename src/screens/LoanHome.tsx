@@ -4,6 +4,7 @@ import { addMonths, fmtVN } from '../domain/dates'
 import { periodsDue, promoMonths, schedule } from '../domain/calc'
 import { currentFloatRate } from '../domain/forecast'
 import { loanActions } from '../domain/actions'
+import { SAMPLE_NOTE } from '../domain/samples'
 import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY } from '../domain/fields'
 import { milestones } from '../domain/milestones'
 import { money, pct } from '../domain/format'
@@ -35,12 +36,18 @@ export function LoanHome({ loan }: { loan: Loan }) {
     <>
       <Top back="#/" where={loan.isSample ? 'Khoản vay mẫu' : 'Khoản vay'} />
       <h1>{loan.name}</h1>
+      {loan.isSample && SAMPLE_NOTE[loan.id] && (
+        <details className="card" style={{ background: 'var(--sky-s)', boxShadow: 'none' }}>
+          <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Khoản vay mẫu này lấy từ đâu?</summary>
+          <p className="hint">{SAMPLE_NOTE[loan.id]}</p>
+        </details>
+      )}
 
       <section className={`big s-${s}`}>
         <span className="tag">{STATE_LABEL[s]}</span>
         {s === 'draft' && (
           <>
-            <h3>Còn thiếu vài ô để tính</h3>
+            <h3>Còn thiếu vài con số</h3>
             <p>Cần thêm: {missingMin.map((k) => FIELD_BY_KEY[k].label.toLowerCase()).join(', ')}.</p>
           </>
         )}
@@ -54,12 +61,12 @@ export function LoanHome({ loan }: { loan: Loan }) {
                   <small>kỳ đầu sau ưu đãi</small>
                 </p>
                 <p>
-                  Nếu lãi sau ưu đãi là {pct(fr.rate)} ({fr.source === 'formula' ? 'theo công thức bạn đã xác nhận' : 'mức bạn ghi'}). Hiện tại:{' '}
+                  Nếu lãi sau ưu đãi là {pct(fr.rate)} ({fr.source === 'formula' ? 'theo công thức trong hợp đồng' : 'mức bạn đã ghi'}). Hiện tại:{' '}
                   {nextRow ? money(nextRow.payment) : '—'} mỗi kỳ.
                 </p>
               </>
             ) : (
-              <p>Nhập lãi cơ sở và biên độ để xem tiền trả sau ưu đãi, hoặc thử các mức lãi tự đặt.</p>
+              <p>Có lãi cơ sở và biên độ là biết hết ưu đãi trả bao nhiêu. Chưa có thì thử vài mức lãi tự đặt.</p>
             )}
           </>
         )}
@@ -72,7 +79,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
                 <small>kỳ tới, {fmtVN(nextRow.date)}</small>
               </p>
             )}
-            <p>{fr?.source === 'log' ? 'Theo mức lãi bạn ghi gần nhất.' : fr ? 'Theo công thức bạn đã xác nhận. Ghi lại lãi ngân hàng báo để so.' : 'Ghi lại lãi ngân hàng báo để tính tiếp.'}</p>
+            <p>{fr?.source === 'log' ? 'Theo mức lãi bạn ghi gần nhất.' : fr ? 'Theo công thức trong hợp đồng. Khi ngân hàng báo lãi mới, ghi lại để so nhé.' : 'Ngân hàng báo lãi mới thì ghi lại để Floaty tính tiếp.'}</p>
           </>
         )}
         {s === 'settled' && <h3>Khoản vay đã tất toán</h3>}
@@ -120,13 +127,13 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <a className="tile" href={`${base}/suc-khoe`}>
           <i style={{ background: 'var(--good-s)' }}>♥</i>
           <b>Sức khoẻ khoản vay</b>
-          <span>5 tiêu chí, mỗi tiêu chí có lý do</span>
+          <span>Năm điều nên để mắt tới</span>
         </a>
         <a className="tile" href={`${base}/kiem`}>
           <i style={{ background: 'var(--butter-s)' }}>✓</i>
           <b>Kiểm hợp đồng</b>
           <span>
-            {clear}/{items.length} ô rõ ràng{gaps.length ? `, ${gaps.length} ô cần hỏi lại` : ''}
+            {clear}/{items.length} điều khoản đã rõ{gaps.length ? `, ${gaps.length} điều cần hỏi lại` : ''}
           </span>
         </a>
         <a className="tile" href={`${base}/kich-ban`}>

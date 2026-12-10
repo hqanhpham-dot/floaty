@@ -8,9 +8,9 @@ import { LevelPill, Term } from '../ui/parts'
 
 type MoneyKey = 'monthlyIncome' | 'livingCosts' | 'otherDebtPayments' | 'otherFixedCosts' | 'savings' | 'emergencyFund'
 const INPUTS: [MoneyKey, string, string][] = [
-  ['monthlyIncome', 'Thu nhập hằng tháng', 'Tổng thu nhập của hộ sau thuế, ví dụ 40 triệu'],
+  ['monthlyIncome', 'Thu nhập hằng tháng', 'Cả nhà nhận về mỗi tháng, sau thuế. Ví dụ 40 triệu'],
   ['livingCosts', 'Chi phí sinh hoạt', 'Ăn uống, điện nước, đi lại, con cái'],
-  ['otherDebtPayments', 'Các khoản vay khác mỗi tháng', 'Thẻ tín dụng, trả góp, vay tiêu dùng chưa nhập vào Floaty'],
+  ['otherDebtPayments', 'Các khoản vay khác mỗi tháng', 'Thẻ tín dụng, trả góp, vay tiêu dùng chưa có trong Floaty'],
   ['otherFixedCosts', 'Chi phí cố định khác', 'Bảo hiểm, học phí, tiền thuê…'],
   ['savings', 'Tiền tiết kiệm', 'Tổng tiết kiệm hiện có (không bắt buộc)'],
   ['emergencyFund', 'Quỹ dự phòng', 'Khoản bạn để riêng cho lúc bất ngờ'],
@@ -32,7 +32,7 @@ function MoneyIn({ k, label, hint, profile, onSet }: { k: MoneyKey; label: strin
           className="in sm"
           inputMode="decimal"
           value={t}
-          placeholder="để trống nếu chưa muốn nhập"
+          placeholder="chưa muốn nhập thì để trống"
           aria-invalid={bad}
           onChange={(e) => {
             setT(e.target.value)
@@ -99,12 +99,12 @@ export function CashFlow() {
     <>
       <p className="hi">Không bắt buộc</p>
       <h1>Thu chi hằng tháng</h1>
-      <p className="lead">Để xem tiền trả nợ chiếm bao nhiêu thu nhập và còn dư bao nhiêu. Bỏ trống thì các tính năng khoản vay vẫn dùng bình thường.</p>
+      <p className="lead">Để biết trả nợ xong mỗi tháng còn lại bao nhiêu. Không muốn nhập cũng được, phần khoản vay vẫn dùng bình thường.</p>
 
       {profile.isSample && (
         <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
           <b>Đây là số mẫu</b>
-          <p>Thu chi này đi kèm dữ liệu mẫu, không phải của bạn.</p>
+          <p>Thu nhập 35 triệu là của chị Hà trong khoản vay mẫu (CafeF 28/10/2026). Báo không nói chi tiêu nên các ô khác để trống.</p>
           <button
             className="btn small sec"
             style={{ marginTop: 10 }}
@@ -125,14 +125,14 @@ export function CashFlow() {
               <span>
                 <LevelPill level="unknown">Chưa đủ dữ liệu</LevelPill>
                 <b style={{ marginTop: 6 }}>Cần thêm: {base.missing.join(', ').toLowerCase()}</b>
-                <p>Floaty không đoán thu chi của bạn. Nhập ở bên dưới để xem kết quả.</p>
+                <p>Floaty không đoán thu chi của bạn. Nhập ở dưới là thấy ngay.</p>
               </span>
             </div>
           </div>
         ) : (
           <div className="fc">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ margin: 0, fontSize: 18 }}>{stressed ? 'Khi có biến động' : 'Mỗi tháng'}</h2>
+              <h2 style={{ margin: 0, fontSize: 18 }}>{stressed ? 'Nếu có chuyện' : 'Mỗi tháng'}</h2>
               <LevelPill level={level(cur)}>{cur.left < 0 ? 'Thiếu tiền' : level(cur) === 'watch' ? 'Còn ít' : 'Còn dư'}</LevelPill>
             </div>
             <dl className="kv">
@@ -140,7 +140,7 @@ export function CashFlow() {
               <dd>{money(cur.income)}</dd>
               <dt>Chi phí (sinh hoạt + cố định)</dt>
               <dd>{money(cur.costs)}</dd>
-              <dt>Nghĩa vụ trả nợ</dt>
+              <dt>Trả nợ</dt>
               <dd>{money(cur.debt)}</dd>
               <dt>Còn lại</dt>
               <dd style={{ color: cur.left < 0 ? 'var(--high-ink)' : undefined }}>{money(cur.left)}</dd>
@@ -150,7 +150,7 @@ export function CashFlow() {
               <dd>{cur.debtRatio == null ? '—' : pctTxt(cur.debtRatio)}</dd>
             </dl>
             {stressed ? bar(base, 'Hiện tại') : null}
-            {bar(cur, stressed ? 'Khi có biến động' : 'Thu nhập chia ra')}
+            {bar(cur, stressed ? 'Nếu có chuyện' : 'Thu nhập chia ra')}
             <div className="legend">
               <span><i style={{ background: 'var(--ink)' }} />Trả nợ</span>
               <span><i style={{ background: 'var(--sky)' }} />Sinh hoạt</span>
@@ -189,7 +189,7 @@ export function CashFlow() {
           {em.ready ? (
             <>
               <p style={{ margin: 0, fontSize: 15 }}>
-                Quỹ {money(em.fund)} đủ trả nợ khoảng <b>{em.months!.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng</b> nếu mất thu nhập.
+                Nếu mất thu nhập, quỹ {money(em.fund)} đủ trả nợ khoảng <b>{em.months!.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng</b>.
               </p>
               <span className="lbl" style={{ marginTop: 12 }}>Mục tiêu của bạn</span>
               <div className="acts" role="group" aria-label="Số tháng mục tiêu">
@@ -214,12 +214,12 @@ export function CashFlow() {
             </>
           ) : (
             <p style={{ margin: 0 }}>
-              {profile.emergencyFund == null ? 'Nhập quỹ dự phòng ở bên dưới để xem đủ trả nợ bao lâu.' : 'Chưa có khoản vay nào đang trả để tính số tháng.'}
+              {profile.emergencyFund == null ? 'Nhập quỹ dự phòng ở dưới để xem đỡ được bao lâu.' : 'Chưa có khoản vay nào đang trả để tính số tháng.'}
             </p>
           )}
           <p className="hint">
-            Giả định: quỹ chỉ dùng để trả nợ (tháng cao nhất trong 12 tháng tới, gồm các khoản vay khác), không tính chi phí sinh hoạt, không tính lãi tiền gửi.
-            Số tháng mục tiêu do bạn chọn; Floaty không đặt mức “đủ”.
+            Cách tính: quỹ chỉ dùng để trả nợ (lấy tháng nặng nhất trong năm tới, gồm cả các khoản vay khác), chưa tính chi tiêu và lãi tiền gửi.
+            Bao nhiêu tháng là đủ thì bạn tự chọn, Floaty không đặt mức nào.
           </p>
         </div>
       </section>
@@ -231,8 +231,8 @@ export function CashFlow() {
         ))}
       </section>
       <p className="note">
-        Nghĩa vụ trả nợ = tháng cao nhất trong 12 tháng tới của các khoản vay trong Floaty + các khoản vay khác bạn nhập. Lãi tăng chỉ áp từ lần lãi đổi tới
-        của mỗi khoản vay. Số liệu lưu trong trình duyệt trên máy này.
+        Tiền trả nợ = tháng nặng nhất trong năm tới của các khoản vay trong Floaty, cộng các khoản vay khác bạn nhập. Khi thử lãi tăng, Floaty chỉ tính từ lần đổi lãi tới
+        của mỗi khoản. Số liệu chỉ nằm trong trình duyệt trên máy này.
       </p>
     </>
   )
