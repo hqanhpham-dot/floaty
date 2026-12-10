@@ -1,74 +1,148 @@
 import { useState } from 'react'
 import { useStore } from '../App'
-import { parseImport } from '../domain/store'
+import { metrics } from '../domain/events'
+import { blankProfile, parseImport, type Saved } from '../domain/store'
 import { Top, download, useToast } from '../ui/parts'
 
 export function Settings() {
-  const { loans, replaceAll } = useStore()
+  const { loans, offers, profile, events, replaceAll, withUndo } = useStore()
   const [toast, say] = useToast()
   const [sure, setSure] = useState(false)
+  const [importErr, setImportErr] = useState<string | null>(null)
+  const hasSample = loans.some((l) => l.isSample) || offers.some((o) => o.isSample) || profile.isSample
+  const empty = loans.length === 0 && offers.length === 0 && Object.values(profile).every((v) => v == null || typeof v !== 'number' || v === 6)
+  const [now] = useState(() => new Date())
+  const m = metrics(events, loans, now)
+  const exportData = () => {
+    const d: Saved = { version: 2, loans, offers, profile, events }
+    try {
+      download(`floaty-sao-luu-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json')
+      say('Đã tạo file sao lưu')
+    } catch {
+      say('Trình duyệt này chặn tải file')
+    }
+  }
+
   return (
     <>
       <Top where="Dữ liệu" />
       <h1>Dữ liệu của bạn</h1>
+
       <div className="card">
-        <b style={{ fontWeight: 900 }}>Nằm ở đâu</b>
-        <p style={{ fontSize: 14.5, color: 'var(--ink2)' }}>
-          Mọi khoản vay chỉ lưu trong trình duyệt trên máy này. Floaty không có tài khoản và không có máy chủ lưu dữ liệu. Xoá dữ liệu
-          trình duyệt là mất, nên hãy xuất file nếu muốn giữ.
-        </p>
+        <b style={{ fontWeight: 900 }}>Lưu ở đâu</b>
+        <ul className="tips">
+          <li>Khoản vay, gói vay và thu chi lưu trong bộ nhớ của trình duyệt này, trên máy này. Floaty không có tài khoản và không có máy chủ lưu các số này.</li>
+          <li>Bộ nhớ trình duyệt không được mã hoá. Ai dùng chung máy và trình duyệt này đều có thể mở Floaty và xem.</li>
+          <li>Xoá dữ liệu trình duyệt hoặc dùng chế độ ẩn danh là mất. Xuất file sao lưu nếu muốn giữ hoặc chuyển sang máy khác.</li>
+        </ul>
       </div>
-      <button
-        className="btn sec"
-        disabled={loans.length === 0}
-        onClick={() => download('floaty-sao-luu.json', JSON.stringify({ version: 1, loans }, null, 2), 'application/json')}
-      >
-        Xuất file sao lưu
-      </button>
-      <label className="btn sec" style={{ cursor: 'pointer' }}>
-        Nhập file sao lưu
-        <input
-          className="sr"
-          type="file"
-          accept="application/json,.json"
-          onChange={async (e) => {
-            const f = e.target.files?.[0]
-            if (!f) return
-            const d = parseImport(await f.text())
-            if (!d) return say('File này không đọc được')
-            replaceAll(d)
-            say(`Đã nhập ${d.loans.length} khoản vay`)
-          }}
-        />
-      </label>
-      {!sure ? (
-        <button className="btn sec" style={{ color: 'var(--tomato-d)' }} onClick={() => setSure(true)}>
-          Xoá tất cả dữ liệu
+      <div className="card">
+        <b style={{ fontWeight: 900 }}>Khi dùng AI đọc hợp đồng</b>
+        <ul className="tips">
+          <li>Chỉ ảnh bạn chọn mới được gửi, qua máy chủ của Floaty tới Gemini API của Google (ở nước ngoài).</li>
+          <li>Floaty không lưu ảnh và không ghi nội dung ảnh vào nhật ký. Google xử lý ảnh theo điều khoản Gemini API; với gói miễn phí, Google có thể dùng nội dung để cải thiện sản phẩm.</li>
+          <li>Các con số AI đọc chỉ được dùng để tính sau khi bạn xác nhận từng ô. Số bạn sửa lại được ghi trong lịch sử sửa của khoản vay.</li>
+        </ul>
+      </div>
+
+      <section className="sec">
+        <h2>Sao lưu</h2>
+        <button className="btn sec" disabled={empty} onClick={exportData}>
+          Xuất file sao lưu
         </button>
-      ) : (
-        <div className="warn-box">
-          <b>Xoá hết {loans.length} khoản vay trên máy này?</b>
-          <p>Không khôi phục được.</p>
-          <div className="acts">
-            <button
-              className="chip on"
-              onClick={() => {
-                replaceAll(null)
-                setSure(false)
-                say('Đã xoá tất cả')
-              }}
-            >
-              Xoá hết
-            </button>
-            <button className="chip" onClick={() => setSure(false)}>
-              Thôi
-            </button>
+        <label className="btn sec" style={{ cursor: 'pointer' }}>
+          Nhập file sao lưu
+          <input
+            className="sr"
+            type="file"
+            accept="application/json,.json"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              setImportErr(null)
+              const d = parseImport(await f.text())
+              if (!d) {
+                setImportErr('Không đọc được file này. Hãy chọn đúng file .json do Floaty xuất ra; file đã sửa tay hoặc của ứng dụng khác sẽ không nhập được. Dữ liệu hiện tại chưa bị thay đổi.')
+                return
+              }
+              replaceAll(d, `Đã nhập ${d.loans.length} khoản vay, ${d.offers.length} gói vay`)
+            }}
+          />
+        </label>
+        {importErr && <p className="err">{importErr}</p>}
+        <p className="hint">Nhập file sẽ thay toàn bộ dữ liệu hiện có. Bạn có 8 giây để hoàn tác.</p>
+      </section>
+
+      <section className="sec">
+        <h2>Xoá dữ liệu</h2>
+        {hasSample && (
+          <button
+            className="btn sec"
+            onClick={() =>
+              withUndo('Đã xoá dữ liệu mẫu', (d) => ({
+                ...d,
+                loans: d.loans.filter((l) => !l.isSample),
+                offers: d.offers.filter((o) => !o.isSample),
+                profile: d.profile.isSample ? blankProfile() : d.profile,
+              }))
+            }
+          >
+            Xoá dữ liệu mẫu
+          </button>
+        )}
+        {!sure ? (
+          <button className="btn sec" style={{ color: 'var(--tomato-d)' }} disabled={empty && events.length === 0} onClick={() => setSure(true)}>
+            Xoá toàn bộ dữ liệu trên máy này
+          </button>
+        ) : (
+          <div className="warn-box">
+            <b>Xoá hết {loans.length} khoản vay, {offers.length} gói vay, thu chi và số đo sử dụng?</b>
+            <p>Bạn có 8 giây để hoàn tác. Sau đó không khôi phục được, trừ khi bạn có file sao lưu.</p>
+            <div className="acts">
+              <button
+                className="chip on"
+                onClick={() => {
+                  replaceAll(null, 'Đã xoá toàn bộ dữ liệu')
+                  setSure(false)
+                }}
+              >
+                Xoá hết
+              </button>
+              <button className="chip" onClick={() => setSure(false)}>
+                Thôi
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+        <p className="hint">Muốn xoá một khoản vay: mở khoản vay đó, kéo xuống cuối trang.</p>
+      </section>
+
+      <section className="sec">
+        <h2>Số đo sử dụng</h2>
+        <p className="hint" style={{ marginTop: 0 }}>
+          Floaty đếm một số thao tác để biết sản phẩm có giúp được bạn không. Chỉ lưu trên máy này, không gửi đi đâu, không chứa số tiền hay nội dung hợp đồng.
+        </p>
+        <table className="ctable" style={{ marginTop: 10 }}>
+          <tbody>
+            <tr><td>Đã nhập đủ 3 ô tối thiểu (khoản vay thật)</td><td>{m.setupMin}/{m.loans}</td></tr>
+            <tr><td>Đã kiểm đủ mọi điều khoản</td><td>{m.setupFull}/{m.loans}</td></tr>
+            <tr><td>Từ lần mở đầu tới lần đầu thấy kết quả</td><td>{m.ttfvMinutes == null ? '—' : `${m.ttfvMinutes} phút`}</td></tr>
+            <tr><td>Lần xem kịch bản lãi</td><td>{m.scenarioViews}</td></tr>
+            <tr><td>Số ngày mở Floaty trong 30 ngày</td><td>{m.activeDays30}</td></tr>
+            <tr><td>Lần tải lịch nhắc</td><td>{m.reminderDownloads}</td></tr>
+            <tr><td>Ô AI đề xuất / ô bạn phải sửa</td><td>{m.aiProposed} / {m.aiCorrected}{m.aiCorrectionRate != null && ` (${Math.round(m.aiCorrectionRate * 100)}%)`}</td></tr>
+            <tr><td>Việc quản lý khoản vay trong tháng này</td><td>{m.valuableThisMonth}</td></tr>
+          </tbody>
+        </table>
+        <button className="link" style={{ margin: '12px 4px' }} disabled={events.length === 0} onClick={() => withUndo('Đã xoá số đo sử dụng', (d) => ({ ...d, events: [] }))}>
+          Xoá số đo sử dụng
+        </button>
+      </section>
+
       <p className="note">
-        Floaty là công cụ ước tính, không phải tư vấn tài chính, không giới thiệu khoản vay và không nhận tiền từ ngân hàng nào. Các ví dụ
-        mẫu dùng “Ngân hàng A” giả định.
+        Floaty là công cụ ước tính, không phải tư vấn tài chính, không giới thiệu khoản vay và không nhận tiền từ ngân hàng nào. Ví dụ mẫu dùng “Ngân hàng A/B”
+        giả định.
       </p>
       {toast}
     </>

@@ -1,36 +1,169 @@
+// Kiểm thử luồng chính bằng trình duyệt thật. Chạy: npx vite preview --port 4173, rồi npm run smoke.
 import { chromium } from 'playwright-core'
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] })
-const p = await b.newPage({ viewport: { width: 400, height: 900 } })
 const errs = []
-p.on('pageerror', (e) => errs.push(String(e)))
-p.on('console', (m) => m.type() === 'error' && errs.push(m.text()))
+const out = process.env.SHOTS ?? '/tmp/shots'
 const base = 'http://localhost:4173/?hom-nay=2026-12-10'
-await p.goto(base + '#/')
-await p.click('text=Thêm khoản vay')
+const ok = (c, m) => { if (!c) { errs.push('FAIL ' + m); console.log('FAIL', m) } else console.log('ok', m) }
+async function page(w, h) {
+  const p = await b.newPage({ viewport: { width: w, height: h } })
+  p.on('pageerror', (e) => errs.push(String(e)))
+  p.on('console', (m) => m.type() === 'error' && errs.push(m.text()))
+  return p
+}
+const seen = (p, sel) => p.locator(sel).first().waitFor({ timeout: 4000 }).then(() => true, () => false)
+const store = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('floaty.v1') ?? 'null'))
+const go = async (p, h) => { await p.goto(base + h); await p.waitForTimeout(120) }
+
+// 1. Người mới: tổng quan trống
+let p = await page(390, 860)
+await go(p, '#/')
+ok(await seen(p, 'text=Nhập nhanh 6 con số'), 'tổng quan trống có lối vào nhập nhanh')
+await p.screenshot({ path: `${out}/01-empty.png`, fullPage: true })
+
+// 2. Nhập nhanh, bấm tạo khi thiếu ô thì báo lỗi
+await p.click('text=Nhập nhanh 6 con số')
+await p.click('text=Tạo khoản vay')
+ok(await seen(p, 'text=Còn 4 ô cần sửa ở trên'), 'nhập nhanh báo ô thiếu')
+await p.fill('#q-amt', '1,2 tỷ')
+await p.click('button:has-text("20 năm")')
+await p.fill('input[aria-label="Lãi ưu đãi, % mỗi năm"]', '8,5')
+await p.fill('input[aria-label="Số tháng ưu đãi"]', '24')
+await p.fill('#q-date', '2025-06-15')
+await p.click('button:has-text("Gốc đều")')
+await p.screenshot({ path: `${out}/02-quick.png`, fullPage: true })
+await p.click('text=Tạo khoản vay')
+await p.waitForURL(/#\/vay\//)
+let d = await store(p)
+ok(d.loans.length === 1 && d.loans[0].sources.principal === 'self' && d.loans[0].fields.method === 'confirmed', 'tạo khoản vay nhanh, nguồn tự nhập')
+await p.screenshot({ path: `${out}/03-loan.png`, fullPage: true })
+
+// 3. Sức khoẻ khi chưa có thu nhập: chưa đủ dữ liệu, không đoán
+await p.click('text=Sức khoẻ khoản vay')
+await p.waitForURL(/suc-khoe/)
+await seen(p, 'h1:has-text("Sức khoẻ")')
+ok((await p.locator('.lv-unknown').count()) >= 2, 'sức khoẻ: tiêu chí thiếu dữ liệu ghi "Chưa đủ dữ liệu"')
+await p.screenshot({ path: `${out}/04-health.png`, fullPage: true })
+
+// 4. Thu chi: nhập, thử biến động
+await go(p, '#/thu-chi')
+ok(await seen(p, 'text=Chưa đủ dữ liệu'), 'thu chi trống: chưa đủ dữ liệu')
+await p.fill('#cf-monthlyIncome', '40 triệu')
+await p.fill('#cf-livingCosts', '15 triệu')
+await p.fill('#cf-emergencyFund', '60 triệu')
+await p.waitForTimeout(100)
+ok(await seen(p, 'text=Tổng thu nhập'), 'thu chi có kết quả')
+await p.click('button:has-text("−20%")')
+await p.click('button:has-text("+2 điểm")')
+ok(await seen(p, 'text=Khi có biến động'), 'thử biến động')
+await p.screenshot({ path: `${out}/05-cashflow.png`, fullPage: true })
+
+// 5. Tổng quan có dữ liệu
+await go(p, '#/')
+ok(await seen(p, 'text=Tổng dư nợ hiện tại'), 'tổng quan: phần tổng quan')
+ok(await seen(p, 'h2:has-text("Việc cần làm")') && await seen(p, 'h2:has-text("6 tháng tới")'), 'tổng quan: việc cần làm + dự báo')
+await p.screenshot({ path: `${out}/06-dash-own.png`, fullPage: true })
+
+// 6. Dữ liệu mẫu, so gói vay
+await go(p, '#/mau')
+await p.waitForURL(/#\/$/)
+await p.waitForTimeout(150)
+await p.screenshot({ path: `${out}/07-dash-sample.png`, fullPage: true })
+d = await store(p)
+ok(d.loans.length === 3 && d.offers.length === 2 && !d.profile.isSample, 'mẫu không ghi đè thu chi của người dùng')
+await go(p, '#/goi-vay/so')
+ok(await seen(p, 'text=Mỗi gói được gì, mất gì'), 'so gói vay mẫu')
+ok(!(await p.locator('text=tốt nhất').count()), 'không xếp hạng tốt nhất')
+await p.screenshot({ path: `${out}/08-offers.png`, fullPage: true })
+// thiếu dữ liệu
+await go(p, '#/goi-vay')
+await p.click('button:has-text("Thêm gói vay")')
+await p.waitForURL(/goi-vay\/\w+/)
+await p.fill('#bank', 'Ngân hàng thử')
+await p.fill('input[aria-label="Số tiền vay"]', '1 tỷ')
+await p.screenshot({ path: `${out}/09-offer-edit.png`, fullPage: true })
+await p.click('text=Xem bảng so')
+ok(await seen(p, 'text=Chưa đủ dữ liệu để so sánh'), 'gói thiếu ô: chưa đủ dữ liệu để so')
+
+// 7. AI đọc hợp đồng mẫu, xác nhận, nguồn = hợp đồng
+await go(p, '#/them')
 await p.click('text=Mua xe')
 await p.click('text=Chụp hợp đồng hoặc bảng đề nghị vay')
-await p.screenshot({ path: '/tmp/shots/20-consent.png', fullPage: true })
+ok(await seen(p, 'text=Gemini API'), 'thông tin xử lý AI ghi rõ Gemini API')
 await p.click('text=Thử với hợp đồng mẫu')
 await p.waitForURL(/nhap\/0/, { timeout: 5000 })
-await p.screenshot({ path: '/tmp/shots/21-ai.png', fullPage: true })
-// confirm all AI fields across steps
 for (let s = 0; s < 6; s++) {
   await p.waitForURL(new RegExp('nhap/' + s + '$'))
   await p.waitForSelector('.steps')
-  await p.waitForTimeout(150)
+  await p.waitForTimeout(120)
   while ((await p.locator('button:has-text("Đúng rồi")').count()) > 0) await p.locator('button:has-text("Đúng rồi")').first().click()
   if (s === 2) await p.locator('.fld').nth(3).locator('text=Hợp đồng không ghi').click()
-  if (s === 3) { await p.locator('.fld').nth(1).locator('input').fill('0') }
-  if (s === 4) {}
-  console.log('step', s, JSON.stringify(JSON.parse(await p.evaluate(() => localStorage.getItem('floaty.v1'))).loans.at(-1).fields))
+  if (s === 3) await p.locator('.fld').nth(1).locator('input').fill('0')
   await p.click(s < 5 ? 'a.btn:has-text("Tiếp")' : 'a.btn:has-text("Xong")')
 }
-await p.screenshot({ path: '/tmp/shots/22-newcar.png', fullPage: true })
-console.log('url', p.url())
-console.log(await p.locator('.big').innerText())
-await p.click('text=So các lựa chọn')
-await p.fill('input[placeholder="ví dụ 300 triệu"]', '200 triệu')
-await p.screenshot({ path: '/tmp/shots/23-cmp.png', fullPage: true })
-console.log((await p.locator('main').innerText()).slice(0, 900))
+d = await store(p)
+const car = d.loans.at(-1)
+ok(car.sources.margin === 'contract' && car.history.length > 0, 'AI: nguồn hợp đồng, có lịch sử sửa')
+ok(d.events.some((e) => e.name === 'ai_fields_proposed'), 'đo: ai_fields_proposed')
+await p.click('text=Kiểm hợp đồng')
+ok(await seen(p, 'text=Thông tin quan trọng'), 'kiểm hợp đồng chia nhóm')
+await p.locator('details.clause').first().click()
+await p.screenshot({ path: `${out}/10-contract.png`, fullPage: true })
+
+// 8. Ghi lãi mới
+await go(p, `#/vay/${car.id}/lai-moi`)
+await p.fill('input[placeholder="ví dụ 13,2"]', '12,9')
+await p.fill('input[placeholder="ví dụ 18,7 triệu"]', '15 triệu')
+await p.click('button:has-text("Ghi lại")')
+await p.waitForTimeout(100)
+ok(await seen(p, 'text=Lịch sử lãi'), 'lịch sử lãi')
+await p.screenshot({ path: `${out}/11-rate.png`, fullPage: true })
+
+// 9. Xoá và hoàn tác
+await go(p, `#/vay/${car.id}`)
+await p.click('text=Xoá khoản vay này khỏi máy')
+await p.click('.warn-box button:has-text("Xoá")')
+await p.waitForTimeout(100)
+ok(await seen(p, '.undo'), 'có nút hoàn tác')
+await p.click('.undo button')
+await p.waitForTimeout(100)
+d = await store(p)
+ok(d.loans.some((l) => l.id === car.id), 'hoàn tác khôi phục khoản vay')
+
+// 10. Dữ liệu: sao lưu, xoá hết, hoàn tác
+await go(p, '#/cai-dat')
+const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('button:has-text("Xuất file sao lưu")')])
+const file = await dl.path()
+ok(!!file, 'xuất file sao lưu')
+await p.click('text=Xoá toàn bộ dữ liệu trên máy này')
+await p.click('button:has-text("Xoá hết")')
+await p.waitForTimeout(100)
+ok((await store(p)).loans.length === 0, 'xoá hết')
+await p.setInputFiles('input[type=file]', file)
+await p.waitForTimeout(200)
+ok((await store(p)).loans.length === 4, 'nhập lại file sao lưu')
+await p.setInputFiles('input[type=file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') })
+await p.waitForTimeout(100)
+ok(await seen(p, 'text=Không đọc được file này'), 'file sai: báo lỗi, không đổi dữ liệu')
+await p.screenshot({ path: `${out}/12-settings.png`, fullPage: true })
+await p.close()
+
+// 11. Màn hình rộng
+p = await page(1280, 900)
+await go(p, '#/mau')
+await p.waitForTimeout(200)
+await p.screenshot({ path: `${out}/20-desktop-dash.png`, fullPage: false })
+await go(p, '#/goi-vay/so')
+await p.screenshot({ path: `${out}/21-desktop-offers.png`, fullPage: false })
+const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+ok(!overflow, 'không tràn ngang trên màn hình rộng')
+p = await page(360, 740)
+for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat']) {
+  await go(p, h)
+  await p.waitForTimeout(150)
+  const o = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+  ok(!o, `không tràn ngang trên 360px: ${h}`)
+}
 console.log('errors', errs)
 await b.close()
+process.exit(errs.length ? 1 : 0)

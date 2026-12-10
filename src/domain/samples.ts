@@ -1,4 +1,5 @@
-import type { FieldKey, FieldStatus, Loan } from './types'
+import { blankOffer } from './store'
+import type { FieldKey, FieldStatus, Loan, Offer, Profile, Source } from './types'
 
 const allConfirmed = (except: Partial<Record<FieldKey, FieldStatus>> = {}): Record<FieldKey, FieldStatus> => ({
   principal: 'confirmed',
@@ -16,6 +17,56 @@ const allConfirmed = (except: Partial<Record<FieldKey, FieldStatus>> = {}): Reco
   monthlyIncome: 'confirmed',
   ...except,
 })
+
+const contractSources = (): Partial<Record<FieldKey, Source>> =>
+  Object.fromEntries(Object.keys(allConfirmed()).map((k) => [k, k === 'monthlyIncome' ? 'self' : 'contract'])) as Partial<Record<FieldKey, Source>>
+
+/** Thu chi mẫu, đi cùng khoản vay mẫu và luôn được đánh dấu là mẫu. */
+export function sampleProfile(): Profile {
+  return {
+    monthlyIncome: 65_000_000,
+    livingCosts: 22_000_000,
+    otherDebtPayments: 0,
+    otherFixedCosts: 3_000_000,
+    savings: 150_000_000,
+    emergencyFund: 120_000_000,
+    emergencyTargetMonths: 6,
+    isSample: true,
+  }
+}
+
+/** Hai gói vay mẫu để thử phần so gói vay. Ngân hàng là giả định. */
+export function sampleOffers(nowISO: string): Offer[] {
+  const base = { principal: 1_500_000_000, termMonths: 240, method: 'equal_principal' as const, isSample: true, createdAt: nowISO }
+  return [
+    blankOffer(nowISO, {
+      ...base,
+      id: 'mau-goi-a',
+      bank: 'Ngân hàng A (mẫu)',
+      promo: [{ months: 12, rate: 8.5 }],
+      baseRate: 9,
+      margin: 4,
+      floorRate: null,
+      prepayFees: [{ fromYear: 1, pct: 3 }, { fromYear: 4, pct: 1 }],
+      insurancePerYear: 3_000_000,
+      upfrontFees: 4_000_000,
+      sources: { principal: 'self', termMonths: 'self', method: 'bank', promo: 'bank', baseRate: 'bank', margin: 'bank', floorRate: 'unknown', prepayFees: 'bank', insurancePerYear: 'bank', upfrontFees: 'bank' },
+    }),
+    blankOffer(nowISO, {
+      ...base,
+      id: 'mau-goi-b',
+      bank: 'Ngân hàng B (mẫu)',
+      promo: [{ months: 24, rate: 10 }],
+      baseRate: 8.6,
+      margin: 3,
+      floorRate: 11,
+      prepayFees: [{ fromYear: 1, pct: 2 }, { fromYear: 3, pct: 1 }],
+      insurancePerYear: 0,
+      upfrontFees: 6_000_000,
+      sources: { principal: 'self', termMonths: 'self', method: 'contract', promo: 'contract', baseRate: 'contract', margin: 'contract', floorRate: 'contract', prepayFees: 'contract', insurancePerYear: 'contract', upfrontFees: 'bank' },
+    }),
+  ]
+}
 
 /** Hai khoản vay mẫu. Số liệu dựng từ các trường hợp trên báo năm 2026, ngân hàng là giả định. */
 export function sampleLoans(nowISO: string): Loan[] {
@@ -49,6 +100,8 @@ export function sampleLoans(nowISO: string): Loan[] {
       ai: {},
       rateLog: [],
       createdAt: nowISO,
+      sources: contractSources(),
+      history: [],
     },
     {
       id: 'mau-xe',
@@ -76,8 +129,10 @@ export function sampleLoans(nowISO: string): Loan[] {
       settled: false,
       fields: allConfirmed({ floorRate: 'not_in_contract', otherCloseFees: 'not_in_contract' }),
       ai: {},
-      rateLog: [{ effectiveOn: '2026-11-20', rate: 13, baseRate: 9, recordedAt: '2026-11-21' }],
+      rateLog: [{ effectiveOn: '2026-11-20', rate: 13, baseRate: 9, recordedAt: '2026-11-21', payment: 14_766_667 }],
       createdAt: nowISO,
+      sources: contractSources(),
+      history: [],
     },
   ]
 }

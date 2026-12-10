@@ -6,7 +6,7 @@ import { fmtVN } from '../domain/dates'
 import { dong, money, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Top } from '../ui/parts'
-import { currentFloatRate } from './LoanHome'
+import { currentFloatRate } from '../domain/forecast'
 
 export function ScheduleScreen({ loan }: { loan: Loan }) {
   const { today } = useStore()

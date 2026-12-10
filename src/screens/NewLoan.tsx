@@ -33,7 +33,7 @@ export function NewLoan() {
             </span>
           </button>
           <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => setKind('car')}>
-            <span className="blob" style={{ background: 'var(--coral)' }}>
+            <span className="blob" style={{ background: 'var(--sand)' }}>
               <KindIcon kind="car" />
             </span>
             <span>
@@ -51,11 +51,18 @@ export function NewLoan() {
               <span>AI đọc ra các con số, bạn kiểm lại từng ô.</span>
             </span>
           </a>
+          <a className="loanrow" href={`#/them/nhanh/${kind === 'car' ? 'xe' : 'nha'}`}>
+            <span className="blob" style={{ background: 'var(--sky)', fontSize: 24 }}>⚡</span>
+            <span>
+              <b>Nhập nhanh</b>
+              <span>6 con số chính trên một màn hình. Bổ sung biên độ, phí sau.</span>
+            </span>
+          </a>
           <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={manual}>
             <span className="blob" style={{ background: 'var(--lilac)', fontSize: 24 }}>✍️</span>
             <span>
-              <b>Tự nhập</b>
-              <span>Khoảng 5 phút. Ô nào chưa biết có thể để trống.</span>
+              <b>Nhập đầy đủ</b>
+              <span>Theo từng bước, khoảng 5 phút. Ô nào chưa biết có thể để trống.</span>
             </span>
           </button>
           <button className="link" style={{ margin: '8px 4px' }} onClick={() => setKind(null)}>
@@ -83,7 +90,7 @@ async function shrink(file: File): Promise<{ data: string; mime: string; url: st
 }
 
 export function PhotoRead({ kind }: { kind: LoanKind }) {
-  const { today, upsert, setPhoto } = useStore()
+  const { today, upsert, setPhoto, track } = useStore()
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -97,6 +104,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       return
     }
     upsert(loan)
+    track('ai_fields_proposed', { loanId: loan.id, n: count })
     setPhoto(loan.id, imgUrl)
     window.location.hash = `#/vay/${loan.id}/nhap/0`
   }
@@ -123,12 +131,22 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         setErr('Bản này chưa bật đọc ảnh bằng AI. Bạn có thể thử với hợp đồng mẫu, hoặc tự nhập.')
         return
       }
-      if (!res.ok) throw new Error(String(res.status))
+      if (!res.ok) {
+        setBusy(false)
+        setErr(
+          res.status === 400
+            ? 'Ảnh không đúng định dạng hoặc quá lớn. Bạn thử chụp lại bằng ảnh JPG hoặc PNG.'
+            : res.status === 504
+              ? 'AI đọc quá lâu nên đã dừng. Bạn thử lại, hoặc cắt ảnh chỉ còn trang có con số.'
+              : 'Dịch vụ AI đang lỗi hoặc trả về kết quả không đọc được. Bạn thử lại sau ít phút, hoặc tự nhập.',
+        )
+        return
+      }
       const body = (await res.json()) as { fields?: unknown }
       finish(body.fields, img.url)
     } catch {
       setBusy(false)
-      setErr('Chưa đọc được ảnh. Bạn kiểm tra mạng rồi thử lại, hoặc tự nhập.')
+      setErr('Không gửi được ảnh. Bạn kiểm tra mạng rồi thử lại, hoặc tự nhập. Chưa có gì được lưu.')
     }
   }
 
@@ -158,8 +176,9 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       <div className="card">
         <b style={{ fontWeight: 900 }}>Ảnh đi đâu</b>
         <p style={{ fontSize: 14.5, color: 'var(--ink2)' }}>
-          Ảnh được gửi tới dịch vụ AI của Google (máy chủ ở nước ngoài) để đọc chữ, rồi bỏ đi. Floaty không lưu ảnh. Các con số đọc
-          được chỉ lưu trên máy này.
+          Ảnh được gửi qua máy chủ của Floaty tới Gemini API của Google (máy chủ ở nước ngoài) để đọc chữ. Floaty không lưu ảnh và không
+          ghi nội dung ảnh vào nhật ký. Google xử lý ảnh theo điều khoản Gemini API; với gói miễn phí, Google có thể dùng nội dung gửi lên để
+          cải thiện sản phẩm. Các con số đọc được lưu trong trình duyệt trên máy này.
         </p>
       </div>
       <label className="check">

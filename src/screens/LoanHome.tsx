@@ -1,22 +1,20 @@
 import { useState } from 'react'
 import { useStore } from '../App'
 import { addMonths, fmtVN } from '../domain/dates'
-import { floatingRate, periodsDue, promoMonths, schedule } from '../domain/calc'
-import { STATE_LABEL, canFormula, canSchedule, checklistItems, loanState, FIELD_BY_KEY } from '../domain/fields'
+import { periodsDue, promoMonths, schedule } from '../domain/calc'
+import { currentFloatRate } from '../domain/forecast'
+import { loanActions } from '../domain/actions'
+import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY } from '../domain/fields'
 import { milestones } from '../domain/milestones'
 import { money, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
-import { Estimate, Mascot, Top } from '../ui/parts'
-
-export function currentFloatRate(loan: Loan): { rate: number; source: 'log' | 'formula' } | null {
-  const last = loan.rateLog.at(-1)
-  if (last) return { rate: last.rate, source: 'log' }
-  if (canFormula(loan)) return { rate: floatingRate(loan), source: 'formula' }
-  return null
-}
+import { Estimate, LevelPill, Mascot, Top } from '../ui/parts'
 
 export function LoanHome({ loan }: { loan: Loan }) {
-  const { today, remove, upsert } = useStore()
+  const { today, remove, withUndo } = useStore()
+  const acts = loanActions(loan, today)
+  const setSettled = (v: boolean) =>
+    withUndo(v ? 'Đã đánh dấu tất toán' : 'Đã bỏ đánh dấu tất toán', (d) => ({ ...d, loans: d.loans.map((l) => (l.id === loan.id ? { ...l, settled: v } : l)) }))
   const [confirmDel, setConfirmDel] = useState(false)
   const s = loanState(loan, today)
   const items = checklistItems(loan)
@@ -91,6 +89,20 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
       )}
 
+      {acts.length > 0 && s !== 'draft' && (
+        <div className="list" style={{ marginBottom: 12 }}>
+          {acts.slice(0, 3).map((a) => (
+            <a key={a.id} className="li" href={a.cta.href}>
+              <span style={{ flex: 1 }}>
+                <LevelPill level={a.level}>{a.level === 'high' ? 'Gấp' : a.level === 'watch' ? 'Cần làm' : 'Để ý'}</LevelPill>
+                <b style={{ marginTop: 6 }}>{a.title}</b>
+                <span className="go">{a.cta.label} →</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+
       {nextMs && s !== 'draft' && (
         <a className="row" href={`${base}/moc`} style={{ textDecoration: 'none' }}>
           <span className="date" style={{ background: 'var(--butter-s)' }}>
@@ -105,9 +117,14 @@ export function LoanHome({ loan }: { loan: Loan }) {
       )}
 
       <div className="grid2" style={{ marginTop: 6 }}>
+        <a className="tile" href={`${base}/suc-khoe`}>
+          <i style={{ background: 'var(--good-s)' }}>♥</i>
+          <b>Sức khoẻ khoản vay</b>
+          <span>5 tiêu chí, mỗi tiêu chí có lý do</span>
+        </a>
         <a className="tile" href={`${base}/kiem`}>
           <i style={{ background: 'var(--butter-s)' }}>✓</i>
-          <b>Danh sách kiểm</b>
+          <b>Kiểm hợp đồng</b>
           <span>
             {clear}/{items.length} ô rõ ràng{gaps.length ? `, ${gaps.length} ô cần hỏi lại` : ''}
           </span>
@@ -119,8 +136,8 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
         <a className="tile" href={`${base}/lai-moi`}>
           <i style={{ background: 'var(--coral-s)' }}>%</i>
-          <b>Ghi lãi mới</b>
-          <span>Khi ngân hàng báo đổi lãi</span>
+          <b>Lãi đã áp dụng</b>
+          <span>{loan.rateLog.length ? `${loan.rateLog.length} lần ghi` : 'Ghi khi ngân hàng báo đổi lãi'}</span>
         </a>
         <a className="tile" href={`${base}/so-sanh`}>
           <i style={{ background: 'var(--sage-s)' }}>⇄</i>
@@ -137,18 +154,23 @@ export function LoanHome({ loan }: { loan: Loan }) {
           <b>Lịch trả nợ</b>
           <span>Từng kỳ, từng đồng</span>
         </a>
+        <a className="tile" href={`${base}/lich-su`}>
+          <i style={{ background: 'var(--unk-s)' }}>↺</i>
+          <b>Lịch sử sửa</b>
+          <span>{loan.history.length ? `${loan.history.length} thay đổi` : 'Chưa có thay đổi'}</span>
+        </a>
       </div>
 
       <a className="btn sec" href={`${base}/nhap/0`}>
         Sửa thông tin khoản vay
       </a>
       {s !== 'draft' && s !== 'settled' && (
-        <button className="btn sec" onClick={() => upsert({ ...loan, settled: true })}>
+        <button className="btn sec" onClick={() => setSettled(true)}>
           Đánh dấu đã tất toán
         </button>
       )}
       {s === 'settled' && (
-        <button className="btn sec" onClick={() => upsert({ ...loan, settled: false })}>
+        <button className="btn sec" onClick={() => setSettled(false)}>
           Bỏ đánh dấu tất toán
         </button>
       )}
@@ -159,7 +181,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
       ) : (
         <div className="warn-box">
           <b>Xoá “{loan.name}”?</b>
-          <p>Không khôi phục được, trừ khi bạn đã xuất file sao lưu.</p>
+          <p>Sau khi xoá, bạn có 8 giây để hoàn tác.</p>
           <div className="acts">
             <button
               className="chip on"

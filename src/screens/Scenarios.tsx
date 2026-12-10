@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useStore } from '../App'
 import { canFormula, canSchedule } from '../domain/fields'
 import { floatingRate, round2, scenario, schedule } from '../domain/calc'
 import { fmtVN } from '../domain/dates'
@@ -15,6 +16,11 @@ export function Scenarios({ loan }: { loan: Loan }) {
     formula ? [r0, r0 + 2, r0 + 4].map((r) => String(round2(r)).replace('.', ',')) : ['13', '14', '16'],
   )
   const [drop, setDrop] = useState(false)
+  const { profile, track } = useStore()
+  const ready = canSchedule(loan)
+  useEffect(() => {
+    if (ready) track('scenario_viewed', { loanId: loan.id })
+  }, [ready, track, loan.id])
 
   if (!canSchedule(loan))
     return (
@@ -38,7 +44,7 @@ export function Scenarios({ loan }: { loan: Loan }) {
   const results = parsed.map((r) => (r != null && r > 0 && r < 40 ? scenario(loan, r) : null))
   const promoPay = schedule(loan, { floatRate: r0 })[0]?.payment ?? 0
   const maxPay = Math.max(promoPay, ...results.map((r) => r?.firstFloat?.payment ?? 0))
-  const income = loan.fields.monthlyIncome === 'confirmed' && loan.monthlyIncome ? loan.monthlyIncome * (drop ? 0.8 : 1) : null
+  const income = profile.monthlyIncome ? profile.monthlyIncome * (drop ? 0.8 : 1) : null
 
   return (
     <>
@@ -102,7 +108,7 @@ export function Scenarios({ loan }: { loan: Loan }) {
         </section>
       ))}
 
-      {loan.fields.monthlyIncome === 'confirmed' && loan.monthlyIncome ? (
+      {profile.monthlyIncome ? (
         <label className="check" style={{ marginTop: 4 }}>
           <input type="checkbox" checked={drop} onChange={(e) => setDrop(e.target.checked)} />
           <span>
@@ -112,8 +118,8 @@ export function Scenarios({ loan }: { loan: Loan }) {
         </label>
       ) : (
         <p className="note">
-          Nhập thu nhập mỗi tháng ở bước cuối để xem tiền trả chiếm bao nhiêu phần.{' '}
-          <a className="link" href={`#/vay/${loan.id}/nhap/5`}>
+          Nhập thu nhập ở mục Thu chi để xem tiền trả chiếm bao nhiêu phần.{' '}
+          <a className="link" href="#/thu-chi">
             Nhập thu nhập
           </a>
         </p>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { STATUS_LABEL } from '../domain/fields'
 import type { FieldStatus } from '../domain/types'
+import { GLOSSARY } from '../domain/glossary'
 
 /** Linh vật: chiếc phao nhỏ có mắt chấm. */
 export function Mascot({ size = 120, mood = 'calm' }: { size?: number; mood?: 'calm' | 'happy' | 'think' }) {
@@ -65,19 +66,22 @@ const icons = {
 }
 
 export function Tabs({ route }: { route: string }) {
-  const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') : route.startsWith(p))
+  const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') || route.startsWith('#/moc') : route.startsWith(p))
+  const items: [string, keyof typeof TAB_ICONS, string][] = [
+    ['#/', 'home', 'Tổng quan'],
+    ['#/goi-vay', 'scale', 'So gói vay'],
+    ['#/thu-chi', 'wallet', 'Thu chi'],
+    ['#/cai-dat', 'gear', 'Dữ liệu'],
+  ]
   return (
     <div className="tabs">
       <nav aria-label="Điều hướng chính">
-        <a href="#/" className={on('#/') ? 'on' : ''}>
-          {icons.home}Khoản vay
-        </a>
-        <a href="#/moc" className={on('#/moc') ? 'on' : ''}>
-          {icons.cal}Mốc
-        </a>
-        <a href="#/cai-dat" className={on('#/cai-dat') ? 'on' : ''}>
-          {icons.gear}Dữ liệu
-        </a>
+        {items.map(([href, ic, label]) => (
+          <a key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}>
+            {TAB_ICONS[ic]}
+            {label}
+          </a>
+        ))}
       </nav>
     </div>
   )
@@ -104,3 +108,49 @@ export function download(name: string, text: string, type: string) {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+/** Nhãn mức độ dùng chung: tốt / cần chú ý / rủi ro cao / chưa đủ dữ liệu / thông tin. */
+export function LevelPill({ level, children }: { level: 'good' | 'watch' | 'high' | 'unknown' | 'info'; children: ReactNode }) {
+  return <span className={`lv lv-${level}`}>{children}</span>
+}
+
+/** Chữ có gạch chấm; bấm để mở giải thích thuật ngữ. */
+export function Term({ k, children }: { k: string; children?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const g = GLOSSARY[k]
+  if (!g) return <>{children}</>
+  return (
+    <>
+      <button type="button" className="term" onClick={() => setOpen(true)}>
+        {children ?? g.term}
+      </button>
+      {open && (
+        <div className="sheet-bg" onClick={() => setOpen(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label={g.term} onClick={(e) => e.stopPropagation()}>
+            <h3>{g.term}</h3>
+            <p>{g.text}</p>
+            <button className="btn sec" style={{ marginTop: 16 }} onClick={() => setOpen(false)}>
+              Đã hiểu
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+const TAB_ICONS = {
+  ...icons,
+  scale: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 4v16M5 20h14M4 8h16M7 8l-3 6a3 3 0 0 0 6 0zM17 8l-3 6a3 3 0 0 0 6 0z" />
+    </svg>
+  ),
+  wallet: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="6" width="18" height="14" rx="3" />
+      <path d="M16 13h2M3 10h18" />
+    </svg>
+  ),
+}
+

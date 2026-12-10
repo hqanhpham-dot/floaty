@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../App'
 import { compare, periodsDue, promoMonths } from '../domain/calc'
 import { loanState } from '../domain/fields'
@@ -6,7 +6,7 @@ import { addMonths, fmtVN } from '../domain/dates'
 import { money, parseAmount, parseRate } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Mascot, Top } from '../ui/parts'
-import { currentFloatRate } from './LoanHome'
+import { currentFloatRate } from '../domain/forecast'
 
 function Diff({ v, keep }: { v: number; keep: number }) {
   const d = v - keep
@@ -19,7 +19,7 @@ function Diff({ v, keep }: { v: number; keep: number }) {
 }
 
 export function CompareScreen({ loan }: { loan: Loan }) {
-  const { today } = useStore()
+  const { today, track } = useStore()
   const st = loanState(loan, today)
   const due = periodsDue(loan, today)
   const pm = promoMonths(loan)
@@ -43,6 +43,10 @@ export function CompareScreen({ loan }: { loan: Loan }) {
     : null
   const res = compare(loan, { atPeriod: at, floatRate: r, partialAmount: parseAmount(part) ?? 0, newLoan })
   const atDate = addMonths(loan.disbursedOn, at)
+  const resOk = res.ok
+  useEffect(() => {
+    if (resOk) track('compare_used', { loanId: loan.id })
+  }, [resOk, track, loan.id])
 
   return (
     <>

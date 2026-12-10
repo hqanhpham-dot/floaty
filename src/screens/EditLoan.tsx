@@ -3,8 +3,8 @@ import { useStore } from '../App'
 import { FIELD_BY_KEY } from '../domain/fields'
 import { isISODate } from '../domain/dates'
 import { dong, parseAmount, parseRate } from '../domain/format'
-import type { FieldKey, FieldStatus, Loan, PrepayFee, PromoTier } from '../domain/types'
-import { StatusChip, Top } from '../ui/parts'
+import type { FieldKey, FieldStatus, Loan, PrepayFee, PromoTier, Source } from '../domain/types'
+import { StatusChip, Term, Top } from '../ui/parts'
 
 const STEPS = ['Cơ bản', 'Ưu đãi', 'Sau ưu đãi', 'Phí', 'Bảo hiểm', 'Về bạn']
 
@@ -15,7 +15,13 @@ type Setter = (patch: Partial<Loan>, k: FieldKey, s: FieldStatus) => void
 
 export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
   const { patch: patchLoan, photo } = useStore()
-  const set: Setter = (patch, k, s) => patchLoan(loan.id, (l) => ({ ...l, ...patch, fields: { ...l.fields, [k]: s } }))
+  const set: Setter = (patch, k, s) =>
+    patchLoan(loan.id, (l) => {
+      const sources = { ...l.sources }
+      if (s === 'confirmed') sources[k] = sources[k] ?? (l.fields[k] === 'ai' ? 'contract' : 'self')
+      else delete sources[k]
+      return { ...l, ...patch, fields: { ...l.fields, [k]: s }, sources }
+    })
   const upsert = (fn: (l: Loan) => Loan) => patchLoan(loan.id, fn)
   const st = Math.max(0, Math.min(STEPS.length - 1, step))
   const aiCount = Object.values(loan.fields).filter((s) => s === 'ai').length
@@ -235,14 +241,17 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
             </div>
             <input className="in" defaultValue={loan.name} maxLength={40} onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, name: v || 'Khoản vay' })) }} />
           </div>
-          <Field loan={loan} k="monthlyIncome" set={set} hint="Không bắt buộc. Chỉ dùng để tính tiền trả chiếm bao nhiêu phần thu nhập.">
-            <TextNum
-              init={loan.monthlyIncome ? numStr(loan.monthlyIncome) : ''}
-              parse={parseAmount}
-              unit="đồng/tháng"
-              onValue={(v) => set({ monthlyIncome: v }, 'monthlyIncome', v == null ? 'empty' : 'confirmed')}
-            />
-          </Field>
+          <div className="fld">
+            <div className="fld-h">
+              <b>Thu nhập và chi tiêu</b>
+            </div>
+            <p className="hint" style={{ marginTop: 0 }}>
+              Không bắt buộc. Thu nhập giờ nhập một lần ở mục Thu chi và dùng chung cho mọi khoản vay, để xem tiền trả chiếm bao nhiêu phần thu nhập.
+            </p>
+            <a className="chip" href="#/thu-chi" style={{ display: 'inline-block', marginTop: 10, textDecoration: 'none' }}>
+              Mở Thu chi
+            </a>
+          </div>
         </>
       )}
 
@@ -268,6 +277,16 @@ const TITLES = [
   'Gần xong rồi',
 ]
 
+const TERM: Partial<Record<FieldKey, string>> = {
+  promo: 'lai-uu-dai',
+  baseRate: 'lai-co-so',
+  margin: 'bien-do',
+  floorRate: 'lai-san',
+  resetEveryMonths: 'chu-ky',
+  prepayFees: 'phi-tra-truoc',
+}
+const SRC_LABEL: Record<Source, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng tư vấn', self: 'Tự nhập' }
+
 function Field({
   loan,
   k,
@@ -283,13 +302,14 @@ function Field({
   children: ReactNode
   notInContract?: Partial<Loan>
 }) {
+  const { patch } = useStore()
   const meta = FIELD_BY_KEY[k]
   const s = loan.fields[k]
   const quote = loan.ai[k]?.quote
   return (
     <div className={`fld ${s === 'ai' ? 'ai' : ''}`}>
       <div className="fld-h">
-        <b>{meta.label}</b>
+        <b>{TERM[k] ? <Term k={TERM[k]!}>{meta.label}</Term> : meta.label}</b>
         <StatusChip s={s} />
       </div>
       {s === 'not_in_contract' ? (
@@ -305,9 +325,25 @@ function Field({
         </div>
       )}
       {hint && s !== 'not_in_contract' && <p className="hint">{hint}</p>}
+      {s === 'confirmed' && (
+        <div className="src" role="group" aria-label={`Nguồn của ${meta.label}`}>
+          Lấy từ:
+          {(['contract', 'bank', 'self'] as Source[]).map((src) => (
+            <button
+              key={src}
+              type="button"
+              className={loan.sources[k] === src ? 'on' : ''}
+              aria-pressed={loan.sources[k] === src}
+              onClick={() => patch(loan.id, (l) => ({ ...l, sources: { ...l.sources, [k]: src } }))}
+            >
+              {SRC_LABEL[src]}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="acts">
         {s === 'ai' && (
-          <button className="chip okc" onClick={() => set({}, k, 'confirmed')}>
+          <button className="chip okc" onClick={() => set({}, k, 'confirmed')} title="Xác nhận đúng như hợp đồng">
             Đúng rồi
           </button>
         )}
