@@ -121,6 +121,7 @@ export type OfferKey =
   | 'promo'
   | 'baseRate'
   | 'margin'
+  | 'afterRate'
   | 'floorRate'
   | 'prepayFees'
   | 'insurancePerYear'
@@ -140,12 +141,16 @@ export interface Offer {
   promo: PromoTier[]
   baseRate: number
   margin: number
+  /** Lãi sau ưu đãi ngân hàng báo bằng một con số, khi chưa tách được lãi cơ sở và biên độ. */
+  afterRate: number | null
   floorRate: number | null
   prepayFees: PrepayFee[]
   insurancePerYear: number
   /** Phí một lần: thẩm định, công chứng, đăng ký thế chấp... */
   upfrontFees: number
   sources: Record<OfferKey, OfferSource>
+  /** Ghi chú nguồn: bài báo, ngày, điều kiện của gói. */
+  note?: string
   createdAt: string
 }
 

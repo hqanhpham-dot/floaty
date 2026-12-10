@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cashflow, emergency } from './cashflow'
-import { sampleLoans, sampleProfile } from './samples'
+import { testLoans as sampleLoans, testProfile as sampleProfile } from './fixtures'
 import { blankProfile } from './store'
 
 const today = '2026-12-10'

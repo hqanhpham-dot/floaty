@@ -1,137 +1,140 @@
 import { blankOffer } from './store'
+import { emptyFields } from './fields'
 import type { FieldKey, FieldStatus, Loan, Offer, Profile, Source } from './types'
 
-const allConfirmed = (except: Partial<Record<FieldKey, FieldStatus>> = {}): Record<FieldKey, FieldStatus> => ({
-  principal: 'confirmed',
-  disbursedOn: 'confirmed',
-  termMonths: 'confirmed',
-  method: 'confirmed',
-  promo: 'confirmed',
-  baseRate: 'confirmed',
-  margin: 'confirmed',
-  resetEveryMonths: 'confirmed',
-  floorRate: 'confirmed',
-  prepayFees: 'confirmed',
-  otherCloseFees: 'confirmed',
-  insurance: 'confirmed',
-  monthlyIncome: 'confirmed',
-  ...except,
-})
+/**
+ * Số mẫu lấy từ người vay và gói vay thật đã đăng báo năm 2026.
+ * Ô nào báo không nói thì để trống; ô Floaty phải giả định (kỳ hạn, cách trả, ngày giải ngân) được ghi nguồn "tự nhập" và nói rõ trong SAMPLE_NOTE.
+ */
+export const SAMPLE_NOTE: Record<string, string> = {
+  'mau-nha':
+    'Chuyện chị Hà ở Hà Nội kể với CafeF (28/10/2026): vay 1,8 tỷ, ưu đãi khoảng 6% trong 18 tháng, ngân hàng báo sắp lên 11–12%, thu nhập gia đình giảm từ 55 xuống 35 triệu. Floaty giả định: vay 20 năm, trả đều, giải ngân 15/7/2025, lãi mới 12%. Báo không nói biên độ, phí trả trước.',
+  'mau-xe':
+    'Chuyện anh N.T.K. ở TP.HCM kể với CafeF và Tiền Phong (8/10/2026): vay 353 triệu mua xe, 7 năm, cố định 8,2% năm đầu, sau đó lên 18%. Floaty giả định: trả gốc đều, giải ngân 8/9/2025. Báo không nói biên độ, phí, bảo hiểm.',
+  'mau-vcb':
+    'Gói “Mua nhà an cư” của Vietcombank theo Dân Trí (4/12/2026): 9% cố định 12 tháng đầu, sau ưu đãi khoảng 11,5% theo thông báo của ngân hàng lúc đó; chỉ cho dự án đã có sổ hồng. Số tiền, kỳ hạn, cách trả: Floaty đặt giống gói bên cạnh để so. Báo không nói phí.',
+  'mau-agri':
+    'Gói cho người dưới 35 tuổi của Agribank theo Thương gia (7/12/2026): 6,5% trong 5 năm đầu, 7,5% trong 10 năm tiếp theo. Floaty đặt kỳ hạn 15 năm cho vừa hai mức này. Báo không nói phí và lãi sau 15 năm.',
+}
 
-const contractSources = (): Partial<Record<FieldKey, Source>> =>
-  Object.fromEntries(Object.keys(allConfirmed()).map((k) => [k, k === 'monthlyIncome' ? 'self' : 'contract'])) as Partial<Record<FieldKey, Source>>
-
-/** Thu chi mẫu, đi cùng khoản vay mẫu và luôn được đánh dấu là mẫu. */
+/** Thu chi mẫu: chỉ có thu nhập chị Hà kể; các ô khác báo không nói nên để trống. */
 export function sampleProfile(): Profile {
   return {
-    monthlyIncome: 65_000_000,
-    livingCosts: 22_000_000,
-    otherDebtPayments: 0,
-    otherFixedCosts: 3_000_000,
-    savings: 150_000_000,
-    emergencyFund: 120_000_000,
+    monthlyIncome: 35_000_000,
+    livingCosts: null,
+    otherDebtPayments: null,
+    otherFixedCosts: null,
+    savings: null,
+    emergencyFund: null,
     emergencyTargetMonths: 6,
     isSample: true,
   }
 }
 
-/** Hai gói vay mẫu để thử phần so gói vay. Ngân hàng là giả định. */
 export function sampleOffers(nowISO: string): Offer[] {
-  const base = { principal: 1_500_000_000, termMonths: 240, method: 'equal_principal' as const, isSample: true, createdAt: nowISO }
+  const base = { principal: 1_800_000_000, termMonths: 180, method: 'annuity' as const, isSample: true, createdAt: nowISO }
+  const src = (s: Partial<Offer['sources']>): Offer['sources'] => ({
+    principal: 'self',
+    termMonths: 'self',
+    method: 'self',
+    promo: 'bank',
+    baseRate: 'unknown',
+    margin: 'unknown',
+    afterRate: 'unknown',
+    floorRate: 'unknown',
+    prepayFees: 'unknown',
+    insurancePerYear: 'unknown',
+    upfrontFees: 'unknown',
+    ...s,
+  })
   return [
     blankOffer(nowISO, {
       ...base,
-      id: 'mau-goi-a',
-      bank: 'Ngân hàng A (mẫu)',
-      promo: [{ months: 12, rate: 8.5 }],
-      baseRate: 9,
-      margin: 4,
-      floorRate: null,
-      prepayFees: [{ fromYear: 1, pct: 3 }, { fromYear: 4, pct: 1 }],
-      insurancePerYear: 3_000_000,
-      upfrontFees: 4_000_000,
-      sources: { principal: 'self', termMonths: 'self', method: 'bank', promo: 'bank', baseRate: 'bank', margin: 'bank', floorRate: 'unknown', prepayFees: 'bank', insurancePerYear: 'bank', upfrontFees: 'bank' },
+      id: 'mau-vcb',
+      bank: 'Vietcombank · Mua nhà an cư (mẫu)',
+      promo: [{ months: 12, rate: 9 }],
+      afterRate: 11.5,
+      sources: src({ afterRate: 'bank' }),
+      note: SAMPLE_NOTE['mau-vcb'],
     }),
     blankOffer(nowISO, {
       ...base,
-      id: 'mau-goi-b',
-      bank: 'Ngân hàng B (mẫu)',
-      promo: [{ months: 24, rate: 10 }],
-      baseRate: 8.6,
-      margin: 3,
-      floorRate: 11,
-      prepayFees: [{ fromYear: 1, pct: 2 }, { fromYear: 3, pct: 1 }],
-      insurancePerYear: 0,
-      upfrontFees: 6_000_000,
-      sources: { principal: 'self', termMonths: 'self', method: 'contract', promo: 'contract', baseRate: 'contract', margin: 'contract', floorRate: 'contract', prepayFees: 'contract', insurancePerYear: 'contract', upfrontFees: 'bank' },
+      id: 'mau-agri',
+      bank: 'Agribank · dưới 35 tuổi (mẫu)',
+      promo: [
+        { months: 60, rate: 6.5 },
+        { months: 120, rate: 7.5 },
+      ],
+      sources: src({}),
+      note: SAMPLE_NOTE['mau-agri'],
     }),
   ]
 }
 
-/** Hai khoản vay mẫu. Số liệu dựng từ các trường hợp trên báo năm 2026, ngân hàng là giả định. */
+const fields = (confirmed: FieldKey[], notInContract: FieldKey[] = []): Record<FieldKey, FieldStatus> => {
+  const f = emptyFields()
+  for (const k of confirmed) f[k] = 'confirmed'
+  for (const k of notInContract) f[k] = 'not_in_contract'
+  return f
+}
+
 export function sampleLoans(nowISO: string): Loan[] {
+  const blankIns = { required: false, annualPremium: 0, annualPremiumOutside: 0, extraMarginIfOutside: 0, viaBank: true }
   return [
     {
       id: 'mau-nha',
-      name: 'Căn hộ (mẫu)',
+      name: 'Căn hộ của chị Hà (mẫu)',
       kind: 'home',
       isSample: true,
-      principal: 1_500_000_000,
-      disbursedOn: '2025-01-15',
+      principal: 1_800_000_000,
+      disbursedOn: '2025-07-15',
       termMonths: 240,
-      method: 'equal_principal',
-      promo: [{ months: 24, rate: 9.8 }],
-      baseName: 'Lãi cơ sở cho vay mua nhà của Ngân hàng A',
-      baseRate: 9.0,
-      baseAsOf: '2026-07-10',
-      margin: 3.5,
+      method: 'annuity',
+      promo: [{ months: 18, rate: 6 }],
+      baseName: '',
+      baseRate: 0,
+      baseAsOf: nowISO,
+      margin: 0,
       resetEveryMonths: 3,
       floorRate: null,
-      prepayFees: [
-        { fromYear: 1, pct: 3 },
-        { fromYear: 3, pct: 2 },
-        { fromYear: 6, pct: 1 },
-      ],
+      prepayFees: [{ fromYear: 1, pct: 0 }],
       otherCloseFees: 0,
-      insurance: { required: false, annualPremium: 0, annualPremiumOutside: 0, extraMarginIfOutside: 0, viaBank: true },
-      monthlyIncome: 65_000_000,
+      insurance: blankIns,
+      monthlyIncome: null,
       settled: false,
-      fields: allConfirmed({ floorRate: 'not_in_contract' }),
+      fields: fields(['principal', 'disbursedOn', 'termMonths', 'method', 'promo']),
       ai: {},
-      rateLog: [],
+      rateLog: [{ effectiveOn: '2027-01-15', rate: 12, baseRate: null, recordedAt: '2026-10-28', payment: null }],
       createdAt: nowISO,
-      sources: contractSources(),
+      sources: { principal: 'contract', promo: 'contract', termMonths: 'self', method: 'self', disbursedOn: 'self' } as Partial<Record<FieldKey, Source>>,
       history: [],
     },
     {
       id: 'mau-xe',
-      name: 'Xe gia đình (mẫu)',
+      name: 'Xe của anh N.T.K. (mẫu)',
       kind: 'car',
       isSample: true,
-      principal: 700_000_000,
-      disbursedOn: '2025-11-20',
+      principal: 353_000_000,
+      disbursedOn: '2025-09-08',
       termMonths: 84,
       method: 'equal_principal',
       promo: [{ months: 12, rate: 8.2 }],
-      baseName: 'Lãi cơ sở cho vay mua ô tô của Ngân hàng A',
-      baseRate: 9.0,
-      baseAsOf: '2026-11-01',
-      margin: 4,
+      baseName: '',
+      baseRate: 0,
+      baseAsOf: nowISO,
+      margin: 0,
       resetEveryMonths: 3,
       floorRate: null,
-      prepayFees: [
-        { fromYear: 1, pct: 3 },
-        { fromYear: 3, pct: 1 },
-      ],
+      prepayFees: [{ fromYear: 1, pct: 0 }],
       otherCloseFees: 0,
-      insurance: { required: true, annualPremium: 15_000_000, annualPremiumOutside: 10_000_000, extraMarginIfOutside: 3, viaBank: true },
-      monthlyIncome: 40_000_000,
+      insurance: { ...blankIns, required: true },
+      monthlyIncome: null,
       settled: false,
-      fields: allConfirmed({ floorRate: 'not_in_contract', otherCloseFees: 'not_in_contract' }),
+      fields: fields(['principal', 'disbursedOn', 'termMonths', 'method', 'promo']),
       ai: {},
-      rateLog: [{ effectiveOn: '2026-11-20', rate: 13, baseRate: 9, recordedAt: '2026-11-21', payment: 14_766_667 }],
+      rateLog: [{ effectiveOn: '2026-09-08', rate: 18, baseRate: null, recordedAt: '2026-10-08', payment: null }],
       createdAt: nowISO,
-      sources: contractSources(),
+      sources: { principal: 'contract', promo: 'contract', termMonths: 'contract', method: 'self', disbursedOn: 'self' } as Partial<Record<FieldKey, Source>>,
       history: [],
     },
   ]

@@ -141,8 +141,8 @@ export function Settings() {
       </section>
 
       <p className="note">
-        Floaty là công cụ ước tính, không phải tư vấn tài chính, không giới thiệu khoản vay và không nhận tiền từ ngân hàng nào. Ví dụ mẫu dùng “Ngân hàng A/B”
-        giả định.
+        Floaty là công cụ ước tính, không phải tư vấn tài chính, không giới thiệu khoản vay và không nhận tiền từ ngân hàng nào. Khoản vay và gói vay mẫu dựng từ
+        tin báo năm 2026, có ghi nguồn.
       </p>
       {toast}
     </>

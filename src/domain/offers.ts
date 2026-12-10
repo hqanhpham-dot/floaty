@@ -13,14 +13,20 @@ export const OFFER_LABEL: Record<OfferKey, string> = {
   promo: 'Lãi và thời gian ưu đãi',
   baseRate: 'Lãi cơ sở',
   margin: 'Biên độ',
+  afterRate: 'Lãi sau ưu đãi ngân hàng báo',
   floorRate: 'Lãi sàn',
   prepayFees: 'Phí trả nợ trước hạn',
   insurancePerYear: 'Phí bảo hiểm mỗi năm',
   upfrontFees: 'Chi phí một lần (thẩm định, công chứng…)',
 }
 
-/** Bắt buộc phải rõ để so. Các ô còn lại nếu chưa rõ thì tính bằng 0 và ghi chú. */
-export const OFFER_REQUIRED: OfferKey[] = ['principal', 'termMonths', 'method', 'promo', 'baseRate', 'margin']
+/** Bắt buộc phải rõ để so. Lãi sau ưu đãi: cần lãi cơ sở + biên độ, hoặc một con số ngân hàng báo. */
+export const OFFER_REQUIRED: OfferKey[] = ['principal', 'termMonths', 'method', 'promo']
+
+const known = (o: Offer, k: OfferKey) => o.sources[k] !== 'unknown'
+/** Gói có dùng công thức lãi cơ sở + biên độ không (nếu không thì dùng con số ngân hàng báo). */
+export const hasFormula = (o: Offer) => known(o, 'baseRate') && known(o, 'margin')
+const needsFloat = (o: Offer) => o.promo.reduce((s, t) => s + t.months, 0) < o.termMonths
 
 export interface OfferResult {
   offer: Offer
@@ -36,15 +42,20 @@ export interface OfferResult {
   notes: string[]
 }
 
+function afterRateOf(o: Offer): { baseRate: number; margin: number } {
+  if (hasFormula(o)) return { baseRate: o.baseRate, margin: o.margin }
+  if (known(o, 'afterRate') && o.afterRate != null) return { baseRate: o.afterRate, margin: 0 }
+  return { baseRate: 0, margin: 0 }
+}
+
 function asLoan(o: Offer) {
   return {
+    ...afterRateOf(o),
     principal: o.principal,
     disbursedOn: '2027-01-15',
     termMonths: o.termMonths,
     method: o.method,
     promo: o.promo,
-    baseRate: o.baseRate,
-    margin: o.margin,
     floorRate: o.sources.floorRate === 'unknown' ? null : o.floorRate,
     insurance: { required: false, annualPremium: 0, annualPremiumOutside: 0, extraMarginIfOutside: 0, viaBank: true },
     prepayFees: o.prepayFees,
@@ -53,6 +64,8 @@ function asLoan(o: Offer) {
 
 export function missingFor(o: Offer): string[] {
   const m = OFFER_REQUIRED.filter((k) => o.sources[k] === 'unknown').map((k) => OFFER_LABEL[k])
+  if (needsFloat(o) && !hasFormula(o) && !(known(o, 'afterRate') && o.afterRate != null))
+    m.push('Lãi sau ưu đãi (lãi cơ sở + biên độ, hoặc con số ngân hàng báo)')
   if (o.sources.principal !== 'unknown' && !(o.principal > 0)) m.push(OFFER_LABEL.principal)
   if (o.sources.termMonths !== 'unknown' && !(o.termMonths > 0)) m.push(OFFER_LABEL.termMonths)
   return [...new Set(m)]
@@ -117,7 +130,7 @@ export function compareOffers(offers: Offer[], delta = 2): OfferCompare {
   const byFloat = [...results].sort((a, b) => a.floatRate - b.floatRate)
   if (byFloat[byFloat.length - 1].floatRate - byFloat[0].floatRate >= 0.1)
     t.push(
-      `Sau ưu đãi, theo công thức: ${byFloat.map((r) => `${name(r.offer)} ${pct(r.floatRate)}`).join(', ')}. Biên độ: ${results.map((r) => `${name(r.offer)} ${pct(r.offer.margin)}`).join(', ')}.`,
+      `Sau ưu đãi: ${byFloat.map((r) => `${name(r.offer)} ${pct(r.floatRate)}${hasFormula(r.offer) ? '' : ' (ngân hàng báo)'}`).join(', ')}.${results.some((r) => hasFormula(r.offer)) ? ` Biên độ: ${results.map((r) => `${name(r.offer)} ${hasFormula(r.offer) ? pct(r.offer.margin) : 'chưa rõ'}`).join(', ')}.` : ''}`,
     )
   if (!warnings.length || warnings.every((w) => !w.startsWith('Số tiền'))) {
     const byCost = [...results].sort((a, b) => a.totalCost - b.totalCost)

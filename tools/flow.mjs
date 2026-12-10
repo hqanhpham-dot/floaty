@@ -55,7 +55,7 @@ await p.waitForTimeout(100)
 ok(await seen(p, 'text=Tổng thu nhập'), 'thu chi có kết quả')
 await p.click('button:has-text("−20%")')
 await p.click('button:has-text("+2 điểm")')
-ok(await seen(p, 'text=Khi có biến động'), 'thử biến động')
+ok(await seen(p, 'text=Nếu có chuyện'), 'thử biến động')
 await p.screenshot({ path: `${out}/05-cashflow.png`, fullPage: true })
 
 // 5. Tổng quan có dữ liệu

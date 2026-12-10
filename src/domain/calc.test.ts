@@ -3,7 +3,7 @@ import { addMonths, daysBetween } from './dates'
 import { annuityPayment, checkRate, compare, feePct, floatingRate, periodsDue, scenario, schedule, summarize } from './calc'
 import { loanState } from './fields'
 import { milestones, toICS } from './milestones'
-import { sampleLoans } from './samples'
+import { testLoans as sampleLoans } from './fixtures'
 import { parseAmount, parseRate } from './format'
 import type { Loan } from './types'
 

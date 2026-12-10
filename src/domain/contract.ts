@@ -11,10 +11,10 @@ import type { FieldKey, Loan, Source } from './types'
 export type ClauseGroup = 'key' | 'watch' | 'unclear' | 'missing'
 
 export const GROUP_LABEL: Record<ClauseGroup, { title: string; sub: string }> = {
-  key: { title: 'Thông tin quan trọng', sub: 'Các con số quyết định tiền trả mỗi tháng.' },
-  watch: { title: 'Điều khoản cần lưu ý', sub: 'Có thể làm tăng chi phí khi lãi đổi, khi trả trước hoặc khi đổi bảo hiểm.' },
-  unclear: { title: 'Điều khoản chưa rõ', sub: 'AI đã đọc nhưng bạn chưa xác nhận, hoặc hợp đồng không ghi đủ để biết nghĩa vụ tài chính.' },
-  missing: { title: 'Chưa tìm thấy', sub: 'Chưa có số liệu cho các ô này.' },
+  key: { title: 'Thông tin quan trọng', sub: 'Mấy con số này quyết định mỗi tháng bạn trả bao nhiêu.' },
+  watch: { title: 'Điều khoản cần lưu ý', sub: 'Những chỗ có thể làm bạn tốn thêm: lúc đổi lãi, lúc trả sớm, lúc đổi bảo hiểm.' },
+  unclear: { title: 'Điều khoản chưa rõ', sub: 'AI đã đọc nhưng bạn chưa soát lại, hoặc hợp đồng ghi chưa đủ để biết mình phải trả gì.' },
+  missing: { title: 'Chưa có', sub: 'Chưa có con số nào cho mấy điều này.' },
 }
 
 const KEY_FIELDS: FieldKey[] = ['principal', 'disbursedOn', 'termMonths', 'method', 'promo', 'baseRate', 'margin']
@@ -93,7 +93,7 @@ export function clauses(loan: Loan): Clause[] {
     const group: ClauseGroup = st === 'empty' ? 'missing' : st === 'ai' || st === 'not_in_contract' ? 'unclear' : KEY_FIELDS.includes(f.key) ? 'key' : 'watch'
     let explain = EXPLAIN[f.key]
     if (st === 'not_in_contract') explain += ' Bạn đánh dấu hợp đồng không ghi điều này.'
-    if (st === 'ai') explain += ' AI đã đọc được nhưng bạn chưa xác nhận, nên Floaty chưa dùng để tính.'
+    if (st === 'ai') explain += ' AI đã đọc được nhưng bạn chưa soát lại, nên Floaty chưa dùng để tính.'
     return {
       key: f.key,
       label: f.label,

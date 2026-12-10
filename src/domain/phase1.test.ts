@@ -5,7 +5,7 @@ import { forecast, loanNow, overview } from './forecast'
 import { affordability, cashSafety, dataQuality, feeRisk, household, rateRisk } from './health'
 import { appendHistory, diffLoan } from './history'
 import { metrics } from './events'
-import { sampleLoans, sampleOffers, sampleProfile } from './samples'
+import { testLoans as sampleLoans, testOffers as sampleOffers, testProfile as sampleProfile } from './fixtures'
 import { blankProfile, migrate } from './store'
 import { BANNED_PHRASES } from './format'
 import type { Loan } from './types'
@@ -144,9 +144,19 @@ describe('so gói vay', () => {
   })
   it('thiếu ô bắt buộc thì chưa đủ dữ liệu, nêu tên ô', () => {
     const bad = { ...offers[1], sources: { ...offers[1].sources, margin: 'unknown' as const } }
-    expect(missingFor(bad)).toContain('Biên độ')
+    expect(missingFor(bad).join()).toContain('Lãi sau ưu đãi')
     const c = compareOffers([offers[0], bad])
     expect(c.ok).toBe(false)
+  })
+  it('dùng con số lãi sau ưu đãi ngân hàng báo khi chưa tách được biên độ', () => {
+    const q = { ...offers[1], afterRate: 11.5, sources: { ...offers[1].sources, margin: 'unknown' as const, baseRate: 'unknown' as const, afterRate: 'bank' as const } }
+    expect(missingFor(q)).toEqual([])
+    const c = compareOffers([offers[0], q])
+    expect(c.ok && c.results[1].floatRate).toBe(11.5)
+  })
+  it('ưu đãi phủ hết kỳ hạn thì không cần lãi sau ưu đãi', () => {
+    const full = { ...offers[1], termMonths: 120, promo: [{ months: 60, rate: 6.5 }, { months: 60, rate: 7.5 }], sources: { ...offers[1].sources, margin: 'unknown' as const, baseRate: 'unknown' as const } }
+    expect(missingFor(full)).toEqual([])
   })
   it('một gói thì chưa so', () => {
     expect(compareOffers([offers[0]]).ok).toBe(false)
