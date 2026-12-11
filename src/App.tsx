@@ -18,6 +18,9 @@ import { ScheduleScreen } from './screens/Schedule'
 import { MilestonesScreen, AllMilestones } from './screens/Milestones'
 import { RateScreen } from './screens/Rate'
 import { CompareScreen } from './screens/Compare'
+import { PaymentsScreen } from './screens/Payments'
+import { WhatIfScreen } from './screens/WhatIf'
+import { ReportScreen } from './screens/Report'
 import { Settings } from './screens/Settings'
 import { HealthScreen } from './screens/Health'
 import { HistoryScreen } from './screens/History'
@@ -240,6 +243,9 @@ export default function App() {
     else if (sub === 'so-sanh') screen = <CompareScreen loan={loan} />
     else if (sub === 'suc-khoe') screen = <HealthScreen loan={loan} />
     else if (sub === 'lich-su') screen = <HistoryScreen loan={loan} />
+    else if (sub === 'da-tra') screen = <PaymentsScreen loan={loan} />
+    else if (sub === 'tra-them') screen = <WhatIfScreen loan={loan} />
+    else if (sub === 'bao-cao') screen = <ReportScreen loan={loan} />
     else screen = <NotFound />
   } else screen = <NotFound />
 

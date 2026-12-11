@@ -1,0 +1,277 @@
+import { useState } from 'react'
+import { useStore } from '../App'
+import { canSchedule } from '../domain/fields'
+import { fmtVN } from '../domain/dates'
+import { loanNow } from '../domain/forecast'
+import { dong, money, parseAmount } from '../domain/format'
+import { checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
+import type { Loan, PaymentRecord } from '../domain/types'
+import { useDraft, clearDrafts } from '../ui/draft'
+import { LevelPill, Top } from '../ui/parts'
+
+const PILL: Record<PayStatus, 'good' | 'watch' | 'high' | 'unknown' | 'info'> = {
+  paid: 'good',
+  partial: 'watch',
+  overdue: 'high',
+  upcoming: 'info',
+  not_tracked: 'unknown',
+  recorded: 'info',
+}
+
+const amt = (s: string) => (s.trim() === '' ? null : s.trim() === '0' ? 0 : (parseAmount(s) ?? Number.NaN))
+
+export function PaymentsScreen({ loan }: { loan: Loan }) {
+  const { today, withUndo } = useStore()
+  const [all, setAll] = useState(false)
+  const [tried, setTried] = useState(false)
+  const key = `pay-${loan.id}-`
+  if (!canSchedule(loan))
+    return (
+      <>
+        <Top back={`#/vay/${loan.id}`} where={loan.name} />
+        <h1>Các lần trả</h1>
+        <p className="lead">Cần số tiền vay, kỳ hạn, cách trả và lãi ưu đãi đã xác nhận để biết mỗi kỳ phải trả bao nhiêu.</p>
+        <a className="btn" href={`#/vay/${loan.id}/nhap/0`}>
+          Nhập tiếp
+        </a>
+      </>
+    )
+  return <PaymentsBody loan={loan} today={today} withUndo={withUndo} all={all} setAll={setAll} tried={tried} setTried={setTried} draftKey={key} />
+}
+
+function PaymentsBody({
+  loan,
+  today,
+  withUndo,
+  all,
+  setAll,
+  tried,
+  setTried,
+  draftKey,
+}: {
+  loan: Loan
+  today: string
+  withUndo: ReturnType<typeof useStore>['withUndo']
+  all: boolean
+  setAll: (v: boolean) => void
+  tried: boolean
+  setTried: (v: boolean) => void
+  draftKey: string
+}) {
+  const n = loanNow(loan, today)
+  const pays = periodPays(loan, n.rows, n.unknown, today)
+  const sum = paySummary(loan, pays)
+  const due = pays.filter((p) => p.date <= today).length
+  const firstOpen = pays.find((p) => p.k <= due + 1 && (p.status === 'overdue' || p.status === 'partial' || p.status === 'upcoming'))
+  const defK = firstOpen?.k ?? Math.min(due + 1, loan.termMonths)
+  const [k, setK] = useDraft(`${draftKey}k`, String(defK))
+  const [paidOn, setPaidOn] = useDraft(`${draftKey}on`, today)
+  const [amount, setAmount] = useDraft(`${draftKey}amt`, '')
+  const [pr, setPr] = useDraft(`${draftKey}pr`, '')
+  const [it, setIt] = useDraft(`${draftKey}it`, '')
+  const [fe, setFe] = useDraft(`${draftKey}fe`, '')
+  const kNum = Number(k)
+  const target = pays.find((p) => p.k === kNum)
+  const draft = { k: kNum, paidOn, amount: amt(amount), principal: amt(pr), interest: amt(it), fees: amt(fe) }
+  const bad = (x: number | null) => x != null && Number.isNaN(x)
+  const errs = checkPayment(draft, loan, today)
+  if (bad(draft.amount)) errs.amount = 'Chưa đọc được số tiền này.'
+  for (const f of ['principal', 'interest', 'fees'] as const) if (bad(draft[f])) errs[f] = 'Chưa đọc được số tiền này.'
+  const err = (f: keyof typeof errs) =>
+    tried && errs[f] ? (
+      <p className="err" id={`pay-err-${f}`}>
+        {errs[f]}
+      </p>
+    ) : null
+  const aria = (f: keyof typeof errs) => (tried && errs[f] ? { 'aria-invalid': true as const, 'aria-describedby': `pay-err-${f}` } : {})
+
+  const save = () => {
+    setTried(true)
+    if (Object.keys(errs).length) return
+    const rec: PaymentRecord = {
+      id: `pay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      k: kNum,
+      paidOn,
+      amount: draft.amount!,
+      principal: draft.principal,
+      interest: draft.interest,
+      fees: draft.fees,
+      recordedAt: new Date().toISOString(),
+    }
+    withUndo(`Đã ghi lần trả kỳ ${kNum}`, (d) => ({
+      ...d,
+      loans: d.loans.map((l) =>
+        l.id === loan.id
+          ? {
+              ...l,
+              payments: [...l.payments, rec],
+              history: [...l.history, { at: rec.recordedAt, field: 'payments', label: `Ghi lần trả kỳ ${kNum}`, from: '', to: `${money(rec.amount)} ngày ${fmtVN(paidOn)}` }].slice(-120),
+            }
+          : l,
+      ),
+    }))
+    clearDrafts(draftKey)
+    setAmount('')
+    setPr('')
+    setIt('')
+    setFe('')
+    setTried(false)
+  }
+  const del = (p: PaymentRecord) =>
+    withUndo(`Đã xoá lần trả kỳ ${p.k}`, (d) => ({
+      ...d,
+      loans: d.loans.map((l) =>
+        l.id === loan.id
+          ? {
+              ...l,
+              payments: l.payments.filter((x) => x.id !== p.id),
+              history: [...l.history, { at: new Date().toISOString(), field: 'payments', label: `Xoá lần trả kỳ ${p.k}`, from: `${money(p.amount)} ngày ${fmtVN(p.paidOn)}`, to: '' }].slice(-120),
+            }
+          : l,
+      ),
+    }))
+
+  const visible = all ? [...pays].reverse() : pays.filter((p) => p.k <= due + 2 && p.k >= due - 9).reverse()
+  const options = pays.filter((p) => p.k <= due + 3)
+
+  return (
+    <>
+      <Top back={`#/vay/${loan.id}`} where={loan.name} />
+      <h1>Các lần trả</h1>
+      <p className="lead">Ghi lại sau mỗi lần trả để biết kỳ nào đã đủ, kỳ nào còn thiếu. Floaty không tự đánh dấu đã trả.</p>
+
+      <div className="card" aria-live="polite">
+        {sum.start == null ? (
+          <p style={{ margin: 0 }}>Chưa ghi lần trả nào. Các kỳ đã qua hiện là “Chưa ghi”, không bị tính là quá hạn.</p>
+        ) : (
+          <>
+            <p style={{ margin: 0 }}>
+              Bắt đầu theo dõi từ kỳ {sum.start}. Đã ghi tổng <b>{money(sum.totalPaid)}</b>.
+            </p>
+            <p className="hint">
+              {(['paid', 'partial', 'overdue', 'recorded'] as const)
+                .filter((s) => sum.counts[s])
+                .map((s) => `${sum.counts[s]} kỳ ${PAY_LABEL[s].toLowerCase()}`)
+                .join(' · ') || 'Chưa có kỳ nào đủ để so.'}
+            </p>
+          </>
+        )}
+      </div>
+
+      <section className="card" aria-labelledby="pay-form-h">
+        <h2 id="pay-form-h" style={{ margin: '0 0 8px', fontSize: 18 }}>
+          Ghi một lần trả
+        </h2>
+        <label className="lbl" htmlFor="pay-k">
+          Kỳ
+        </label>
+        <select id="pay-k" className="in sm" value={k} onChange={(e) => setK(e.target.value)} {...aria('k')}>
+          {options.map((p) => (
+            <option key={p.k} value={p.k}>
+              Kỳ {p.k}, đến hạn {fmtVN(p.date)}
+              {p.expected != null ? `, phải trả ${money(p.expected)}` : ''} ({PAY_LABEL[p.status].toLowerCase()})
+            </option>
+          ))}
+        </select>
+        {err('k')}
+        <label className="lbl" htmlFor="pay-on" style={{ marginTop: 12 }}>
+          Ngày trả
+        </label>
+        <input id="pay-on" className="in sm" type="date" max={today} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} {...aria('paidOn')} />
+        {err('paidOn')}
+        <label className="lbl" htmlFor="pay-amt" style={{ marginTop: 12 }}>
+          Số tiền đã trả
+        </label>
+        <div className="inrow">
+          <input
+            id="pay-amt"
+            className="in sm"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder={target?.expected != null ? `ví dụ ${money(target.expected)}` : 'ví dụ 12,8 triệu'}
+            {...aria('amount')}
+          />
+          <span className="unit">đồng</span>
+        </div>
+        {draft.amount != null && draft.amount > 0 && <p className="hint">= {dong(draft.amount)}</p>}
+        {target?.expected != null && amount.trim() === '' && (
+          <button type="button" className="chip" style={{ marginTop: 8 }} onClick={() => setAmount(String(target.expected))}>
+            Điền số theo lịch: {money(target.expected)}
+          </button>
+        )}
+        {err('amount')}
+        <details style={{ marginTop: 12 }}>
+          <summary className="hint" style={{ cursor: 'pointer', fontWeight: 800 }}>
+            Tách gốc, lãi, phí theo biên lai (không bắt buộc)
+          </summary>
+          {(
+            [
+              ['principal', 'Gốc', pr, setPr],
+              ['interest', 'Lãi', it, setIt],
+              ['fees', 'Phí phát sinh (phạt trễ hạn, phí khác)', fe, setFe],
+            ] as const
+          ).map(([f, label, v, set]) => (
+            <div key={f} style={{ marginTop: 8 }}>
+              <label className="lbl" htmlFor={`pay-${f}`}>
+                {label}
+              </label>
+              <input id={`pay-${f}`} className="in sm" inputMode="decimal" value={v} onChange={(e) => set(e.target.value)} {...aria(f)} />
+              {err(f)}
+            </div>
+          ))}
+        </details>
+        <button className="btn" style={{ marginTop: 14 }} onClick={save}>
+          Ghi lại
+        </button>
+        {tried && Object.keys(errs).length > 0 && (
+          <p className="err" role="alert">
+            Còn {Object.keys(errs).length} ô cần sửa ở trên.
+          </p>
+        )}
+      </section>
+
+      <h2>Từng kỳ</h2>
+      <div className="list">
+        {visible.map((p) => (
+          <div key={p.k} className="li" style={{ display: 'block' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
+              <b>
+                Kỳ {p.k} · {fmtVN(p.date)}
+              </b>
+              <LevelPill level={PILL[p.status]}>{PAY_LABEL[p.status]}</LevelPill>
+            </div>
+            <p>
+              Phải trả theo lịch: {p.expected == null ? 'chưa biết lãi' : money(p.expected)}
+              {p.paid > 0 ? ` · đã ghi ${money(p.paid)}` : ''}
+              {p.status === 'partial' && p.expected != null ? ` · còn thiếu khoảng ${money(p.expected - p.paid)}` : ''}
+            </p>
+            {p.records.map((r) => (
+              <div key={r.id} className="hint" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                <span>
+                  {fmtVN(r.paidOn)}: {money(r.amount)}
+                  {r.principal != null ? ` (gốc ${money(r.principal)}` : ''}
+                  {r.principal != null && r.interest != null ? `, lãi ${money(r.interest)}` : ''}
+                  {r.principal != null ? ')' : ''}
+                  {r.fees ? `, phí ${money(r.fees)}` : ''}
+                </span>
+                <button className="link" onClick={() => del(r)} aria-label={`Xoá lần trả ${money(r.amount)} ngày ${fmtVN(r.paidOn)}`}>
+                  Xoá
+                </button>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {!all && pays.length > visible.length && (
+        <button className="btn sec" onClick={() => setAll(true)}>
+          Xem cả {pays.length} kỳ
+        </button>
+      )}
+      <p className="note">
+        “Phải trả theo lịch” là số Floaty tính theo khoản vay bạn nhập, có thể lệch vài nghìn đồng so với ngân hàng. Dư nợ trên các màn khác
+        vẫn là ước tính theo lịch; các lần trả bạn ghi dùng để đối chiếu với sao kê, chưa thay cho số dư ngân hàng báo.
+      </p>
+    </>
+  )
+}

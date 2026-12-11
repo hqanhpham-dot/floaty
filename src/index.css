@@ -292,3 +292,15 @@ details.clause[open] .chev { transform: rotate(180deg); }
   .tabs a.on { background: var(--bg); }
   .tabs svg { width: 22px; height: 22px; }
 }
+
+.report { margin-top: 24px; background: var(--card); border-radius: 22px; padding: 18px; }
+.report h2 { margin-top: 0; }
+.report h3 { font-size: 16px; font-weight: 900; margin: 18px 0 8px; }
+.report .sch { width: 100%; }
+@media print {
+  .tabs, .no-print, .undo, .toast { display: none !important; }
+  body, #root { background: #fff; max-width: none; margin: 0; }
+  .page { padding: 0; }
+  .report { box-shadow: none; padding: 0; }
+  .li, .card, .report { break-inside: avoid; }
+}

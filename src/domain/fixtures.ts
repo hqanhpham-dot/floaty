@@ -102,6 +102,7 @@ export function testLoans(nowISO: string): Loan[] {
       createdAt: nowISO,
       sources: contractSources(),
       history: [],
+      payments: [],
     },
     {
       id: 'mau-xe',
@@ -133,6 +134,7 @@ export function testLoans(nowISO: string): Loan[] {
       createdAt: nowISO,
       sources: contractSources(),
       history: [],
+      payments: [],
     },
   ]
 }
