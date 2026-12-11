@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../App'
 import { addMonths, fmtVN } from '../domain/dates'
-import { periodsDue, promoMonths, schedule } from '../domain/calc'
-import { currentFloatRate } from '../domain/forecast'
+import { periodsDue, promoMonths } from '../domain/calc'
+import { currentFloatRate, loanNow } from '../domain/forecast'
 import { loanActions } from '../domain/actions'
 import { SAMPLE_NOTE } from '../domain/samples'
 import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY } from '../domain/fields'
@@ -21,13 +21,14 @@ export function LoanHome({ loan }: { loan: Loan }) {
   const items = checklistItems(loan)
   const clear = items.filter((f) => loan.fields[f.key] === 'confirmed').length
   const gaps = items.filter((f) => loan.fields[f.key] !== 'confirmed')
-  const fr = currentFloatRate(loan)
+  const fr = currentFloatRate(loan, today)
   const ok = canSchedule(loan)
-  const rows = ok && fr ? schedule(loan, { floatRate: fr.rate }) : ok ? schedule(loan, { floatRate: loan.promo.at(-1)?.rate ?? 0 }) : []
+  const now = ok ? loanNow(loan, today) : null
+  const rows = now?.rows ?? []
   const due = ok ? periodsDue(loan, today) : 0
-  const nextRow = rows[due]
+  const nextRow = rows[due] && !now?.unknown.has(rows[due].k) ? rows[due] : undefined
   const promoEnd = addMonths(loan.disbursedOn, promoMonths(loan))
-  const firstFloat = rows.find((r) => r.phase === 'float')
+  const firstFloat = rows.find((r) => r.phase === 'float' && !now?.unknown.has(r.k))
   const nextMs = milestones(loan, 1, today).find((m) => m.kind !== 'end')
   const base = `#/vay/${loan.id}`
   const missingMin = (['principal', 'termMonths', 'promo', 'method'] as const).filter((k) => loan.fields[k] !== 'confirmed')

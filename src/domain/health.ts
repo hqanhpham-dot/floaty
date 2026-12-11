@@ -134,7 +134,7 @@ export function rateRisk(loan: Loan, today: string): Criterion {
     return c
   }
   const s = loanState(loan, today)
-  const cr = currentFloatRate(loan)
+  const cr = currentFloatRate(loan, today)
   if (!cr) {
     c.reason = 'Chưa biết hết ưu đãi lãi bao nhiêu: còn thiếu lãi cơ sở hoặc biên độ.'
     c.actions = [
@@ -143,8 +143,8 @@ export function rateRisk(loan: Loan, today: string): Criterion {
     ]
     return c
   }
-  const rows = schedule(loan, { floatRate: cr.rate })
-  const stressed = schedule(loan, { floatRate: cr.rate + STRESS })
+  const rows = schedule(loan, { floatRate: cr.rate, rateLog: loan.rateLog })
+  const stressed = schedule(loan, { floatRate: cr.rate, rateLog: loan.rateLog, floatDelta: STRESS })
   const due = s === 'unsigned' ? 0 : periodsDue(loan, today)
   const now = rows[due]
   if (!now) {
