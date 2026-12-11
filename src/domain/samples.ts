@@ -108,6 +108,7 @@ export function sampleLoans(nowISO: string): Loan[] {
       createdAt: nowISO,
       sources: { principal: 'contract', promo: 'contract', termMonths: 'self', method: 'self', disbursedOn: 'self' } as Partial<Record<FieldKey, Source>>,
       history: [],
+      payments: [],
     },
     {
       id: 'mau-xe',
@@ -136,6 +137,7 @@ export function sampleLoans(nowISO: string): Loan[] {
       createdAt: nowISO,
       sources: { principal: 'contract', promo: 'contract', termMonths: 'contract', method: 'self', disbursedOn: 'self' } as Partial<Record<FieldKey, Source>>,
       history: [],
+      payments: [],
     },
   ]
 }

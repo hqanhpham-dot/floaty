@@ -57,6 +57,23 @@ export interface RateRecord {
   payment?: number | null
 }
 
+/**
+ * Một lần trả thật người dùng tự ghi (Sprint 3). Floaty không bao giờ tự tạo bản ghi này.
+ * Gốc, lãi, phí là số trên biên lai ngân hàng nếu có; không có thì để null.
+ */
+export interface PaymentRecord {
+  id: string
+  /** Kỳ trả theo lịch (1 = kỳ đầu tiên). */
+  k: number
+  paidOn: string
+  amount: number
+  principal: number | null
+  interest: number | null
+  fees: number | null
+  note?: string
+  recordedAt: string
+}
+
 export interface HistoryEntry {
   at: string
   field: string
@@ -99,6 +116,8 @@ export interface Loan {
   sources: Partial<Record<FieldKey, Source>>
   /** Lịch sử sửa, mới nhất ở cuối, tối đa 120 dòng. */
   history: HistoryEntry[]
+  /** Các lần trả thật người dùng đã ghi. Dữ liệu cũ không có trường này được nâng lên []. */
+  payments: PaymentRecord[]
 }
 
 /** Thu chi của cả hộ, dùng chung cho mọi khoản vay. Mọi ô đều không bắt buộc. */

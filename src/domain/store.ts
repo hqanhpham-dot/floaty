@@ -1,5 +1,5 @@
 import { emptyFields } from './fields'
-import type { AppEvent, Loan, LoanKind, Offer, OfferKey, Profile } from './types'
+import type { AppEvent, Loan, LoanKind, Offer, OfferKey, PaymentRecord, Profile } from './types'
 
 const KEY = 'floaty.v1'
 
@@ -29,6 +29,11 @@ export function emptySaved(): Saved {
 }
 
 /** Đưa một khoản vay lưu từ bản cũ về đủ trường của bản mới. */
+function validPayment(p: unknown): boolean {
+  const x = p as PaymentRecord
+  return !!x && typeof x.id === 'string' && Number.isInteger(x.k) && x.k >= 1 && typeof x.paidOn === 'string' && typeof x.amount === 'number' && x.amount >= 0
+}
+
 function upgradeLoan(l: Loan): Loan {
   const sources = { ...(l.sources ?? {}) }
   for (const [k, st] of Object.entries(l.fields ?? {})) {
@@ -41,6 +46,7 @@ function upgradeLoan(l: Loan): Loan {
     rateLog: l.rateLog ?? [],
     sources,
     history: Array.isArray(l.history) ? l.history : [],
+    payments: Array.isArray(l.payments) ? l.payments.filter(validPayment) : [],
   }
 }
 
@@ -128,6 +134,7 @@ export function blankLoan(kind: LoanKind, today: string): Loan {
     createdAt: today,
     sources: {},
     history: [],
+    payments: [],
   }
 }
 
