@@ -9,6 +9,7 @@ import { KindIcon } from './Home'
 export function NewLoan() {
   const { today, upsert } = useStore()
   const [kind, setKind] = useState<LoanKind | null>(null)
+  const [has, setHas] = useState(false)
 
   const manual = () => {
     if (!kind) return
@@ -20,8 +21,29 @@ export function NewLoan() {
   return (
     <>
       <Top back="#/" where="Thêm khoản vay" />
-      <h1>{kind ? 'Bạn muốn nhập thế nào?' : 'Bạn vay để mua gì?'}</h1>
-      {!kind ? (
+      <h1>{!has ? 'Bạn đang ở bước nào?' : kind ? 'Bạn muốn nhập thế nào?' : 'Bạn vay để mua gì?'}</h1>
+      {!has ? (
+        <>
+          <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => setHas(true)}>
+            <span className="blob" style={{ background: 'var(--sage)' }} aria-hidden="true">
+              ✓
+            </span>
+            <span>
+              <b>Tôi đã có khoản vay</b>
+              <span>Đã ký hoặc đã giải ngân. Floaty theo dõi kỳ trả, mốc hết ưu đãi và lãi mới.</span>
+            </span>
+          </button>
+          <a className="loanrow" href="#/goi-vay">
+            <span className="blob" style={{ background: 'var(--butter)' }} aria-hidden="true">
+              ⇄
+            </span>
+            <span>
+              <b>Tôi đang chuẩn bị vay</b>
+              <span>Đặt vài gói vay ngân hàng chào cạnh nhau để so tiền trả mỗi tháng và cả kỳ.</span>
+            </span>
+          </a>
+        </>
+      ) : !kind ? (
         <>
           <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => setKind('home')}>
             <span className="blob" style={{ background: 'var(--sky)' }}>
@@ -68,6 +90,7 @@ export function NewLoan() {
           <button className="link" style={{ margin: '8px 4px' }} onClick={() => setKind(null)}>
             Chọn lại loại vay
           </button>
+          <p className="note">Mẹo: nhập nhanh trước để thấy ngay tiền trả khi hết ưu đãi, phần còn lại bổ sung sau.</p>
         </>
       )}
     </>
@@ -117,6 +140,14 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
 
   const onFile = async (f: File | undefined) => {
     if (!f) return
+    if (!f.type.startsWith('image/')) {
+      setErr('Floaty chỉ đọc được ảnh (JPG, PNG, WebP). File PDF thì chụp màn hình trang có con số rồi gửi ảnh.')
+      return
+    }
+    if (f.size > 25 * 1024 * 1024) {
+      setErr('Ảnh lớn hơn 25 MB. Bạn chụp lại hoặc cắt bớt rồi thử lại.')
+      return
+    }
     setBusy(true)
     setErr(null)
     try {
@@ -191,7 +222,11 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         Chọn hoặc chụp ảnh
         <input className="sr" type="file" accept="image/*" capture="environment" disabled={!agree} onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
-      {err && <p className="err">{err}</p>}
+      {err && (
+        <p className="err" role="alert">
+          {err}
+        </p>
+      )}
       <button className="btn sec" onClick={useSample}>
         Thử với hợp đồng mẫu
       </button>

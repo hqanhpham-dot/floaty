@@ -1,8 +1,10 @@
 // Kiểm thử luồng chính bằng trình duyệt thật. Chạy: npx vite preview --port 4173, rồi npm run smoke.
 import { chromium } from 'playwright-core'
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] })
+const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] })
 const errs = []
 const out = process.env.SHOTS ?? '/tmp/shots'
+import { mkdirSync } from 'node:fs'
+mkdirSync(out, { recursive: true })
 const base = 'http://localhost:4173/?hom-nay=2026-12-10'
 const ok = (c, m) => { if (!c) { errs.push('FAIL ' + m); console.log('FAIL', m) } else console.log('ok', m) }
 async function page(w, h) {
@@ -61,7 +63,7 @@ await p.screenshot({ path: `${out}/05-cashflow.png`, fullPage: true })
 // 5. Tổng quan có dữ liệu
 await go(p, '#/')
 ok(await seen(p, 'text=Tổng dư nợ ước tính'), 'tổng quan: dư nợ ghi là ước tính')
-ok(await seen(p, 'text=Phải trả trong 30 ngày tới'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
+ok(await seen(p, 'text=Tổng phải trả trong 30 ngày tới'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
 ok(await seen(p, 'h2:has-text("Việc cần làm")') && await seen(p, 'h2:has-text("6 tháng tới")'), 'tổng quan: việc cần làm + dự báo')
 await p.screenshot({ path: `${out}/06-dash-own.png`, fullPage: true })
 
@@ -72,7 +74,7 @@ await p.waitForTimeout(150)
 await p.screenshot({ path: `${out}/07-dash-sample.png`, fullPage: true })
 d = await store(p)
 ok(d.loans.length === 3 && d.offers.length === 2 && !d.profile.isSample, 'mẫu không ghi đè thu chi của người dùng')
-ok((await p.locator('.next-pays li').count()) >= 2, 'tổng quan: kỳ trả tới của từng khoản, có ngày')
+ok((await p.locator('section[aria-labelledby="next-h"] .li').count()) >= 2, 'tổng quan: kỳ trả tới của từng khoản, có ngày')
 // Sprint 1: so lựa chọn bắt đầu đúng kỳ, báo lỗi lãi trống, ghi rõ khoản chưa tính
 await go(p, '#/vay/mau-xe/so-sanh')
 ok(await seen(p, 'text=Tổng tiền bạn sẽ chi ra từ kỳ 16 (08/01/2027)'), 'so lựa chọn: đã tới 15 kỳ thì so từ kỳ 16')
@@ -104,6 +106,8 @@ ok(await seen(p, 'text=Chưa đủ dữ liệu để so sánh'), 'gói thiếu �
 
 // 7. AI đọc hợp đồng mẫu, xác nhận, nguồn = hợp đồng
 await go(p, '#/them')
+ok(await seen(p, 'text=Tôi đang chuẩn bị vay'), 'thêm khoản vay: hỏi đang chuẩn bị hay đã có')
+await p.click('text=Tôi đã có khoản vay')
 await p.click('text=Mua xe')
 await p.click('text=Chụp hợp đồng hoặc bảng đề nghị vay')
 ok(await seen(p, 'text=Gemini API'), 'thông tin xử lý AI ghi rõ Gemini API')
@@ -174,8 +178,37 @@ await go(p, '#/goi-vay/so')
 await p.screenshot({ path: `${out}/21-desktop-offers.png`, fullPage: false })
 const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
 ok(!overflow, 'không tràn ngang trên màn hình rộng')
+await go(p, '#/')
+const side = await p.evaluate(() => { const r = document.querySelector('.tabs').getBoundingClientRect(); return r.left === 0 && r.height > 600 && r.width < 300 })
+ok(side, 'màn rộng: điều hướng là thanh bên')
+const overlap = await p.evaluate(() => document.querySelector('.page').getBoundingClientRect().left >= document.querySelector('.tabs').getBoundingClientRect().right)
+ok(overlap, 'màn rộng: nội dung không bị thanh bên che')
+await go(p, '#/vay/mau-nha')
+await p.screenshot({ path: `${out}/22-desktop-loan.png`, fullPage: false })
+// Bàn phím: mở giải thích thuật ngữ, Esc để đóng, focus quay về chữ vừa bấm
+await go(p, '#/them/nhanh/nha')
+await p.locator('button.term').first().focus()
+await p.keyboard.press('Enter')
+ok(await seen(p, '[role=dialog]'), 'bàn phím: Enter mở hộp giải thích')
+ok(await p.evaluate(() => document.activeElement?.textContent === 'Đã hiểu'), 'bàn phím: focus vào trong hộp thoại')
+await p.keyboard.press('Escape')
+ok((await p.locator('[role=dialog]').count()) === 0, 'bàn phím: Esc đóng hộp thoại')
+ok(await p.evaluate(() => document.activeElement?.classList.contains('term')), 'bàn phím: focus quay lại chữ đã bấm')
+// Nháp không mất khi chuyển tab
+await p.fill('#q-amt', '2 tỷ')
+await go(p, '#/thu-chi')
+await go(p, '#/them/nhanh/nha')
+ok((await p.inputValue('#q-amt')) === '2 tỷ', 'chuyển tab rồi quay lại: chữ đang nhập vẫn còn')
+p = await page(768, 1024)
+for (const h of ['#/mau', '#/vay/mau-nha', '#/vay/mau-xe/so-sanh']) {
+  await go(p, h)
+  await p.waitForTimeout(150)
+  const o = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+  ok(!o, `không tràn ngang trên 768px: ${h}`)
+}
+await p.screenshot({ path: `${out}/23-tablet-compare.png`, fullPage: false })
 p = await page(360, 740)
-for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat']) {
+for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat', '#/vay/mau-nha', '#/vay/mau-nha/suc-khoe', '#/vay/mau-xe/lich-tra', '#/them']) {
   await go(p, h)
   await p.waitForTimeout(150)
   const o = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)

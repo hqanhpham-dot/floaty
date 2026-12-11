@@ -64,7 +64,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
         reason: jump
           ? `${loan.name}: mỗi kỳ sẽ trả khoảng ${money(jump.after)}, thay vì ${money(jump.before)} như bây giờ.`
           : `${loan.name}: chưa biết hết ưu đãi lãi bao nhiêu, vì còn thiếu lãi cơ sở hoặc biên độ.`,
-        cta: jump ? { label: 'Thử các mức lãi', href: `${base}/kich-ban` } : { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
+        cta: jump ? { label: 'Mô phỏng lãi suất', href: `${base}/kich-ban` } : { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
       })
   }
 
@@ -94,7 +94,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
         date: m.date,
         title: `Phí trả trước sắp giảm (${fmtVN(m.date)})`,
         reason: `${loan.name}: từ ${pct(feePct(loan, k))} xuống ${pct(feePct(loan, k + 1))}. Nếu định trả bớt, đợi qua ngày này sẽ đỡ phí.`,
-        cta: { label: 'So các lựa chọn', href: `${base}/so-sanh` },
+        cta: { label: 'Tối ưu khoản vay', href: `${base}/so-sanh` },
       })
     }
   }
