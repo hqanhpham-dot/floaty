@@ -2,7 +2,7 @@
  * Dự báo tiền trả theo tháng cho cả hộ, và các số liệu chung (dư nợ, tiền trả kỳ tới).
  * Chỉ dùng ô đã xác nhận. Khoản vay chưa biết lãi sau ưu đãi thì phần đó được đánh dấu "chưa biết", không đoán.
  */
-import { addMonths } from './dates'
+import { addDays, addMonths } from './dates'
 import { floatingRate, periodsDue, promoMonths, schedule, type Row } from './calc'
 import { canFormula, canSchedule, isConfirmed, loanState } from './fields'
 import { milestones } from './milestones'
@@ -11,14 +11,27 @@ import type { Loan } from './types'
 export interface CurrentRate {
   rate: number
   source: 'log' | 'formula'
+  /** Ngày áp dụng, khi lãi lấy từ mức người dùng ghi. */
+  effectiveOn?: string
 }
 
-/** Lãi sau ưu đãi đang dùng để tính: mức người dùng ghi gần nhất, nếu không thì theo công thức đã xác nhận. */
-export function currentFloatRate(loan: Loan): CurrentRate | null {
-  const last = loan.rateLog.at(-1)
-  if (last) return { rate: last.rate, source: 'log' }
+/**
+ * Lãi sau ưu đãi đang áp dụng vào ngày `today`: mức người dùng ghi có ngày áp dụng gần nhất mà không sau `today`;
+ * không có thì theo công thức đã xác nhận. Mức ghi cho ngày trong tương lai không được coi là lãi hiện tại.
+ * Bỏ trống `today` thì lấy mức ghi có ngày áp dụng muộn nhất (cách cũ, chỉ dùng khi không có ngày).
+ */
+export function currentFloatRate(loan: Loan, today?: string): CurrentRate | null {
+  const logs = [...loan.rateLog].sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))
+  const last = (today == null ? logs : logs.filter((x) => x.effectiveOn <= today)).at(-1)
+  if (last) return { rate: last.rate, source: 'log', effectiveOn: last.effectiveOn }
   if (canFormula(loan)) return { rate: floatingRate(loan), source: 'formula' }
   return null
+}
+
+/** Mức lãi người dùng đã ghi nhưng chưa tới ngày áp dụng. */
+export function upcomingRate(loan: Loan, today: string): { rate: number; effectiveOn: string } | null {
+  const next = [...loan.rateLog].filter((x) => x.effectiveOn > today).sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))[0]
+  return next ? { rate: next.rate, effectiveOn: next.effectiveOn } : null
 }
 
 /** Khoản vay đang chạy và đủ dữ liệu để lập lịch trả nợ. */
@@ -28,20 +41,39 @@ export function isTrackable(loan: Loan, today: string): boolean {
 }
 
 export interface LoanNow {
+  /**
+   * Dư nợ ước tính: giả định mọi kỳ đã tới hạn đều được trả đủ và đúng hạn theo lịch.
+   * Floaty chưa ghi các lần trả thật, nên đây không phải số dư ngân hàng báo.
+   */
   balance: number
   next: Row | null
   rows: Row[]
-  /** true nếu các kỳ sau ưu đãi chưa biết lãi. */
+  /** true nếu có kỳ sau ưu đãi chưa biết lãi. */
   floatUnknown: boolean
+  /** Kỳ chưa biết lãi (theo số kỳ k). Số tiền của các kỳ này không được cộng hay hiển thị như số thật. */
+  unknown: Set<number>
 }
 
-/** Dư nợ hiện tại và kỳ trả tới. Khi chưa biết lãi sau ưu đãi, các kỳ thả nổi bị đánh dấu chưa biết. */
+/**
+ * Dư nợ ước tính và kỳ trả tới.
+ * Mỗi kỳ sau ưu đãi dùng mức lãi người dùng ghi đã có hiệu lực khi kỳ bắt đầu; không có thì lãi hiện tại hoặc công thức.
+ * Không có cả hai thì kỳ đó "chưa biết". Với trả góp đều, mọi kỳ sau một kỳ chưa biết cũng chưa biết (dư nợ phụ thuộc lãi).
+ */
 export function loanNow(loan: Loan, today: string, delta = 0): LoanNow {
-  const cr = currentFloatRate(loan)
-  const rows = schedule(loan, { floatRate: (cr?.rate ?? 0) + delta })
+  const cr = currentFloatRate(loan, today)
+  const rows = schedule(loan, { floatRate: cr?.rate ?? 0, rateLog: loan.rateLog, floatDelta: delta })
+  const unknown = new Set<number>()
+  let cascade = false
+  for (const r of rows) {
+    if (r.phase !== 'float') continue
+    if (cascade || (r.src === 'given' && !cr)) {
+      unknown.add(r.k)
+      if (loan.method === 'annuity') cascade = true
+    }
+  }
   const due = periodsDue(loan, today)
   const balance = due === 0 ? loan.principal : (rows[due - 1]?.closing ?? 0)
-  return { balance, next: rows[due] ?? null, rows, floatUnknown: !cr }
+  return { balance, next: rows[due] ?? null, rows, floatUnknown: unknown.size > 0, unknown }
 }
 
 export interface MonthForecast {
@@ -77,7 +109,7 @@ export function forecast(loans: Loan[], today: string, months = 6, delta = 2): M
       for (let i = 0; i < base.rows.length; i++) {
         const r = base.rows[i]
         if (r.date.slice(0, 7) !== f.ym || r.date < today) continue
-        if (r.phase === 'float' && base.floatUnknown) {
+        if (base.unknown.has(r.k)) {
           f.partial = true
           continue
         }
@@ -90,11 +122,25 @@ export function forecast(loans: Loan[], today: string, months = 6, delta = 2): M
   return out
 }
 
+export interface NextPayment {
+  loanId: string
+  name: string
+  date: string
+  /** null khi kỳ đó chưa biết lãi. */
+  amount: number | null
+}
+
 export interface Overview {
   count: number
   tracked: number
+  /** Tổng dư nợ ước tính (giả định đã trả đủ, đúng hạn các kỳ trước). */
   balance: number
-  nextMonthly: number
+  /** Kỳ trả tới của từng khoản, xếp theo ngày. Không cộng các ngày khác nhau thành một số. */
+  nextPayments: NextPayment[]
+  /** Tổng tiền phải trả trong 30 ngày tới, chỉ các kỳ đã biết số tiền. */
+  due30: number
+  /** Có kỳ trong 30 ngày tới chưa biết số tiền. */
+  due30Partial: boolean
   states: Record<string, number>
 }
 
@@ -102,8 +148,11 @@ export function overview(loans: Loan[], today: string): Overview {
   const active = loans.filter((l) => !l.settled)
   const states: Record<string, number> = {}
   let balance = 0
-  let nextMonthly = 0
   let tracked = 0
+  const nextPayments: NextPayment[] = []
+  let due30 = 0
+  let due30Partial = false
+  const end = addDays(today, 30)
   for (const l of active) {
     const s = loanState(l, today)
     states[s] = (states[s] ?? 0) + 1
@@ -111,9 +160,15 @@ export function overview(loans: Loan[], today: string): Overview {
     tracked++
     const n = loanNow(l, today)
     balance += n.balance
-    if (n.next && !(n.next.phase === 'float' && n.floatUnknown)) nextMonthly += n.next.payment
+    if (n.next) nextPayments.push({ loanId: l.id, name: l.name, date: n.next.date, amount: n.unknown.has(n.next.k) ? null : n.next.payment })
+    for (const r of n.rows) {
+      if (r.date < today || r.date > end) continue
+      if (n.unknown.has(r.k)) due30Partial = true
+      else due30 += r.payment
+    }
   }
-  return { count: active.length, tracked, balance, nextMonthly, states }
+  nextPayments.sort((a, b) => a.date.localeCompare(b.date))
+  return { count: active.length, tracked, balance, nextPayments, due30, due30Partial, states }
 }
 
 /** Tiền trả nợ cao nhất trong 12 tháng tới của mọi khoản vay đang chạy. */
@@ -125,12 +180,10 @@ export function peakDebt12(loans: Loan[], today: string): { peak: number; partia
 /** Khoảng tăng tiền trả khi hết ưu đãi, để giải thích trên tổng quan. */
 export function promoJump(loan: Loan, today: string): { date: string; before: number; after: number } | null {
   if (loanState(loan, today) !== 'promo') return null
-  const cr = currentFloatRate(loan)
-  if (!cr) return null
-  const rows = schedule(loan, { floatRate: cr.rate })
+  const n = loanNow(loan, today)
   const pm = promoMonths(loan)
-  const before = rows[pm - 1]
-  const after = rows[pm]
-  if (!before || !after) return null
+  const before = n.rows[pm - 1]
+  const after = n.rows[pm]
+  if (!before || !after || n.unknown.has(after.k)) return null
   return { date: addMonths(loan.disbursedOn, pm), before: before.payment, after: after.payment }
 }

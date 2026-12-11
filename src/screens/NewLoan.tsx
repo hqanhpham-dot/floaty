@@ -134,7 +134,9 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       if (!res.ok) {
         setBusy(false)
         setErr(
-          res.status === 400
+          res.status === 429
+            ? 'Bạn đã đọc nhiều ảnh trong 10 phút qua. Đợi vài phút rồi thử lại, hoặc tự nhập các ô còn lại.'
+            : res.status === 400 || res.status === 413
             ? 'Ảnh không đúng định dạng hoặc quá lớn. Bạn thử chụp lại bằng ảnh JPG hoặc PNG.'
             : res.status === 504
               ? 'AI đọc quá lâu nên đã dừng. Bạn thử lại, hoặc cắt ảnh chỉ còn trang có con số.'
