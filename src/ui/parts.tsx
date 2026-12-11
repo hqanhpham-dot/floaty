@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { STATUS_LABEL } from '../domain/fields'
 import type { FieldStatus } from '../domain/types'
 import { GLOSSARY } from '../domain/glossary'
@@ -75,6 +75,9 @@ export function Tabs({ route }: { route: string }) {
   ]
   return (
     <div className="tabs">
+      <p className="tabs-brand" aria-hidden="true">
+        Floaty
+      </p>
       <nav aria-label="Điều hướng chính">
         {items.map(([href, ic, label]) => (
           <a key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}>
@@ -117,19 +120,40 @@ export function LevelPill({ level, children }: { level: 'good' | 'watch' | 'high
 /** Chữ có gạch chấm; bấm để mở giải thích thuật ngữ. */
 export function Term({ k, children }: { k: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const closeBtn = useRef<HTMLButtonElement>(null)
   const g = GLOSSARY[k]
+  const close = () => {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+  useEffect(() => {
+    if (!open) return
+    closeBtn.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+      // Chỉ có một nút trong hộp thoại: giữ Tab ở lại nút đó.
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        closeBtn.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
   if (!g) return <>{children}</>
+  const titleId = `term-${k}`
   return (
     <>
-      <button type="button" className="term" onClick={() => setOpen(true)}>
+      <button ref={trigger} type="button" className="term" onClick={() => setOpen(true)} aria-haspopup="dialog">
         {children ?? g.term}
       </button>
       {open && (
-        <div className="sheet-bg" onClick={() => setOpen(false)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label={g.term} onClick={(e) => e.stopPropagation()}>
-            <h3>{g.term}</h3>
+        <div className="sheet-bg" onClick={close}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
+            <h3 id={titleId}>{g.term}</h3>
             <p>{g.text}</p>
-            <button className="btn sec" style={{ marginTop: 16 }} onClick={() => setOpen(false)}>
+            <button ref={closeBtn} className="btn sec" style={{ marginTop: 16 }} onClick={close}>
               Đã hiểu
             </button>
           </div>
