@@ -211,9 +211,6 @@ ul.tips li { margin: 3px 0; }
 .ov .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ov .stats div { background: rgba(255,255,255,.08); border-radius: 16px; padding: 10px 12px; }
 .ov .stats b { display: block; font-size: 19px; font-weight: 900; }
-.ov .next-pays { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
-.ov .next-pays li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #f3ece4; }
-.ov .next-pays b { font-weight: 900; white-space: nowrap; }
 .ov .note2 { font-size: 13px; color: #d9cfc5; margin: 12px 0 0; }
 
 .fc { background: var(--card); border-radius: 24px; padding: 16px; box-shadow: 0 4px 0 var(--line); }
@@ -269,3 +266,29 @@ details.clause[open] .chev { transform: rotate(180deg); }
 .clause-body { margin-top: 10px; font-size: 14.5px; }
 .clause-body p { margin: 8px 0 0; color: var(--ink2); }
 .clause-body .q { background: var(--bg); border-radius: 12px; padding: 8px 10px; }
+
+.grp { margin-top: 18px; }
+.grp h2 { font-size: 18px; margin: 0; }
+.grp .hint { margin: 2px 0 10px; }
+.date-chip { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--butter-s); display: grid; place-items: center; align-content: center; line-height: 1.05; margin-right: 12px; }
+.date-chip b { font-size: 19px; font-weight: 900; }
+.date-chip span { font-size: 12px; color: var(--ink2); font-weight: 800; }
+.h-lbl { margin: 12px 0 0; font-size: 12.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); }
+
+/* Trợ năng: viền rõ khi dùng bàn phím, không hiện khi bấm chuột. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+.in:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+.tabs-brand { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Màn rộng: điều hướng thành thanh bên trái, nội dung rộng hơn. */
+@media (min-width: 1024px) {
+  #root { max-width: 720px; margin-left: max(260px, calc(50% - 360px + 110px)); }
+  .page { padding: 28px 32px 48px; }
+  .tabs { top: 0; bottom: 0; right: auto; width: 220px; flex-direction: column; justify-content: flex-start; border-top: 0; border-right: 2px solid var(--line); padding: 24px 12px; }
+  .tabs-brand { display: block; font-size: 24px; font-weight: 900; margin: 0 12px 20px; color: var(--tomato); }
+  .tabs nav { flex-direction: column; gap: 4px; padding: 0; max-width: none; }
+  .tabs a { flex-direction: row; gap: 12px; font-size: 15.5px; padding: 10px 12px; border-radius: 14px; flex: none; text-align: left; }
+  .tabs a.on { background: var(--bg); }
+  .tabs svg { width: 22px; height: 22px; }
+}

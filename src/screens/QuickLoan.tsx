@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { clearDrafts, useDraft } from '../ui/draft'
 import { useStore } from '../App'
 import { isISODate } from '../domain/dates'
 import { dong, parseAmount, parseRate } from '../domain/format'
@@ -10,13 +11,13 @@ import { Term, Top } from '../ui/parts'
 export function QuickLoan({ kind }: { kind: LoanKind }) {
   const { today, upsert } = useStore()
   const years = kind === 'home' ? [10, 15, 20, 25] : [3, 5, 7, 8]
-  const [amount, setAmount] = useState('')
-  const [term, setTerm] = useState<number | null>(null)
-  const [rate, setRate] = useState('')
-  const [months, setMonths] = useState('12')
-  const [date, setDate] = useState(today)
-  const [notYet, setNotYet] = useState(false)
-  const [method, setMethod] = useState<Method | null>(null)
+  const [amount, setAmount] = useDraft(`quick-${kind}-amount`, '')
+  const [term, setTerm] = useDraft<number | null>(`quick-${kind}-term`, null)
+  const [rate, setRate] = useDraft(`quick-${kind}-rate`, '')
+  const [months, setMonths] = useDraft(`quick-${kind}-months`, '12')
+  const [date, setDate] = useDraft(`quick-${kind}-date`, today)
+  const [notYet, setNotYet] = useDraft(`quick-${kind}-notYet`, false)
+  const [method, setMethod] = useDraft<Method | null>(`quick-${kind}-method`, null)
   const [tried, setTried] = useState(false)
 
   const p = parseAmount(amount)
@@ -49,9 +50,19 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       fields,
       sources: { principal: 'self', termMonths: 'self', promo: 'self', method: 'self', ...(notYet ? {} : { disbursedOn: 'self' as const }) },
     })
+    clearDrafts(`quick-${kind}-`)
     window.location.hash = `#/vay/${l.id}`
   }
-  const e = (k: keyof typeof errs) => (tried && errs[k] ? <p className="err">{errs[k]}</p> : null)
+  const e = (k: keyof typeof errs) =>
+    tried && errs[k] ? (
+      <p className="err" id={`q-err-${k}`}>
+        {errs[k]}
+      </p>
+    ) : null
+  const desc = (...ks: (keyof typeof errs)[]) => {
+    const ids = ks.filter((k) => tried && errs[k]).map((k) => `q-err-${k}`)
+    return ids.length ? { 'aria-describedby': ids.join(' '), 'aria-invalid': true as const } : {}
+  }
 
   return (
     <>
@@ -62,7 +73,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       <div className="card">
         <label className="lbl" htmlFor="q-amt">Số tiền vay</label>
         <div className="inrow">
-          <input id="q-amt" className="in" inputMode="decimal" placeholder={kind === 'home' ? '1,5 tỷ' : '700 triệu'} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input id="q-amt" className="in" inputMode="decimal" placeholder={kind === 'home' ? '1,5 tỷ' : '700 triệu'} value={amount} onChange={(e) => setAmount(e.target.value)} {...desc('amount')} />
         </div>
         {p != null && p >= 1_000_000 && <p className="hint">= {dong(p)}</p>}
         {e('amount')}
@@ -70,7 +81,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
 
       <div className="card">
         <span className="lbl">Kỳ hạn vay</span>
-        <div className="acts" role="group" aria-label="Kỳ hạn">
+        <div className="acts" role="group" aria-label="Kỳ hạn" {...desc('term')}>
           {years.map((y) => (
             <button key={y} type="button" className={`chip ${term === y ? 'on' : ''}`} onClick={() => setTerm(y)} aria-pressed={term === y}>
               {y} năm
@@ -85,9 +96,9 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
           <Term k="lai-uu-dai">Lãi ưu đãi</Term>
         </span>
         <div className="inrow">
-          <input className="in" inputMode="decimal" placeholder="8,5" value={rate} onChange={(e) => setRate(e.target.value)} aria-label="Lãi ưu đãi, % mỗi năm" />
+          <input className="in" inputMode="decimal" placeholder="8,5" value={rate} onChange={(e) => setRate(e.target.value)} aria-label="Lãi ưu đãi, % mỗi năm" {...desc('rate')} />
           <span className="unit">%/năm, trong</span>
-          <input className="in" inputMode="numeric" style={{ maxWidth: 90 }} value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} aria-label="Số tháng ưu đãi" />
+          <input className="in" inputMode="numeric" style={{ maxWidth: 90 }} value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} aria-label="Số tháng ưu đãi" {...desc('months')} />
           <span className="unit">tháng</span>
         </div>
         {e('rate')}
@@ -96,7 +107,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
 
       <div className="card">
         <label className="lbl" htmlFor="q-date">Ngày giải ngân</label>
-        <input id="q-date" className="in sm" type="date" value={date} disabled={notYet} onChange={(e) => setDate(e.target.value)} />
+        <input id="q-date" className="in sm" type="date" value={date} disabled={notYet} onChange={(e) => setDate(e.target.value)} {...desc('date')} />
         <label className="hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
           <input type="checkbox" checked={notYet} onChange={(e) => setNotYet(e.target.checked)} />
           Chưa giải ngân (đang cân nhắc hoặc chưa ký)
@@ -106,7 +117,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
 
       <div className="card">
         <span className="lbl">Cách trả nợ</span>
-        <div className="seg" role="group" aria-label="Cách trả nợ">
+        <div className="seg" role="group" aria-label="Cách trả nợ" {...desc('method')}>
           <button type="button" className={method === 'equal_principal' ? 'on' : ''} onClick={() => setMethod('equal_principal')} aria-pressed={method === 'equal_principal'}>
             Gốc đều
             <br />
@@ -127,7 +138,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       <button className="btn" onClick={create}>
         Tạo khoản vay
       </button>
-      {tried && !ok && <p className="err">Còn {Object.values(errs).filter(Boolean).length} ô cần sửa ở trên.</p>}
+      {tried && !ok && <p className="err" role="alert">Còn {Object.values(errs).filter(Boolean).length} ô cần sửa ở trên.</p>}
       <p className="note">Các số này được ghi là “bạn tự nhập”. Khi có hợp đồng, bạn đối chiếu lại ở mục Kiểm hợp đồng.</p>
     </>
   )
