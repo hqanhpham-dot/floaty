@@ -22,6 +22,12 @@ export function addMonths(d: string, n: number): string {
   return fmtISO(ny, nm, Math.min(day, daysInMonth(ny, nm)))
 }
 
+/** Cộng n ngày (n có thể âm). */
+export function addDays(d: string, n: number): string {
+  const t = new Date(toUTC(d) + n * 86400000)
+  return fmtISO(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())
+}
+
 export function toUTC(d: string): number {
   const { y, m, day } = parse(d)
   return Date.UTC(y, m - 1, day)

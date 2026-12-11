@@ -94,7 +94,7 @@ export function Dashboard() {
       )}
 
       <section className="ov" aria-label="Tổng quan">
-        <small>Tổng dư nợ hiện tại</small>
+        <small>Tổng dư nợ ước tính</small>
         <div className="num">{ov.tracked ? money(ov.balance) : '—'}</div>
         <div className="stats">
           <div>
@@ -102,10 +102,24 @@ export function Dashboard() {
             <b>{ov.count}</b>
           </div>
           <div>
-            <small>Phải trả kỳ tới</small>
-            <b>{ov.nextMonthly ? money(ov.nextMonthly) : '—'}</b>
+            <small>Phải trả trong 30 ngày tới</small>
+            <b>{ov.due30 ? money(ov.due30) : '—'}</b>
+            {ov.due30Partial && <small>chưa gồm kỳ chưa biết lãi</small>}
           </div>
         </div>
+        {ov.nextPayments.length > 0 && (
+          <ul className="next-pays" aria-label="Kỳ trả tới của từng khoản">
+            {ov.nextPayments.map((p) => (
+              <li key={p.loanId}>
+                <span>
+                  {fmtVN(p.date)} · {p.name}
+                </span>
+                <b>{p.amount == null ? 'Chưa biết lãi' : money(p.amount)}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="note2">Dư nợ ước tính theo lịch, giả định các kỳ trước đã trả đủ và đúng hạn. Số ngân hàng báo mới là số chính xác.</p>
         <p className="note2">
           {Object.entries(ov.states)
             .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)

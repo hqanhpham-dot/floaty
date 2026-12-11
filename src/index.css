@@ -211,6 +211,9 @@ ul.tips li { margin: 3px 0; }
 .ov .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ov .stats div { background: rgba(255,255,255,.08); border-radius: 16px; padding: 10px 12px; }
 .ov .stats b { display: block; font-size: 19px; font-weight: 900; }
+.ov .next-pays { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.ov .next-pays li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #f3ece4; }
+.ov .next-pays b { font-weight: 900; white-space: nowrap; }
 .ov .note2 { font-size: 13px; color: #d9cfc5; margin: 12px 0 0; }
 
 .fc { background: var(--card); border-radius: 24px; padding: 16px; box-shadow: 0 4px 0 var(--line); }
