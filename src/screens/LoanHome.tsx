@@ -124,50 +124,66 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
       )}
 
-      <div className="grid2" style={{ marginTop: 6 }}>
-        <a className="tile" href={`${base}/suc-khoe`}>
-          <i style={{ background: 'var(--good-s)' }}>♥</i>
-          <b>Sức khoẻ khoản vay</b>
-          <span>Năm điều nên để mắt tới</span>
-        </a>
+      <section className="grp" aria-labelledby="g-hieu">
+        <h2 id="g-hieu">Hiểu khoản vay</h2>
+        <p className="hint">Hợp đồng nói gì, khoản vay đang ổn tới đâu.</p>
+        <div className="grid2">
         <a className="tile" href={`${base}/kiem`}>
-          <i style={{ background: 'var(--butter-s)' }}>✓</i>
+          <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>✓</i>
           <b>Kiểm hợp đồng</b>
           <span>
             {clear}/{items.length} điều khoản đã rõ{gaps.length ? `, ${gaps.length} điều cần hỏi lại` : ''}
           </span>
         </a>
-        <a className="tile" href={`${base}/kich-ban`}>
-          <i style={{ background: 'var(--sky-s)' }}>≈</i>
-          <b>Thử các mức lãi</b>
-          <span>Tiền trả mỗi tháng nếu lãi lên</span>
+        <a className="tile" href={`${base}/suc-khoe`}>
+          <i aria-hidden="true" style={{ background: 'var(--good-s)' }}>♥</i>
+          <b>Sức khoẻ khoản vay</b>
+          <span>Năm điều nên để mắt tới</span>
         </a>
-        <a className="tile" href={`${base}/lai-moi`}>
-          <i style={{ background: 'var(--coral-s)' }}>%</i>
-          <b>Lãi đã áp dụng</b>
-          <span>{loan.rateLog.length ? `${loan.rateLog.length} lần ghi` : 'Ghi khi ngân hàng báo đổi lãi'}</span>
-        </a>
-        <a className="tile" href={`${base}/so-sanh`}>
-          <i style={{ background: 'var(--sage-s)' }}>⇄</i>
-          <b>So các lựa chọn</b>
-          <span>Giữ nguyên, trả bớt, chuyển ngân hàng</span>
-        </a>
-        <a className="tile" href={`${base}/moc`}>
-          <i style={{ background: 'var(--lilac-s)' }}>◷</i>
-          <b>Mốc và nhắc</b>
-          <span>Thêm vào lịch điện thoại</span>
-        </a>
+        </div>
+      </section>
+      <section className="grp" aria-labelledby="g-theo-doi">
+        <h2 id="g-theo-doi">Theo dõi</h2>
+        <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
+        <div className="grid2">
         <a className="tile" href={`${base}/lich-tra`}>
-          <i style={{ background: 'var(--bg)' }}>≡</i>
+          <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
           <b>Lịch trả nợ</b>
           <span>Từng kỳ, từng đồng</span>
         </a>
+        <a className="tile" href={`${base}/moc`}>
+          <i aria-hidden="true" style={{ background: 'var(--lilac-s)' }}>◷</i>
+          <b>Mốc và nhắc</b>
+          <span>Thêm vào lịch điện thoại</span>
+        </a>
+        <a className="tile" href={`${base}/lai-moi`}>
+          <i aria-hidden="true" style={{ background: 'var(--coral-s)' }}>%</i>
+          <b>Lịch sử lãi</b>
+          <span>{loan.rateLog.length ? `${loan.rateLog.length} lần ghi` : 'Ghi khi ngân hàng báo đổi lãi'}</span>
+        </a>
         <a className="tile" href={`${base}/lich-su`}>
-          <i style={{ background: 'var(--unk-s)' }}>↺</i>
+          <i aria-hidden="true" style={{ background: 'var(--unk-s)' }}>↺</i>
           <b>Lịch sử sửa</b>
           <span>{loan.history.length ? `${loan.history.length} thay đổi` : 'Chưa có thay đổi'}</span>
         </a>
-      </div>
+        </div>
+      </section>
+      <section className="grp" aria-labelledby="g-quyet-dinh">
+        <h2 id="g-quyet-dinh">Ra quyết định</h2>
+        <p className="hint">Thử các tình huống trước khi làm gì đó.</p>
+        <div className="grid2">
+        <a className="tile" href={`${base}/kich-ban`}>
+          <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>≈</i>
+          <b>Mô phỏng lãi suất</b>
+          <span>Tiền trả mỗi tháng nếu lãi lên</span>
+        </a>
+        <a className="tile" href={`${base}/so-sanh`}>
+          <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>⇄</i>
+          <b>Tối ưu khoản vay</b>
+          <span>Giữ nguyên, trả bớt gốc, chuyển ngân hàng</span>
+        </a>
+        </div>
+      </section>
 
       <a className="btn sec" href={`${base}/nhap/0`}>
         Sửa thông tin khoản vay

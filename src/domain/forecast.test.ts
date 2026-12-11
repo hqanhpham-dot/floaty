@@ -79,3 +79,13 @@ describe('tổng quan: kỳ trả tới', () => {
     expect(o.due30).toBe(0)
   })
 })
+
+describe('quỹ dự phòng', async () => {
+  const { emergencyMonths } = await import('./health')
+  it('tách số tháng chỉ trả nợ và số tháng gồm cả chi tiêu thiết yếu', () => {
+    const h = { income: 40e6, living: 15e6, otherFixed: 5e6, otherDebt: 0, debtPeak: 10e6, partial: false, obligations: 10e6 }
+    const m = emergencyMonths(60e6, h)
+    expect(m.debtOnly).toBe(6)
+    expect(m.withEssentials).toBe(2)
+  })
+})

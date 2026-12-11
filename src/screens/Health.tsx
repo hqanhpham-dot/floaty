@@ -31,7 +31,12 @@ export function HealthScreen({ loan }: { loan: Loan }) {
             <h2 style={{ margin: 0, fontSize: 18 }}>{c.title}</h2>
             <LevelPill level={c.level}>{LEVEL_LABEL[c.level]}</LevelPill>
           </div>
-          <p style={{ margin: '8px 0 0', fontSize: 15 }}>{c.reason}</p>
+          <p className="h-lbl">Hiện tại</p>
+          <p style={{ margin: '2px 0 0', fontSize: 15 }}>{c.reason}</p>
+          <p className="h-lbl">Vì sao quan trọng</p>
+          <p className="hint" style={{ margin: '2px 0 0' }}>
+            {c.why}
+          </p>
           {(c.key === 'afford' || c.key === 'cash') && <p className="hint">Tính chung cho cả nhà, gồm mọi khoản vay bạn đã nhập.</p>}
           <details style={{ marginTop: 8 }}>
             <summary className="hint" style={{ cursor: 'pointer', fontWeight: 800 }}>
@@ -39,8 +44,9 @@ export function HealthScreen({ loan }: { loan: Loan }) {
             </summary>
             <p className="hint">{c.basis}</p>
           </details>
+          {c.actions.length > 0 && <p className="h-lbl">Việc có thể làm</p>}
           {c.actions.length > 0 && (
-            <div className="acts">
+            <div className="acts" style={{ marginTop: 4 }}>
               {c.actions.map((a) => (
                 <a key={a.href + a.label} className="chip" href={a.href}>
                   {a.label}
@@ -50,7 +56,10 @@ export function HealthScreen({ loan }: { loan: Loan }) {
           )}
         </section>
       ))}
-      <p className="note">Các mốc trong “Cách tính” chỉ để nhắc bạn để ý, không phải quy định hay lời khuyên tài chính.</p>
+      <p className="note">
+        Đây là chỉ số tham khảo Floaty tự tính từ số bạn nhập, không phải đánh giá tín dụng của ngân hàng hay CIC. Các mốc trong “Cách
+        tính” chỉ để nhắc bạn để ý, không phải quy định hay lời khuyên tài chính.
+      </p>
     </>
   )
 }
