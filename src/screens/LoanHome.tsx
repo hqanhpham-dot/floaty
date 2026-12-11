@@ -128,6 +128,11 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <h2 id="g-hieu">Hiểu khoản vay</h2>
         <p className="hint">Hợp đồng nói gì, khoản vay đang ổn tới đâu.</p>
         <div className="grid2">
+        <a className="tile" href={`${base}/bao-cao`}>
+          <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>▤</i>
+          <b>Nhìn lại và báo cáo</b>
+          <span>Điểm chính, in hoặc lưu PDF</span>
+        </a>
         <a className="tile" href={`${base}/kiem`}>
           <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>✓</i>
           <b>Kiểm hợp đồng</b>
@@ -150,6 +155,11 @@ export function LoanHome({ loan }: { loan: Loan }) {
           <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
           <b>Lịch trả nợ</b>
           <span>Từng kỳ, từng đồng</span>
+        </a>
+        <a className="tile" href={`${base}/da-tra`}>
+          <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>₫</i>
+          <b>Các lần trả</b>
+          <span>{loan.payments.length ? `${loan.payments.length} lần đã ghi` : 'Ghi lại sau mỗi lần trả'}</span>
         </a>
         <a className="tile" href={`${base}/moc`}>
           <i aria-hidden="true" style={{ background: 'var(--lilac-s)' }}>◷</i>
@@ -176,6 +186,11 @@ export function LoanHome({ loan }: { loan: Loan }) {
           <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>≈</i>
           <b>Mô phỏng lãi suất</b>
           <span>Tiền trả mỗi tháng nếu lãi lên</span>
+        </a>
+        <a className="tile" href={`${base}/tra-them`}>
+          <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>+</i>
+          <b>Nếu trả thêm gốc</b>
+          <span>Bớt bao nhiêu lãi, xong sớm bao lâu</span>
         </a>
         <a className="tile" href={`${base}/so-sanh`}>
           <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>⇄</i>

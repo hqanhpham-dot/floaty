@@ -43,6 +43,13 @@ export interface ScheduleOptions {
   logBefore?: string
   /** Cộng thêm vào lãi thả nổi (cả mức đã ghi), để thử lãi tăng. */
   floatDelta?: number
+  /** Các lần trả thêm gốc ngay sau kỳ afterPeriod (≥ 1). Có phí trả trước hạn như prepay. */
+  extras?: { afterPeriod: number; amount: number }[]
+  /**
+   * Sau khi trả thêm (extras): 'lower_payment' giữ kỳ hạn, giảm tiền mỗi kỳ (giống prepay);
+   * 'shorter_term' giữ tiền gốc (gốc đều) hoặc tiền trả mỗi kỳ (trả đều), trả xong sớm hơn.
+   */
+  extraMode?: 'lower_payment' | 'shorter_term'
 }
 
 type CalcLoan = Pick<
@@ -110,6 +117,10 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
   const delta = opts.floatDelta ?? 0
   const logs = [...(opts.rateLog ?? [])].sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))
   let pre0 = 0
+  let nEff = n
+  const extraAt = new Map<number, number>()
+  for (const e of opts.extras ?? []) if (e.afterPeriod >= 1 && e.amount > 0) extraAt.set(e.afterPeriod, (extraAt.get(e.afterPeriod) ?? 0) + e.amount)
+  const shorter = opts.extraMode === 'shorter_term'
   if (opts.prepay && opts.prepay.afterPeriod === 0 && bal > 0) {
     pre0 = Math.min(Math.round(opts.prepay.amount), bal)
     bal -= pre0
@@ -130,18 +141,19 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
       }
       rate = round2(rate + delta)
     }
-    const remaining = n - k + 1
+    const remaining = nEff - k + 1
+    const last = k === nEff
     const opening = bal
     const interest = Math.round((bal * rate * days) / 36500)
     let principal: number
     if (loan.method === 'equal_principal') {
-      principal = k === n ? bal : Math.min(bal, Math.round(pp))
+      principal = last ? bal : Math.min(bal, Math.round(pp))
     } else {
       if (recalc || rate !== lastRate) {
         annPay = annuityPayment(bal, rate / 1200, remaining)
         recalc = false
       }
-      principal = k === n ? bal : Math.max(0, Math.min(bal, Math.round(annPay - interest)))
+      principal = last ? bal : Math.max(0, Math.min(bal, Math.round(annPay - interest)))
     }
     lastRate = rate
     bal -= principal
@@ -151,8 +163,21 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
       prepay = Math.min(Math.round(opts.prepay.amount), bal)
       fee = Math.round((prepay * feePct(loan, k + 1)) / 100)
       bal -= prepay
-      if (n - k > 0) pp = bal / (n - k)
+      if (nEff - k > 0) pp = bal / (nEff - k)
       recalc = true
+    }
+    const ex = Math.min(Math.round(extraAt.get(k) ?? 0), bal)
+    if (ex > 0 && k < nEff) {
+      fee += Math.round((ex * feePct(loan, k + 1)) / 100)
+      prepay += ex
+      bal -= ex
+      if (bal > 0 && shorter) {
+        const left = loan.method === 'equal_principal' ? Math.ceil(bal / Math.max(1, Math.round(pp))) : periodsToPay(bal, rate / 1200, annPay)
+        nEff = Math.min(nEff, k + Math.max(1, left))
+      } else if (bal > 0) {
+        pp = bal / (nEff - k)
+        recalc = true
+      }
     }
     rows.push({
       k,
@@ -172,6 +197,15 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
     prev = date
   }
   return rows
+}
+
+/** Số kỳ cần để trả hết `bal` nếu mỗi kỳ trả `pay` với lãi tháng `r`. */
+export function periodsToPay(bal: number, r: number, pay: number): number {
+  if (pay <= 0) return Number.POSITIVE_INFINITY
+  if (r === 0) return Math.ceil(bal / pay)
+  const x = 1 - (bal * r) / pay
+  if (x <= 0) return Number.POSITIVE_INFINITY
+  return Math.ceil(-Math.log(x) / Math.log(1 + r))
 }
 
 export interface Summary {
