@@ -1,8 +1,10 @@
 // Kiểm thử luồng chính bằng trình duyệt thật. Chạy: npx vite preview --port 4173, rồi npm run smoke.
 import { chromium } from 'playwright-core'
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] })
+const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] })
 const errs = []
 const out = process.env.SHOTS ?? '/tmp/shots'
+import { mkdirSync } from 'node:fs'
+mkdirSync(out, { recursive: true })
 const base = 'http://localhost:4173/?hom-nay=2026-12-10'
 const ok = (c, m) => { if (!c) { errs.push('FAIL ' + m); console.log('FAIL', m) } else console.log('ok', m) }
 async function page(w, h) {
