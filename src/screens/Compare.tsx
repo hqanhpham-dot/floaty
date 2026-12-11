@@ -24,26 +24,29 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   const due = periodsDue(loan, today)
   const pm = promoMonths(loan)
   const [when, setWhen] = useState<'now' | 'promo'>(st === 'promo' ? 'promo' : 'now')
-  const fr = currentFloatRate(loan)
-  const [rate, setRate] = useState(String(fr?.rate ?? 13).replace('.', ','))
+  const fr = currentFloatRate(loan, today)
+  const [rate, setRate] = useState(fr ? String(fr.rate).replace('.', ',') : '')
   const [part, setPart] = useState('')
   const [hasNew, setHasNew] = useState(false)
-  const at = when === 'promo' ? pm : Math.max(due, 1)
+  // Số kỳ coi như đã trả: chưa tới kỳ đầu thì 0, so bắt đầu từ kỳ 1.
+  const at = when === 'promo' ? Math.max(pm, due) : due
   const remaining = loan.termMonths - at
-  const [nl, setNl] = useState({ months: '12', prate: '', frate: '', fees: '', term: String(remaining) })
+  const [nl, setNl] = useState({ months: '12', prate: '', frate: '', fees: '', term: String(remaining), ins: '' })
 
-  const r = parseRate(rate) ?? 0
+  const r = parseRate(rate)
+  const rateErr = rate.trim() === '' ? 'Nhập mức lãi bạn muốn giả định.' : r == null || r < 0 || r > 40 ? 'Nhập một mức từ 0 tới 40%/năm.' : null
+  const insVal = nl.ins.trim() === '' ? null : nl.ins.trim() === '0' ? 0 : (parseAmount(nl.ins) ?? -1)
   const newLoan = hasNew
     ? {
         promo: nl.months.trim() && nl.months !== '0' ? [{ months: Number(nl.months), rate: parseRate(nl.prate) ?? -1 }] : [],
-        floatRate: parseRate(nl.frate) ?? 0,
+        floatRate: parseRate(nl.frate) ?? Number.NaN,
         fees: nl.fees.trim() === '0' ? 0 : (parseAmount(nl.fees) ?? -1),
         termMonths: Number(nl.term),
+        insurancePerYear: insVal != null && insVal < 0 ? null : insVal,
       }
     : null
-  const res = compare(loan, { atPeriod: at, floatRate: r, partialAmount: parseAmount(part) ?? 0, newLoan })
-  const atDate = addMonths(loan.disbursedOn, at)
-  const resOk = res.ok
+  const res = compare(loan, { atPeriod: at, floatRate: r ?? Number.NaN, partialAmount: parseAmount(part) ?? 0, newLoan })
+  const resOk = res.ok && !rateErr
   useEffect(() => {
     if (resOk) track('compare_used', { loanId: loan.id })
   }, [resOk, track, loan.id])
@@ -52,7 +55,10 @@ export function CompareScreen({ loan }: { loan: Loan }) {
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>So các lựa chọn</h1>
-      <p className="lead">Tổng tiền bạn sẽ chi ra từ {fmtVN(atDate)} tới khi trả hết nợ, gồm gốc, lãi và các khoản phí bạn đã nhập.</p>
+      <p className="lead">
+        Tổng tiền bạn sẽ chi ra từ kỳ {at + 1} ({fmtVN(addMonths(loan.disbursedOn, at + 1))}) tới khi trả hết nợ, gồm gốc, lãi, bảo
+        hiểm và các khoản phí bạn đã nhập.
+      </p>
 
       <div className="fld">
         {st === 'promo' && (
@@ -68,11 +74,35 @@ export function CompareScreen({ loan }: { loan: Loan }) {
             </div>
           </>
         )}
-        <span className="lbl">Lãi giả định nếu giữ khoản vay hiện tại</span>
+        <label className="lbl" htmlFor="cmp-rate">
+          Lãi giả định sau ưu đãi nếu giữ khoản vay hiện tại
+        </label>
         <div className="inrow">
-          <input className="in sm" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+          <input
+            id="cmp-rate"
+            className="in sm"
+            inputMode="decimal"
+            value={rate}
+            onChange={(e) => setRate(e.target.value)}
+            aria-invalid={rateErr != null}
+            aria-describedby={rateErr ? 'cmp-rate-err' : 'cmp-rate-hint'}
+          />
           <span className="unit">%/năm</span>
         </div>
+        {rateErr ? (
+          <p className="err" id="cmp-rate-err">
+            {rateErr}
+          </p>
+        ) : (
+          <p className="hint" id="cmp-rate-hint">
+            {fr?.source === 'log'
+              ? `Đang điền sẵn mức bạn ghi, áp dụng từ ${fmtVN(fr.effectiveOn!)}. `
+              : fr
+                ? 'Đang điền sẵn mức theo công thức trong hợp đồng. '
+                : ''}
+            Floaty giữ mức này cố định tới hết hạn để so; thực tế lãi có thể đổi.
+          </p>
+        )}
         <span className="lbl" style={{ marginTop: 12 }}>Số tiền bạn có thể trả bớt (không bắt buộc)</span>
         <div className="inrow">
           <input className="in sm" inputMode="decimal" value={part} onChange={(e) => setPart(e.target.value)} placeholder="ví dụ 300 triệu" />
@@ -105,6 +135,10 @@ export function CompareScreen({ loan }: { loan: Loan }) {
               </label>
             </div>
             <label>
+              <span className="lbl" style={{ marginTop: 8 }}>Bảo hiểm bắt buộc của khoản vay mới, mỗi năm</span>
+              <input className="in sm" inputMode="decimal" value={nl.ins} onChange={(e) => setNl({ ...nl, ins: e.target.value })} placeholder="không có thì 0, chưa biết thì để trống" />
+            </label>
+            <label>
               <span className="lbl" style={{ marginTop: 8 }}>Phí của khoản vay mới (thẩm định, đăng ký thế chấp, công chứng…)</span>
               <input className="in sm" inputMode="decimal" value={nl.fees} onChange={(e) => setNl({ ...nl, fees: e.target.value })} placeholder="ví dụ 5 triệu, không có thì 0" />
             </label>
@@ -112,7 +146,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
         )}
       </div>
 
-      {!res.ok ? (
+      {rateErr ? null : !res.ok ? (
         <div className="warn-box" style={{ display: 'flex', gap: 12 }}>
           <div style={{ flex: 1 }}>
             <b>Chưa đủ để so</b>
@@ -127,12 +161,19 @@ export function CompareScreen({ loan }: { loan: Loan }) {
         </div>
       ) : (
         <>
-          <p className="hi">Dư nợ lúc đó: {money(res.balance)}</p>
+          <p className="hi">Dư nợ ước tính lúc bắt đầu so: {money(res.balance)}</p>
+          <p className="hint" style={{ marginTop: 0 }}>
+            {at === 0 ? 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.' : `Giả định ${at} kỳ trước đã trả đủ và đúng hạn.`}
+          </p>
           <div className="cmp">
             <h3>Giữ nguyên</h3>
             <p className="total">{money(res.keep.cost)}</p>
             <dl>
-              <dt>Kỳ trả kế tiếp</dt>
+              <dt>Trong đó lãi</dt>
+              <dd>{money(res.keep.interest)}</dd>
+              <dt>Bảo hiểm còn phải đóng</dt>
+              <dd>{money(res.keep.insurance)}</dd>
+              <dt>Kỳ trả kế tiếp{res.keep.nextDate ? `, ${fmtVN(res.keep.nextDate)}` : ''}</dt>
               <dd>{money(res.keep.nextPayment)}</dd>
             </dl>
           </div>
@@ -142,10 +183,22 @@ export function CompareScreen({ loan }: { loan: Loan }) {
               <p className="total">{money(res.partial.cost)}</p>
               <Diff v={res.partial.cost} keep={res.keep.cost} />
               <dl>
+                <dt>Tiền cần sẵn để trả bớt</dt>
+                <dd>{money(res.partial.cashNeeded)}</dd>
                 <dt>Phí trả trước</dt>
                 <dd>{money(res.partial.fee)}</dd>
-                <dt>Kỳ trả kế tiếp</dt>
-                <dd>{money(res.partial.nextPayment)}</dd>
+                {res.partial.closeFees > 0 && (
+                  <>
+                    <dt>Phí khác khi tất toán</dt>
+                    <dd>{money(res.partial.closeFees)}</dd>
+                  </>
+                )}
+                <dt>Lãi còn lại</dt>
+                <dd>{money(res.partial.interest)}</dd>
+                <dt>Bảo hiểm còn phải đóng</dt>
+                <dd>{money(res.partial.insurance)}</dd>
+                <dt>Kỳ trả kế tiếp{res.partial.nextDate ? `, ${fmtVN(res.partial.nextDate)}` : ''}</dt>
+                <dd>{res.partial.nextDate ? money(res.partial.nextPayment) : 'Đã trả hết'}</dd>
               </dl>
               <p className="hint">Giả định ngân hàng giữ kỳ hạn và giảm tiền trả mỗi kỳ. Có ngân hàng rút ngắn kỳ hạn thay vào đó.</p>
             </div>
@@ -162,7 +215,11 @@ export function CompareScreen({ loan }: { loan: Loan }) {
                 <dd>{money(res.refinance.otherCloseFees)}</dd>
                 <dt>Phí khoản vay mới</dt>
                 <dd>{money(res.refinance.newFees)}</dd>
-                <dt>Kỳ trả đầu của khoản mới</dt>
+                <dt>Lãi của khoản mới</dt>
+                <dd>{money(res.refinance.interest)}</dd>
+                <dt>Bảo hiểm của khoản mới</dt>
+                <dd>{money(res.refinance.insurance)}</dd>
+                <dt>Kỳ trả đầu của khoản mới{res.refinance.nextDate ? `, ${fmtVN(res.refinance.nextDate)}` : ''}</dt>
                 <dd>{money(res.refinance.nextPayment)}</dd>
               </dl>
               <div className="warn-box">
@@ -174,9 +231,15 @@ export function CompareScreen({ loan }: { loan: Loan }) {
               </div>
             </div>
           )}
+          {res.notCounted.length > 0 && (
+            <div className="warn-box">
+              <b>Chưa cộng vào tổng</b>
+              <p>{res.notCounted.join('; ')}.</p>
+            </div>
+          )}
           <p className="note">
-            Floaty chỉ cộng các khoản tiền, chưa tính giá trị của tiền theo thời gian và chưa tính bảo hiểm của khoản vay mới. Lãi sau ưu
-            đãi được giữ cố định để so; thực tế có thể đổi.
+            Đây là phép cộng các khoản tiền theo giả định bạn nhập, không phải dự báo. Floaty chưa tính giá trị của tiền theo thời gian.
+            Tiền trả mỗi kỳ thấp hơn chưa chắc tổng chi phí thấp hơn; hãy xem cả tổng tiền và tiền cần sẵn.
           </p>
         </>
       )}

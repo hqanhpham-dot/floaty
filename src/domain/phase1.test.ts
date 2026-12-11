@@ -37,7 +37,10 @@ describe('tổng quan', () => {
     expect(o.count).toBe(2)
     expect(o.tracked).toBe(2)
     expect(Math.abs(o.balance - (1_362_500_000 + 600_000_000))).toBeLessThan(10)
-    expect(o.nextMonthly).toBe(loanNow(home, T).next!.payment + loanNow(car, T).next!.payment)
+    // Sprint 1 (P0-6): kỳ tới của từng khoản giữ riêng ngày, không cộng thành một số.
+    expect(o.nextPayments.map((p) => p.amount)).toEqual(
+      [loanNow(home, T).next!, loanNow(car, T).next!].sort((a, b) => a.date.localeCompare(b.date)).map((r) => r.payment),
+    )
   })
   it('khoản nháp không cộng vào', () => {
     const draft = { ...home, id: 'x', fields: { ...home.fields, promo: 'ai' as const } }

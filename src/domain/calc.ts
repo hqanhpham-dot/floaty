@@ -25,13 +25,24 @@ export interface Row {
   fee: number
   closing: number
   phase: 'promo' | 'float'
+  /** Lãi của kỳ lấy từ đâu: ưu đãi trong hợp đồng, mức người dùng ghi (rateLog), hay mức truyền vào (công thức hoặc giả định). */
+  src: 'promo' | 'log' | 'given'
 }
 
 export interface ScheduleOptions {
   /** Lãi sau ưu đãi giả định, %/năm. Mặc định: theo công thức trong hợp đồng. */
   floatRate?: number
-  /** Trả bớt ngay sau kỳ afterPeriod. */
+  /** Trả bớt ngay sau kỳ afterPeriod (0 = trước kỳ đầu tiên). */
   prepay?: { afterPeriod: number; amount: number }
+  /**
+   * Lãi người dùng đã ghi. Kỳ thả nổi bắt đầu (ngày đầu kỳ) từ ngày áp dụng trở đi dùng mức gần nhất;
+   * kỳ chưa có mức nào thì dùng floatRate.
+   */
+  rateLog?: { effectiveOn: string; rate: number }[]
+  /** Chỉ dùng rateLog cho kỳ bắt đầu trước ngày này (để phần sau là giả định). */
+  logBefore?: string
+  /** Cộng thêm vào lãi thả nổi (cả mức đã ghi), để thử lãi tăng. */
+  floatDelta?: number
 }
 
 type CalcLoan = Pick<
@@ -96,10 +107,29 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
   let annPay = 0
   let lastRate = Number.NaN
   let recalc = true
+  const delta = opts.floatDelta ?? 0
+  const logs = [...(opts.rateLog ?? [])].sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))
+  let pre0 = 0
+  if (opts.prepay && opts.prepay.afterPeriod === 0 && bal > 0) {
+    pre0 = Math.min(Math.round(opts.prepay.amount), bal)
+    bal -= pre0
+    pp = bal / n
+  }
   for (let k = 1; k <= n && bal > 0; k++) {
     const date = addMonths(loan.disbursedOn, k)
     const days = daysBetween(prev, date)
-    const { rate, phase } = rateFor(loan.promo, k, fr)
+    const base = rateFor(loan.promo, k, fr)
+    const phase = base.phase
+    let rate = base.rate
+    let src: Row['src'] = phase === 'promo' ? 'promo' : 'given'
+    if (phase === 'float') {
+      const hit = logs.filter((x) => x.effectiveOn <= prev && (opts.logBefore == null || prev < opts.logBefore)).at(-1)
+      if (hit) {
+        rate = hit.rate
+        src = 'log'
+      }
+      rate = round2(rate + delta)
+    }
     const remaining = n - k + 1
     const opening = bal
     const interest = Math.round((bal * rate * days) / 36500)
@@ -137,6 +167,7 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
       fee,
       closing: bal,
       phase,
+      src,
     })
     prev = date
   }
@@ -209,10 +240,15 @@ export interface NewLoanTerms {
   /** Phí của khoản vay mới: thẩm định, đăng ký thế chấp, công chứng..., đồng. */
   fees: number
   termMonths: number
+  /** Phí bảo hiểm mỗi năm của khoản mới; null nếu chưa biết (không cộng, ghi rõ). */
+  insurancePerYear?: number | null
 }
 
 export interface CompareInput {
-  /** Số kỳ đã trả xong; mọi lựa chọn bắt đầu ngay sau kỳ này. */
+  /**
+   * Số kỳ coi như đã trả xong (0 = chưa trả kỳ nào). Mọi lựa chọn bắt đầu ngay sau kỳ này;
+   * kỳ đầu tiên được so là kỳ atPeriod + 1.
+   */
   atPeriod: number
   floatRate: number
   partialAmount: number
@@ -221,17 +257,34 @@ export interface CompareInput {
 
 export interface CompareOk {
   ok: true
+  /** Dư nợ ước tính lúc bắt đầu so, giả định các kỳ trước đã trả đủ và đúng hạn. */
   balance: number
-  keep: { cost: number; nextPayment: number }
-  partial: { cost: number; fee: number; amount: number; nextPayment: number } | null
+  startDate: string
+  keep: { cost: number; interest: number; insurance: number; nextPayment: number; nextDate: string | null }
+  partial: {
+    cost: number
+    fee: number
+    closeFees: number
+    amount: number
+    interest: number
+    insurance: number
+    cashNeeded: number
+    nextPayment: number
+    nextDate: string | null
+  } | null
   refinance: {
     cost: number
     prepayFee: number
     otherCloseFees: number
     newFees: number
+    interest: number
+    insurance: number
     cashNeeded: number
     nextPayment: number
+    nextDate: string | null
   } | null
+  /** Các khoản chưa cộng vào tổng vì thiếu dữ liệu. */
+  notCounted: string[]
 }
 
 export type CompareResult = CompareOk | { ok: false; missing: string[] }
@@ -255,34 +308,53 @@ export function compare(
     ['otherCloseFees', 'Phí khác khi tất toán'],
   ]
   for (const [k, label] of need) if (loan.fields[k] !== 'confirmed') missing.push(label)
+  if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('Lãi giả định sau ưu đãi (0–40%/năm)')
+  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so (khoản vay đã hết kỳ hạn)')
   if (input.newLoan) {
     const nl = input.newLoan
     if (!(nl.termMonths > 0) || !(nl.floatRate > 0) || nl.promo.some((t) => !(t.months > 0) || !(t.rate >= 0)))
       missing.push('Điều kiện khoản vay mới (lãi, thời gian ưu đãi, lãi sau ưu đãi, kỳ hạn)')
     if (!(nl.fees >= 0)) missing.push('Phí của khoản vay mới')
+    if (nl.floatRate > 40 || nl.promo.some((t) => t.rate > 40)) missing.push('Lãi của khoản vay mới (0–40%/năm)')
   }
   if (missing.length) return { ok: false, missing }
 
   const at = input.atPeriod
-  const keepRows = schedule(loan, { floatRate: input.floatRate })
+  const opts = { floatRate: input.floatRate, rateLog: loan.rateLog, logBefore: addMonths(loan.disbursedOn, at) }
+  const keepRows = schedule(loan, opts)
   const balance = at === 0 ? loan.principal : (keepRows.find((r) => r.k === at)?.closing ?? 0)
   const keepAfter = after(keepRows, at)
+  const ins = insuranceLeft(loan, at)
+  const notCounted: string[] = []
+  if (ins == null) notCounted.push('bảo hiểm của khoản vay hiện tại (chưa xác nhận điều kiện bảo hiểm)')
+  const insKeep = ins ?? 0
   const keep = {
-    cost: keepAfter.reduce((s, r) => s + r.payment, 0),
+    cost: keepAfter.reduce((s, r) => s + r.payment, 0) + insKeep,
+    interest: keepAfter.reduce((s, r) => s + r.interest, 0),
+    insurance: insKeep,
     nextPayment: keepAfter[0]?.payment ?? 0,
+    nextDate: keepAfter[0]?.date ?? null,
   }
 
   let partial: CompareOk['partial'] = null
-  if (input.partialAmount > 0 && at >= 1) {
+  if (input.partialAmount > 0 && balance > 0) {
     const amount = Math.min(input.partialAmount, balance)
-    const rows = schedule(loan, { floatRate: input.floatRate, prepay: { afterPeriod: at, amount } })
-    const fee = rows.find((r) => r.k === at)?.fee ?? 0
+    const rows = schedule(loan, { ...opts, prepay: { afterPeriod: at, amount } })
+    const fee = at === 0 ? Math.round((amount * feePct(loan, 1)) / 100) : (rows.find((r) => r.k === at)?.fee ?? 0)
     const rest = after(rows, at)
+    const closes = amount >= balance
+    const closeFees = closes ? loan.otherCloseFees : 0
+    const insP = closes ? 0 : insKeep
     partial = {
       amount,
       fee,
-      cost: amount + fee + rest.reduce((s, r) => s + r.payment, 0),
+      closeFees,
+      interest: rest.reduce((s, r) => s + r.interest, 0),
+      insurance: insP,
+      cost: amount + fee + closeFees + rest.reduce((s, r) => s + r.payment, 0) + insP,
+      cashNeeded: amount + fee + closeFees,
       nextPayment: rest[0]?.payment ?? 0,
+      nextDate: rest[0]?.date ?? null,
     }
   }
 
@@ -302,16 +374,34 @@ export function compare(
       },
       { floatRate: nl.floatRate },
     )
+    const newIns = nl.insurancePerYear == null ? 0 : nl.insurancePerYear * Math.ceil(nl.termMonths / 12)
+    if (nl.insurancePerYear == null) notCounted.push('bảo hiểm của khoản vay mới (bạn chưa nhập)')
     refinance = {
       prepayFee,
       otherCloseFees: loan.otherCloseFees,
       newFees: nl.fees,
-      cost: prepayFee + loan.otherCloseFees + nl.fees + rows.reduce((s, r) => s + r.payment, 0),
+      interest: rows.reduce((s, r) => s + r.interest, 0),
+      insurance: newIns,
+      cost: prepayFee + loan.otherCloseFees + nl.fees + rows.reduce((s, r) => s + r.payment, 0) + newIns,
       cashNeeded: balance + prepayFee + loan.otherCloseFees + nl.fees,
       nextPayment: rows[0]?.payment ?? 0,
+      nextDate: rows[0]?.date ?? null,
     }
   }
-  return { ok: true, balance, keep, partial, refinance }
+  return { ok: true, balance, startDate: at === 0 ? loan.disbursedOn : addMonths(loan.disbursedOn, at), keep, partial, refinance, notCounted }
+}
+
+/**
+ * Phí bảo hiểm còn phải đóng từ sau kỳ `at` tới hết hạn, theo năm (mỗi năm vay đóng một lần, năm đang chạy coi như đã đóng).
+ * null khi điều kiện bảo hiểm chưa xác nhận. 0 khi không bắt buộc hoặc hợp đồng không ghi.
+ */
+export function insuranceLeft(loan: Loan, at: number): number | null {
+  if (loan.fields.insurance === 'not_in_contract') return 0
+  if (loan.fields.insurance !== 'confirmed') return null
+  if (!loan.insurance.required) return 0
+  const premium = loan.insurance.viaBank ? loan.insurance.annualPremium : loan.insurance.annualPremiumOutside
+  const yearsLeft = Math.ceil(loan.termMonths / 12) - Math.ceil(Math.max(at, 1) / 12)
+  return Math.max(0, yearsLeft) * premium
 }
 
 export function round2(x: number): number {
