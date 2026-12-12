@@ -3,7 +3,7 @@ import { useStore } from '../App'
 import { applyAi, DEMO_RESULT, SAMPLE_IMAGE } from '../domain/aiRead'
 import { blankLoan } from '../domain/store'
 import type { LoanKind } from '../domain/types'
-import { Mascot, Top } from '../ui/parts'
+import { Mascot, Top, useOnline } from '../ui/parts'
 import { KindIcon } from './Home'
 
 export function NewLoan() {
@@ -117,6 +117,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const online = useOnline()
 
   const finish = (raw: unknown, imgUrl: string) => {
     const base = blankLoan(kind, today)
@@ -146,6 +147,10 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
     }
     if (f.size > 25 * 1024 * 1024) {
       setErr('Ảnh lớn hơn 25 MB. Bạn chụp lại hoặc cắt bớt rồi thử lại.')
+      return
+    }
+    if (!navigator.onLine) {
+      setErr('Máy đang không có mạng nên chưa đọc ảnh được. Bạn có thể tự nhập, hoặc đợi có mạng rồi thử lại.')
       return
     }
     setBusy(true)
@@ -218,9 +223,10 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>Tôi đã che thông tin cá nhân và đồng ý gửi ảnh để đọc.</span>
       </label>
-      <label className="btn" style={{ opacity: agree ? 1 : 0.45, cursor: agree ? 'pointer' : 'not-allowed' }}>
+      {!online && <p className="err">Đọc ảnh bằng AI cần mạng. Lúc này bạn tự nhập được, hoặc thử với hợp đồng mẫu.</p>}
+      <label className="btn" style={{ opacity: agree && online ? 1 : 0.45, cursor: agree && online ? 'pointer' : 'not-allowed' }}>
         Chọn hoặc chụp ảnh
-        <input className="sr" type="file" accept="image/*" capture="environment" disabled={!agree} onChange={(e) => onFile(e.target.files?.[0])} />
+        <input className="sr" type="file" accept="image/*" capture="environment" disabled={!agree || !online} onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
       {err && (
         <p className="err" role="alert">
