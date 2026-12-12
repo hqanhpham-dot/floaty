@@ -50,7 +50,7 @@ function ClauseRow({ c, loanId }: { c: Clause; loanId: string }) {
           <b>Hỏi ngân hàng:</b> “{c.question}”
         </p>
         <a className="go" href={`#/vay/${loanId}/nhap/${STEP_OF[c.key] ?? 0}`}>
-          {c.group === 'missing' ? 'Nhập số này' : c.group === 'unclear' ? 'Kiểm và xác nhận' : 'Sửa'} →
+          {c.group === 'missing' ? 'Nhập số này' : c.group === 'unclear' ? 'Kiểm lại' : 'Sửa'} →
         </a>
       </div>
     </details>

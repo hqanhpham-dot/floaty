@@ -43,7 +43,7 @@ export function Settings() {
         <ul className="tips">
           <li>Chỉ ảnh bạn chọn mới được gửi, qua máy chủ của Floaty tới Gemini API của Google (ở nước ngoài).</li>
           <li>Floaty không lưu ảnh và không ghi nội dung ảnh vào nhật ký. Google xử lý ảnh theo điều khoản Gemini API; với gói miễn phí, Google có thể dùng nội dung để cải thiện sản phẩm.</li>
-          <li>Các con số AI đọc chỉ được dùng để tính sau khi bạn xác nhận từng ô. Số bạn sửa lại được ghi trong lịch sử sửa của khoản vay.</li>
+          <li>Các con số AI đọc chỉ được dùng để tính sau khi bạn kiểm từng ô. Số bạn sửa lại được ghi trong lịch sử sửa của khoản vay.</li>
         </ul>
       </div>
 

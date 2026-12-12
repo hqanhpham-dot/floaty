@@ -42,7 +42,7 @@ export function MilestonesScreen({ loan }: { loan: Loan }) {
       <h1>Mốc và nhắc</h1>
       <p className="lead">Thêm các mốc vào lịch điện thoại. Mỗi mốc có nhắc trước 60, 30 và 7 ngày, để bạn kịp hỏi ngân hàng hoặc chuẩn bị tiền.</p>
       {ms.length === 0 ? (
-        <p className="lead">Cần ngày giải ngân và kỳ hạn đã xác nhận để tạo mốc.</p>
+        <p className="lead">Để tạo mốc, Floaty cần ngày giải ngân và thời hạn vay bạn đã kiểm.</p>
       ) : (
         <>
           <List items={ms.map((m) => ({ m }))} />

@@ -221,11 +221,11 @@ export function dataQuality(loan: Loan): Criterion {
   const fromContract = items.filter((f) => loan.fields[f.key] === 'confirmed' && loan.sources[f.key] === 'contract').length
   const c: Criterion = {
     key: 'data',
-    why: 'Floaty chỉ tính đúng khi các con số đã được bạn xác nhận. Ô còn trống hoặc chưa xác nhận thì kết quả chỉ là tạm.',
+    why: 'Floaty chỉ tính đúng khi bạn đã kiểm các con số với hợp đồng. Ô còn trống hoặc chưa kiểm thì kết quả chỉ là tạm.',
     title: 'Số liệu đã đủ chưa',
     level: 'good',
     reason: '',
-    basis: `Đếm ${items.length} điều khoản trong danh sách kiểm: đã xác nhận chưa, có từ hợp đồng không, còn ô AI nào chưa kiểm.`,
+    basis: `Đếm ${items.length} điều khoản trong danh sách kiểm: đã kiểm chưa, có lấy từ hợp đồng không, còn ô AI nào chưa kiểm.`,
     actions: [],
   }
   const notes: string[] = []
@@ -236,7 +236,7 @@ export function dataQuality(loan: Loan): Criterion {
   }
   if (ai) {
     c.level = worse(c.level, 'watch')
-    notes.push(`${ai} ô AI đề xuất chưa xác nhận.`)
+    notes.push(`${ai} ô AI đề xuất bạn chưa kiểm.`)
     c.actions.push({ label: 'Kiểm ô AI', href: `${base}/nhap/0` })
   }
   if (gaps.length) {

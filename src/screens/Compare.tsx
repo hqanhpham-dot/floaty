@@ -138,7 +138,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
                 <input className="in sm" inputMode="decimal" value={nl.frate} onChange={(e) => setNl({ ...nl, frate: e.target.value })} />
               </label>
               <label style={{ flex: 1 }}>
-                <span className="lbl">Kỳ hạn (tháng)</span>
+                <span className="lbl">Thời hạn vay (tháng)</span>
                 <input className="in sm" inputMode="numeric" value={nl.term} onChange={(e) => setNl({ ...nl, term: e.target.value })} />
               </label>
             </div>

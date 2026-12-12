@@ -7,7 +7,7 @@ import { dong, money, parseAmount } from '../domain/format'
 import { actualVsEstimate, checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
 import type { Loan, PaymentRecord } from '../domain/types'
 import { useDraft, clearDrafts } from '../ui/draft'
-import { LevelPill, Top } from '../ui/parts'
+import { LevelPill, Top, NeedBasics } from '../ui/parts'
 
 const PILL: Record<PayStatus, 'good' | 'watch' | 'high' | 'unknown' | 'info'> = {
   paid: 'good',
@@ -30,10 +30,7 @@ export function PaymentsScreen({ loan }: { loan: Loan }) {
       <>
         <Top back={`#/vay/${loan.id}`} where={loan.name} />
         <h1>Các lần trả</h1>
-        <p className="lead">Cần số tiền vay, kỳ hạn, cách trả và lãi ưu đãi đã xác nhận để biết mỗi kỳ phải trả bao nhiêu.</p>
-        <a className="btn" href={`#/vay/${loan.id}/nhap/0`}>
-          Nhập tiếp
-        </a>
+        <NeedBasics loanId={loan.id} why="biết mỗi kỳ cần trả bao nhiêu" />
       </>
     )
   return <PaymentsBody loan={loan} today={today} withUndo={withUndo} all={all} setAll={setAll} tried={tried} setTried={setTried} draftKey={key} />

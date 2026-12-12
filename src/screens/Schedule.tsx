@@ -5,7 +5,7 @@ import { canSchedule } from '../domain/fields'
 import { fmtVN } from '../domain/dates'
 import { dong, money, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
-import { Estimate, Top } from '../ui/parts'
+import { Estimate, Top, NeedBasics } from '../ui/parts'
 import { currentFloatRate, loanNow, upcomingRate } from '../domain/forecast'
 
 export function ScheduleScreen({ loan }: { loan: Loan }) {
@@ -18,10 +18,7 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
       <>
         <Top back={`#/vay/${loan.id}`} where={loan.name} />
         <h1>Lịch trả nợ</h1>
-        <p className="lead">Cần số tiền vay, kỳ hạn, cách trả và lãi ưu đãi đã xác nhận.</p>
-        <a className="btn" href={`#/vay/${loan.id}/nhap/0`}>
-          Nhập tiếp
-        </a>
+        <NeedBasics loanId={loan.id} why="lập lịch trả từng kỳ" />
       </>
     )
   const tryRate = parseRate(tryText)

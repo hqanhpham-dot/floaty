@@ -7,7 +7,7 @@ import { money, parseAmount, parseRate, pct } from '../domain/format'
 import { whatIf } from '../domain/whatif'
 import type { Loan } from '../domain/types'
 import { useDraft } from '../ui/draft'
-import { Estimate, Top } from '../ui/parts'
+import { Estimate, Top, NeedBasics } from '../ui/parts'
 
 const num = (s: string) => (s.trim() === '' ? 0 : s.trim() === '0' ? 0 : (parseAmount(s) ?? Number.NaN))
 
@@ -29,10 +29,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
       <>
         <Top back={`#/vay/${loan.id}`} where={loan.name} />
         <h1>Nếu trả thêm gốc</h1>
-        <p className="lead">Cần số tiền vay, kỳ hạn, cách trả và lãi ưu đãi đã xác nhận.</p>
-        <a className="btn" href={`#/vay/${loan.id}/nhap/0`}>
-          Nhập tiếp
-        </a>
+        <NeedBasics loanId={loan.id} why="tính tiền lãi bớt được" />
       </>
     )
 
@@ -165,7 +162,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
             <div className="warn-box">
               <b>Chưa cộng phí trả trước hạn</b>
               <p>
-                Phí trả nợ trước hạn chưa được xác nhận nên đang tính là 0.{' '}
+                Bạn chưa kiểm phí trả nợ trước hạn, nên Floaty đang tính phí là 0.{' '}
                 <a className="link" href={`#/vay/${loan.id}/kiem`}>
                   Xem câu hỏi cho ngân hàng
                 </a>
