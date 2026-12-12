@@ -80,8 +80,8 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       </div>
 
       <div className="card">
-        <span className="lbl">Kỳ hạn vay</span>
-        <div className="acts" role="group" aria-label="Kỳ hạn" {...desc('term')}>
+        <span className="lbl">Thời hạn vay</span>
+        <div className="acts" role="group" aria-label="Thời hạn vay" {...desc('term')}>
           {years.map((y) => (
             <button key={y} type="button" className={`chip ${term === y ? 'on' : ''}`} onClick={() => setTerm(y)} aria-pressed={term === y}>
               {y} năm

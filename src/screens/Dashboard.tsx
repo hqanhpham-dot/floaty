@@ -1,6 +1,6 @@
 import { blankProfile } from '../domain/store'
 import { useStore } from '../App'
-import { allActions, type Action } from '../domain/actions'
+import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { addMonths, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
 import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
@@ -18,13 +18,12 @@ function oneLine(l: Loan, today: string): string {
   if (s === 'promo') return `${money(l.principal)} · hết ưu đãi ${fmtVN(addMonths(l.disbursedOn, promoMonths(l)))}`
   if (s === 'floating') {
     const cr = currentFloatRate(l, today)
-    return cr?.source === 'log' ? `Lãi đang áp dụng (bạn ghi): ${pct(cr.rate)}` : 'Đã hết ưu đãi, chưa ghi lãi mới'
+    return cr?.source === 'log' ? (cr.fromOffer ? `Lãi ${pct(cr.rate)}, mức ngân hàng chào` : `Lãi hiện tại ${pct(cr.rate)}, bạn đã ghi`) : 'Đã hết ưu đãi, bạn chưa ghi lãi mới'
   }
   return 'Đã tất toán'
 }
 
 const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high: 'high', watch: 'watch', info: 'info' }
-const ACTION_TAG: Record<Action['level'], string> = { high: 'Gấp', watch: 'Cần làm', info: 'Để ý' }
 
 /** Đi thử với dữ liệu mẫu: 4 bước, mỗi bước mở một màn có sẵn. Xoá mẫu bằng một nút. */
 function SampleTour() {
@@ -121,7 +120,7 @@ export function Dashboard() {
   const actions = allActions(loans, today)
   const urgent = actions.filter((a) => a.level === 'high').length
   const todo = actions.filter((a) => a.level !== 'info').length
-  const headline = urgent ? `Có ${urgent} việc nên làm sớm` : todo ? `Có ${todo} việc chờ bạn` : 'Tạm thời chưa có gì gấp'
+  const headline = urgent ? `Có ${urgent} việc nên làm sớm` : todo ? `Có ${todo} việc chờ bạn` : 'Hiện chưa có việc gì cần làm'
   const active = loans.filter((l) => !l.settled)
   const h = household(loans, profile, today)
   const afford = affordability(h)
@@ -148,11 +147,11 @@ export function Dashboard() {
             <b>{ov.count}</b>
           </div>
           <div>
-            <small>Đang theo dõi được</small>
+            <small>Đủ số để tính</small>
             <b>{ov.tracked}</b>
           </div>
         </div>
-        <p className="note2">Dư nợ ước tính theo lịch, giả định các kỳ trước đã trả đủ và đúng hạn. Số ngân hàng báo mới là số chính xác.</p>
+        <p className="note2">Đây là số Floaty ước tính, coi như các kỳ trước bạn đều trả đủ và đúng hạn. Số dư chính xác xem trong ứng dụng ngân hàng.</p>
         <p className="note2">
           {Object.entries(ov.states)
             .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)
@@ -161,7 +160,7 @@ export function Dashboard() {
       </section>
       {ov.tracked < ov.count && (
         <p className="hint" role="status">
-          {ov.count - ov.tracked} khoản chưa đủ số đã xác nhận hoặc chưa giải ngân nên chưa cộng vào.{' '}
+          {ov.count - ov.tracked} khoản chưa được cộng vào vì còn thiếu số hoặc chưa giải ngân.{' '}
           {firstGap && (
             <a className="link" href={`#/vay/${firstGap.id}`}>
               Bổ sung {firstGap.name}
@@ -172,14 +171,14 @@ export function Dashboard() {
 
       <section className="sec" aria-labelledby="next-h">
         <div className="sec-h">
-          <h2 id="next-h">Kỳ trả tới</h2>
+          <h2 id="next-h">Sắp tới bạn cần trả</h2>
         </div>
         {ov.nextPayments.length === 0 ? (
           <div className="list">
             <div className="li">
               <span>
-                <b>Chưa có kỳ trả nào để hiện</b>
-                <p>Cần khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+                <b>Chưa có kỳ trả nào</b>
+                <p>Khi khoản vay đã giải ngân và bạn đã kiểm số tiền, kỳ hạn, lãi ưu đãi, ngày giải ngân, các kỳ trả sẽ hiện ở đây.</p>
               </span>
             </div>
           </div>
@@ -205,8 +204,8 @@ export function Dashboard() {
               ))}
             </div>
             <p className="hint">
-              Tổng phải trả trong 30 ngày tới: <b>{money(ov.due30)}</b>
-              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Số tiền theo lịch ước tính, ngân hàng báo mới là số chính xác.
+              30 ngày tới bạn cần trả khoảng <b>{money(ov.due30)}</b>
+              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Đây là số ước tính, số chính xác là số ngân hàng báo.
             </p>
           </>
         )}
@@ -222,7 +221,7 @@ export function Dashboard() {
             <div className="li">
               <span>
                 <b>3 tháng tới chưa có mốc nào</b>
-                <p>Gần hết ưu đãi, gần kỳ đổi lãi hay phí trả trước sắp giảm, Floaty sẽ nhắc ở đây.</p>
+                <p>Khi gần hết ưu đãi, sắp tới kỳ đổi lãi hoặc phí trả trước sắp giảm, việc cần làm sẽ hiện ở đây.</p>
               </span>
             </div>
           </div>
@@ -331,7 +330,7 @@ export function Dashboard() {
           <div className="list">
             <div className="li">
               <span>
-                <b>Chưa đủ số để nhìn trước</b>
+                <b>Chưa đủ số để tính trước</b>
                 <p>Cần ít nhất một khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân.</p>
               </span>
             </div>

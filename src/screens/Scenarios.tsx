@@ -5,7 +5,7 @@ import { floatingRate, round2, scenario, schedule } from '../domain/calc'
 import { fmtVN } from '../domain/dates'
 import { money, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
-import { Estimate, Mascot, Top } from '../ui/parts'
+import { Estimate, Mascot, Top, NeedBasics } from '../ui/parts'
 
 const COLORS = ['var(--sky)', 'var(--butter)', 'var(--coral)']
 
@@ -29,10 +29,7 @@ export function Scenarios({ loan }: { loan: Loan }) {
         <div className="hero">
           <Mascot size={110} mood="think" />
           <h1>Cần thêm vài ô</h1>
-          <p className="lead">Để tính kịch bản, Floaty cần số tiền vay, kỳ hạn, cách trả nợ và lãi ưu đãi đã được bạn xác nhận.</p>
-          <a className="btn" href={`#/vay/${loan.id}/nhap/0`}>
-            Nhập tiếp
-          </a>
+          <NeedBasics loanId={loan.id} why="thử các mức lãi" />
         </div>
       </>
     )
@@ -52,8 +49,8 @@ export function Scenarios({ loan }: { loan: Loan }) {
       <h1>Nếu lãi sau ưu đãi là…</h1>
       <p className="lead">
         {formula
-          ? `Công thức bạn đã xác nhận: lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}${loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)} vì tự mua bảo hiểm`}${loan.floorRate != null ? `, không thấp hơn ${pct(loan.floorRate)}` : ''}. Lãi cơ sở lấy ngày ${fmtVN(loan.baseAsOf)}.`
-          : 'Chưa có đủ lãi cơ sở và biên độ, nên đây là các mức bạn tự đặt. Bạn sửa số % ở từng thẻ.'}
+          ? `Theo hợp đồng bạn đã kiểm: lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}${loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)} vì tự mua bảo hiểm`}${loan.floorRate != null ? `, không thấp hơn ${pct(loan.floorRate)}` : ''}. Lãi cơ sở lấy ngày ${fmtVN(loan.baseAsOf)}.`
+          : 'Bạn chưa có lãi cơ sở và biên độ, nên đây là vài mức lãi giả định. Bạn sửa số % ở từng thẻ để thử.'}
       </p>
 
       <div className="card" style={{ padding: '12px 16px' }}>

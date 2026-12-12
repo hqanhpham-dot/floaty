@@ -335,7 +335,7 @@ export function compare(
   const need: [keyof Loan['fields'], string][] = [
     ['principal', 'Số tiền vay'],
     ['disbursedOn', 'Ngày giải ngân'],
-    ['termMonths', 'Kỳ hạn'],
+    ['termMonths', 'Thời hạn vay'],
     ['method', 'Cách trả nợ'],
     ['promo', 'Lãi và thời gian ưu đãi'],
     ['prepayFees', 'Phí trả nợ trước hạn'],
@@ -360,7 +360,7 @@ export function compare(
   const keepAfter = after(keepRows, at)
   const ins = insuranceLeft(loan, at)
   const notCounted: string[] = []
-  if (ins == null) notCounted.push('bảo hiểm của khoản vay hiện tại (chưa xác nhận điều kiện bảo hiểm)')
+  if (ins == null) notCounted.push('bảo hiểm của khoản vay hiện tại (bạn chưa kiểm điều kiện bảo hiểm)')
   const insKeep = ins ?? 0
   const keep = {
     cost: keepAfter.reduce((s, r) => s + r.payment, 0) + insKeep,

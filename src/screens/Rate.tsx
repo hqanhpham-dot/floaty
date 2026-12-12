@@ -39,7 +39,7 @@ export function RateScreen({ loan }: { loan: Loan }) {
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>Lãi ngân hàng áp dụng</h1>
-      <p className="lead">Khi ngân hàng báo lãi mới (tin nhắn, thư, ứng dụng), ghi lại ở đây. Floaty so với công thức bạn đã xác nhận.</p>
+      <p className="lead">Khi ngân hàng báo lãi mới (tin nhắn, thư, ứng dụng), ghi lại ở đây. Floaty so với công thức trong hợp đồng bạn đã kiểm.</p>
       <div className="fld">
         <span className="lbl">Lãi ngân hàng báo</span>
         <div className="inrow">
@@ -65,7 +65,7 @@ export function RateScreen({ loan }: { loan: Loan }) {
       {res &&
         (res.match ? (
           <div className="ok-box">
-            <b>Khớp với công thức bạn đã xác nhận</b>
+            <b>Khớp với công thức trong hợp đồng</b>
             <p>
               Lãi cơ sở {pct(b ?? loan.baseRate)} + biên độ {pct(loan.margin)}
               {loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)}`} ={' '}
@@ -74,7 +74,7 @@ export function RateScreen({ loan }: { loan: Loan }) {
           </div>
         ) : (
           <div className="warn-box">
-            <b>Không khớp với công thức bạn đã xác nhận</b>
+            <b>Chưa khớp với công thức trong hợp đồng</b>
             <p>
               Theo công thức: {pct(res.expected)}. Ngân hàng báo: {pct(r!)}, lệch {res.diff > 0 ? '+' : ''}
               {pct(res.diff)}. Chênh lệch chưa có nghĩa là có sai sót: Floaty chỉ biết các số bạn đã nhập.
@@ -95,7 +95,7 @@ export function RateScreen({ loan }: { loan: Loan }) {
       {valid && !formula && (
         <div className="warn-box">
           <b>Chưa so được</b>
-          <p>Cần lãi cơ sở, biên độ và lãi sàn (hoặc đánh dấu hợp đồng không ghi) đã xác nhận. Bạn vẫn ghi lại được.</p>
+          <p>Để so, Floaty cần lãi cơ sở, biên độ và lãi sàn (hoặc bạn đánh dấu hợp đồng không ghi lãi sàn). Bạn vẫn ghi lại lãi mới được.</p>
         </div>
       )}
       <button className="btn" disabled={!valid} onClick={save}>

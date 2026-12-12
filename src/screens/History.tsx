@@ -19,7 +19,7 @@ export function HistoryScreen({ loan }: { loan: Loan }) {
           <div className="li">
             <span>
               <b>Chưa có thay đổi nào</b>
-              <p>Khi bạn sửa hoặc xác nhận một ô, Floaty ghi lại ở đây.</p>
+              <p>Mỗi khi bạn sửa hoặc kiểm một ô, Floaty ghi lại ở đây.</p>
             </span>
           </div>
         </div>
