@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../App'
-import { compareOffers, hasFormula, missingFor, OFFER_LABEL } from '../domain/offers'
+import { compareOffers, hasFormula, missingFor, OFFER_LABEL, offerToLoan } from '../domain/offers'
 import { dong, money, parseAmount, parseRate, pct } from '../domain/format'
-import { blankLoan, blankOffer } from '../domain/store'
+import { blankOffer } from '../domain/store'
 import { STRESS } from '../domain/health'
-import type { FieldKey, FieldStatus, LoanKind, Offer, OfferKey, OfferSource, Source } from '../domain/types'
+import type { LoanKind, Offer, OfferKey, OfferSource } from '../domain/types'
 import { LevelPill, Term, Top } from '../ui/parts'
 
 const SOURCE_LABEL: Record<OfferSource, string> = {
@@ -140,39 +140,8 @@ export function OfferEdit({ offer }: { offer: Offer }) {
   const miss = missingFor(o)
 
   const toLoan = (kind: LoanKind) => {
-    const l = blankLoan(kind, today)
-    const map: [OfferKey, FieldKey][] = [
-      ['principal', 'principal'],
-      ['termMonths', 'termMonths'],
-      ['method', 'method'],
-      ['promo', 'promo'],
-      ['baseRate', 'baseRate'],
-      ['margin', 'margin'],
-      ['floorRate', 'floorRate'],
-      ['prepayFees', 'prepayFees'],
-    ]
-    const fields = { ...l.fields }
-    const sources: Partial<Record<FieldKey, Source>> = {}
-    for (const [ok, fk] of map) {
-      const s = o.sources[ok]
-      if (s === 'unknown') continue
-      fields[fk] = 'confirmed' as FieldStatus
-      sources[fk] = s
-    }
-    upsert({
-      ...l,
-      name: o.bank.trim() ? `Vay ${kind === 'home' ? 'nhà' : 'xe'} · ${o.bank.trim()}` : l.name,
-      principal: o.principal,
-      termMonths: o.termMonths,
-      method: o.method,
-      promo: o.promo,
-      baseRate: o.baseRate,
-      margin: o.margin,
-      floorRate: o.floorRate,
-      prepayFees: o.prepayFees,
-      fields,
-      sources,
-    })
+    const l = offerToLoan(o, kind, today)
+    upsert(l)
     window.location.hash = `#/vay/${l.id}`
   }
 

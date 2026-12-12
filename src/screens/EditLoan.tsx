@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useStore } from '../App'
+import { reanchorOfferRates } from '../domain/offers'
 import { FIELD_BY_KEY } from '../domain/fields'
 import { isISODate } from '../domain/dates'
 import { dong, parseAmount, parseRate } from '../domain/format'
@@ -20,7 +21,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       const sources = { ...l.sources }
       if (s === 'confirmed') sources[k] = sources[k] ?? (l.fields[k] === 'ai' ? 'contract' : 'self')
       else delete sources[k]
-      return { ...l, ...patch, fields: { ...l.fields, [k]: s }, sources }
+      return reanchorOfferRates({ ...l, ...patch, fields: { ...l.fields, [k]: s }, sources })
     })
   const upsert = (fn: (l: Loan) => Loan) => patchLoan(loan.id, fn)
   const st = Math.max(0, Math.min(STEPS.length - 1, step))

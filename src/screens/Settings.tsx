@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../App'
 import { metrics } from '../domain/events'
-import { blankProfile, parseImport, type Saved } from '../domain/store'
+import { beforeImport, blankProfile, dropBeforeImport, keepBeforeImport, readImport, type Saved } from '../domain/store'
+import { fmtVN } from '../domain/dates'
 import { Top, download, useToast } from '../ui/parts'
 
 export function Settings() {
@@ -9,6 +10,7 @@ export function Settings() {
   const [toast, say] = useToast()
   const [sure, setSure] = useState(false)
   const [importErr, setImportErr] = useState<string | null>(null)
+  const [prev, setPrev] = useState(() => beforeImport())
   const hasSample = loans.some((l) => l.isSample) || offers.some((o) => o.isSample) || profile.isSample
   const empty = loans.length === 0 && offers.length === 0 && Object.values(profile).every((v) => v == null || typeof v !== 'number' || v === 6)
   const [now] = useState(() => new Date())
@@ -61,17 +63,41 @@ export function Settings() {
               e.target.value = ''
               if (!f) return
               setImportErr(null)
-              const d = parseImport(await f.text())
-              if (!d) {
-                setImportErr('Không đọc được file này. Hãy chọn đúng file .json do Floaty xuất ra; file đã sửa tay hoặc của ứng dụng khác sẽ không nhập được. Dữ liệu hiện tại chưa bị thay đổi.')
+              const r = readImport(await f.text())
+              if (!r.ok) {
+                setImportErr(
+                  r.reason === 'format'
+                    ? 'Floaty không đọc được file này. Hãy chọn file .json mà Floaty đã xuất ra. File đã sửa tay hoặc của ứng dụng khác thường không nhập được. Dữ liệu hiện tại của bạn vẫn giữ nguyên.'
+                    : `File có số không dùng được, nên Floaty chưa nhập: ${r.problems.slice(0, 4).join('; ')}${r.problems.length > 4 ? '…' : ''}. Dữ liệu hiện tại của bạn vẫn giữ nguyên.`,
+                )
                 return
               }
-              replaceAll(d, `Đã nhập ${d.loans.length} khoản vay, ${d.offers.length} gói vay`)
+              keepBeforeImport({ version: 2, loans, offers, profile, events })
+              setPrev(beforeImport())
+              replaceAll(r.data, `Đã nhập ${r.data.loans.length} khoản vay, ${r.data.offers.length} gói vay`)
             }}
           />
         </label>
         {importErr && <p className="err">{importErr}</p>}
-        <p className="hint">Nhập file sẽ thay toàn bộ dữ liệu hiện có. Bạn có 8 giây để hoàn tác.</p>
+        <p className="hint">Nhập file sẽ thay toàn bộ dữ liệu đang có. Floaty giữ lại một bản dữ liệu cũ để bạn lấy lại nếu nhập nhầm.</p>
+        {prev && (
+          <div className="li" style={{ marginTop: 8 }}>
+            <span style={{ flex: 1 }}>
+              <b>Dữ liệu trước lần nhập ngày {fmtVN(prev.at.slice(0, 10))}</b>
+              <p>{prev.data.loans.length} khoản vay, {prev.data.offers.length} gói vay. Lấy lại sẽ thay dữ liệu đang có.</p>
+            </span>
+            <button
+              className="link"
+              onClick={() => {
+                replaceAll(prev.data, 'Đã lấy lại dữ liệu trước lần nhập')
+                dropBeforeImport()
+                setPrev(null)
+              }}
+            >
+              Lấy lại
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="sec">
@@ -104,6 +130,7 @@ export function Settings() {
                 className="chip on"
                 onClick={() => {
                   replaceAll(null, 'Đã xoá toàn bộ dữ liệu')
+                  setPrev(null)
                   setSure(false)
                 }}
               >
