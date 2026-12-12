@@ -28,7 +28,7 @@ describe('nhìn lại khoản vay', () => {
   })
   it('lãi đổi: nói kỳ tới tăng bao nhiêu so với mức trước', () => {
     const r = insights(car, T, m).items.find((i) => i.key === 'rate')!
-    expect(r.text).toContain('8.2% lên 13%')
+    expect(r.text).toContain('8,2% lên 13%')
     expect(r.text).toContain('tăng')
   })
   it('khoản nháp không có ý nào', () => {

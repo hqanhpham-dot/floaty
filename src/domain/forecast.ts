@@ -128,6 +128,8 @@ export interface NextPayment {
   date: string
   /** null khi kỳ đó chưa biết lãi. */
   amount: number | null
+  /** Tổng người dùng đã ghi trả cho kỳ này (0 nếu chưa ghi). */
+  recorded: number
 }
 
 export interface Overview {
@@ -160,7 +162,11 @@ export function overview(loans: Loan[], today: string): Overview {
     tracked++
     const n = loanNow(l, today)
     balance += n.balance
-    if (n.next) nextPayments.push({ loanId: l.id, name: l.name, date: n.next.date, amount: n.unknown.has(n.next.k) ? null : n.next.payment })
+    if (n.next) {
+      const k = n.next.k
+      const recorded = (l.payments ?? []).filter((p) => p.k === k).reduce((t, p) => t + p.amount, 0)
+      nextPayments.push({ loanId: l.id, name: l.name, date: n.next.date, amount: n.unknown.has(k) ? null : n.next.payment, recorded })
+    }
     for (const r of n.rows) {
       if (r.date < today || r.date > end) continue
       if (n.unknown.has(r.k)) due30Partial = true

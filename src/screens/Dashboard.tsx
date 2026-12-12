@@ -3,7 +3,7 @@ import { allActions, type Action } from '../domain/actions'
 import { addMonths, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
 import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
-import { forecast, isTrackable, overview, promoJump } from '../domain/forecast'
+import { currentFloatRate, forecast, isTrackable, overview, promoJump } from '../domain/forecast'
 import { money, pct } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
@@ -16,8 +16,8 @@ function oneLine(l: Loan, today: string): string {
   if (s === 'unsigned') return `${money(l.principal)} · chưa giải ngân`
   if (s === 'promo') return `${money(l.principal)} · hết ưu đãi ${fmtVN(addMonths(l.disbursedOn, promoMonths(l)))}`
   if (s === 'floating') {
-    const last = l.rateLog.at(-1)
-    return last ? `Lãi bạn ghi gần nhất: ${pct(last.rate)}` : 'Đã hết ưu đãi, chưa ghi lãi mới'
+    const cr = currentFloatRate(l, today)
+    return cr?.source === 'log' ? `Lãi đang áp dụng (bạn ghi): ${pct(cr.rate)}` : 'Đã hết ưu đãi, chưa ghi lãi mới'
   }
   return 'Đã tất toán'
 }
@@ -142,7 +142,7 @@ export function Dashboard() {
           <>
             <div className="list">
               {ov.nextPayments.map((p) => (
-                <a key={p.loanId} className="li" href={`#/vay/${p.loanId}/lich-tra`}>
+                <a key={p.loanId} className="li" href={`#/vay/${p.loanId}/da-tra`}>
                   <span className="date-chip" aria-hidden="true">
                     <b>{p.date.slice(8)}</b>
                     <span>th {Number(p.date.slice(5, 7))}</span>
@@ -152,6 +152,8 @@ export function Dashboard() {
                     <p>
                       {p.name} · ngày {fmtVN(p.date)}
                       {p.amount == null ? ' · chưa biết lãi sau ưu đãi' : ''}
+                      {p.recorded > 0 && p.amount != null && p.recorded >= p.amount - 1000 ? ' · bạn đã ghi trả' : ''}
+                      {p.recorded > 0 && (p.amount == null || p.recorded < p.amount - 1000) ? ` · đã ghi ${money(p.recorded)}` : ''}
                     </p>
                   </span>
                 </a>
