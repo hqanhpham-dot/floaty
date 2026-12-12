@@ -16,10 +16,10 @@ const STEP_OF: Record<string, number> = {
   insurance: 4,
 }
 
-const SRC: Record<string, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng báo', self: 'Tự nhập' }
+const SRC: Record<string, string> = { contract: 'theo hợp đồng', bank: 'ngân hàng báo', self: 'bạn tự nhập' }
 const GROUP_LV: Record<ClauseGroup, 'good' | 'watch' | 'unknown' | 'info'> = { key: 'info', watch: 'watch', unclear: 'unknown', missing: 'unknown' }
 
-function ClauseRow({ c, loanId }: { c: Clause; loanId: string }) {
+function ClauseRow({ c, loanId, sample }: { c: Clause; loanId: string; sample?: boolean }) {
   return (
     <details className="li clause">
       <summary>
@@ -27,7 +27,7 @@ function ClauseRow({ c, loanId }: { c: Clause; loanId: string }) {
           <b>{c.label}</b>
           <p>
             {c.value ?? (c.group === 'missing' ? STATUS_LABEL.empty : STATUS_LABEL.not_in_contract)}
-            {c.source ? ` · ${SRC[c.source]}` : ''}
+            {c.source ? ` · ${sample ? 'số mẫu' : SRC[c.source]}` : ''}
           </p>
         </span>
         <span className="chev" aria-hidden="true">⌄</span>
@@ -94,7 +94,7 @@ export function Checklist({ loan }: { loan: Loan }) {
             <p className="hint" style={{ margin: '-4px 2px 10px' }}>{GROUP_LABEL[g].sub}</p>
             <div className="list">
               {items.map((c) => (
-                <ClauseRow key={c.key} c={c} loanId={loan.id} />
+                <ClauseRow key={c.key} c={c} loanId={loan.id} sample={loan.isSample} />
               ))}
             </div>
           </section>
