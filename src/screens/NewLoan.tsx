@@ -30,7 +30,7 @@ export function NewLoan() {
             </span>
             <span>
               <b>Tôi đã có khoản vay</b>
-              <span>Đã ký hoặc đã giải ngân. Floaty theo dõi kỳ trả, mốc hết ưu đãi và lãi mới.</span>
+              <span>Đã ký hoặc đã nhận tiền vay. Floaty giúp bạn theo dõi kỳ trả, ngày hết ưu đãi và lãi mới.</span>
             </span>
           </button>
           <a className="loanrow" href="#/goi-vay">
@@ -39,7 +39,7 @@ export function NewLoan() {
             </span>
             <span>
               <b>Tôi đang chuẩn bị vay</b>
-              <span>Đặt vài gói vay ngân hàng chào cạnh nhau để so tiền trả mỗi tháng và cả kỳ.</span>
+              <span>Đặt các gói vay ngân hàng chào cạnh nhau để so tiền trả mỗi tháng và tổng chi phí.</span>
             </span>
           </a>
         </>
@@ -77,20 +77,20 @@ export function NewLoan() {
             <span className="blob" style={{ background: 'var(--sky)', fontSize: 24 }}>⚡</span>
             <span>
               <b>Nhập nhanh</b>
-              <span>6 con số chính trên một màn hình. Bổ sung biên độ, phí sau.</span>
+              <span>6 con số chính trên một màn hình. Biên độ và phí bổ sung sau.</span>
             </span>
           </a>
           <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={manual}>
             <span className="blob" style={{ background: 'var(--lilac)', fontSize: 24 }}>✍️</span>
             <span>
               <b>Nhập đầy đủ</b>
-              <span>Theo từng bước, khoảng 5 phút. Ô nào chưa biết có thể để trống.</span>
+              <span>Theo từng bước, khoảng 5 phút. Ô nào chưa biết thì để trống.</span>
             </span>
           </button>
           <button className="link" style={{ margin: '8px 4px' }} onClick={() => setKind(null)}>
             Chọn lại loại vay
           </button>
-          <p className="note">Mẹo: nhập nhanh trước để thấy ngay tiền trả khi hết ưu đãi, phần còn lại bổ sung sau.</p>
+          <p className="note">Mẹo: nhập nhanh trước để thấy ngay tiền trả mỗi tháng, phần còn lại bổ sung sau.</p>
         </>
       )}
     </>
@@ -124,7 +124,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
     const { loan, count } = applyAi(base, raw)
     if (count === 0) {
       setBusy(false)
-      setErr('AI không đọc được con số nào trên ảnh này. Bạn thử ảnh rõ hơn, hoặc tự nhập.')
+      setErr('AI không tìm thấy con số nào trên ảnh này. Bạn thử chụp rõ hơn, đủ sáng, hoặc tự nhập.')
       return
     }
     upsert(loan)
@@ -142,11 +142,11 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
   const onFile = async (f: File | undefined) => {
     if (!f) return
     if (!f.type.startsWith('image/')) {
-      setErr('Floaty chỉ đọc được ảnh (JPG, PNG, WebP). File PDF thì chụp màn hình trang có con số rồi gửi ảnh.')
+      setErr('Floaty chỉ đọc được ảnh JPG, PNG hoặc WebP. Nếu bạn có file PDF, hãy chụp màn hình trang có con số rồi gửi ảnh đó.')
       return
     }
     if (f.size > 25 * 1024 * 1024) {
-      setErr('Ảnh lớn hơn 25 MB. Bạn chụp lại hoặc cắt bớt rồi thử lại.')
+      setErr('Ảnh lớn hơn 25 MB nên chưa gửi được. Bạn cắt ảnh chỉ còn phần có con số rồi thử lại.')
       return
     }
     if (!navigator.onLine) {
@@ -164,19 +164,19 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       })
       if (res.status === 503) {
         setBusy(false)
-        setErr('Bản này chưa bật đọc ảnh bằng AI. Bạn có thể thử với hợp đồng mẫu, hoặc tự nhập.')
+        setErr('Hiện Floaty chưa bật tính năng đọc ảnh bằng AI. Bạn vẫn tự nhập được, hoặc xem thử với hợp đồng mẫu.')
         return
       }
       if (!res.ok) {
         setBusy(false)
         setErr(
           res.status === 429
-            ? 'Bạn đã đọc nhiều ảnh trong 10 phút qua. Đợi vài phút rồi thử lại, hoặc tự nhập các ô còn lại.'
+            ? 'Bạn đã gửi nhiều ảnh trong 10 phút qua. Đợi vài phút rồi thử lại, hoặc tự nhập các ô còn lại.'
             : res.status === 400 || res.status === 413
-            ? 'Ảnh không đúng định dạng hoặc quá lớn. Bạn thử chụp lại bằng ảnh JPG hoặc PNG.'
+            ? 'Ảnh không đúng định dạng hoặc quá lớn. Bạn chụp lại rồi gửi ảnh JPG hoặc PNG.'
             : res.status === 504
-              ? 'AI đọc quá lâu nên đã dừng. Bạn thử lại, hoặc cắt ảnh chỉ còn trang có con số.'
-              : 'Dịch vụ AI đang lỗi hoặc trả về kết quả không đọc được. Bạn thử lại sau ít phút, hoặc tự nhập.',
+              ? 'AI đọc quá lâu nên Floaty đã dừng. Bạn thử lại, hoặc cắt ảnh chỉ còn trang có con số.'
+              : 'AI đang gặp lỗi nên chưa đọc được ảnh. Bạn thử lại sau ít phút, hoặc tự nhập. Chưa có gì được lưu.',
         )
         return
       }
@@ -184,7 +184,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       finish(body.fields, img.url)
     } catch {
       setBusy(false)
-      setErr('Không gửi được ảnh. Bạn kiểm tra mạng rồi thử lại, hoặc tự nhập. Chưa có gì được lưu.')
+      setErr('Chưa gửi được ảnh. Bạn kiểm tra mạng rồi thử lại, hoặc tự nhập. Chưa có gì được lưu.')
     }
   }
 
@@ -194,7 +194,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         <Mascot size={120} mood="think" />
         <div className="spinner" aria-hidden="true" />
         <h1>Đang đọc hợp đồng…</h1>
-        <p className="lead">Thường mất vài giây. Đọc xong, bạn sẽ kiểm từng ô.</p>
+        <p className="lead">Thường mất vài giây. Đọc xong, bạn kiểm lại từng ô trước khi Floaty tính.</p>
       </div>
     )
 
@@ -209,7 +209,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
           <li>Số tài khoản, số hợp đồng</li>
           <li>Địa chỉ tài sản thế chấp, biển số xe</li>
         </ul>
-        <p className="hint">Floaty chỉ cần các con số: tiền vay, lãi, biên độ, kỳ hạn, phí.</p>
+        <p className="hint">Floaty chỉ cần các con số: tiền vay, lãi, biên độ, thời hạn vay, phí.</p>
       </div>
       <div className="card">
         <b style={{ fontWeight: 900 }}>Ảnh đi đâu</b>
@@ -221,7 +221,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       </div>
       <label className="check">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>Tôi đã che thông tin cá nhân và đồng ý gửi ảnh để đọc.</span>
+        <span>Tôi đã che thông tin cá nhân và đồng ý gửi ảnh để AI đọc.</span>
       </label>
       {!online && <p className="err">Đọc ảnh bằng AI cần mạng. Lúc này bạn tự nhập được, hoặc thử với hợp đồng mẫu.</p>}
       <label className="btn" style={{ opacity: agree && online ? 1 : 0.45, cursor: agree && online ? 'pointer' : 'not-allowed' }}>
@@ -236,7 +236,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       <button className="btn sec" onClick={useSample}>
         Thử với hợp đồng mẫu
       </button>
-      <p className="note">Hợp đồng mẫu do Floaty tự soạn, không phải của ngân hàng nào. Kết quả đọc mẫu được chuẩn bị sẵn.</p>
+      <p className="note">Hợp đồng mẫu do Floaty tự soạn, không phải của ngân hàng nào. Kết quả đọc mẫu được chuẩn bị sẵn, không gửi ảnh đi đâu.</p>
     </>
   )
 }
