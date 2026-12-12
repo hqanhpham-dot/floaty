@@ -1,0 +1,47 @@
+# Floaty: tiến độ chuẩn bị ra mắt
+
+Cập nhật: 12/12/2026. File này để tiếp tục công việc mà không làm lại phần đã xong.
+
+## Đã xong (trước brief "Autonomous end-to-end", đã lên production)
+- Sprint 1–3 (PR 1–3): sửa các lỗi tính P0, CI, ghi lần trả, thử trả thêm, tóm tắt/in PDF.
+- PR 4: rà soát vòng 2 (quá hạn, trả một phần, kỳ trả tới theo số đã ghi).
+- PR 5: chuyển gói vay giữ đủ lãi sau ưu đãi/bảo hiểm/chi phí một lần; kiểm số khi nhập file sao lưu + bản trước khi nhập; nguồn từng con số; kiểm tra hằng tháng; so đã trả với ước tính; PWA (manifest, icon, service worker, offline); đi thử với dữ liệu mẫu; viết lại chữ toàn app.
+
+## Phase 0: soát lại theo brief mới (12/12/2026)
+| Mục | Hiện trạng | Việc làm |
+|---|---|---|
+| Hành trình người dùng | Đủ các bước, nhưng tổng quan để số dư lên trước kỳ trả tới | Đưa "Tháng này bạn cần trả" lên đầu, sau đó dư nợ, đổi lãi, việc cần làm |
+| Lịch trả nợ | Cột "Lãi" là % chứ không phải tiền lãi; không có cột gốc | Hiện gốc, tiền lãi, tiền trả, còn nợ; % lãi đưa xuống dòng phụ |
+| Đã trả so với ước tính | Thẻ tổng hợp, chưa có bảng từng kỳ (ngày ghi, ghi chú) | Bảng từng kỳ: ước tính, đã trả, chênh, ngày trả, ghi chú; cho nhập ghi chú |
+| Lịch cá nhân | Màn "Các mốc" chỉ có mốc hợp đồng | Gộp kỳ trả sắp tới vào dòng thời gian; nói rõ nhắc chỉ qua lịch điện thoại (.ics) |
+| AI đọc hợp đồng | Đã có xác nhận từng ô, trích dẫn | Liệt kê ô AI không tìm thấy để người dùng tự nhập |
+| Cách tính | 24+ ca test tính tay | Thêm ca đối chiếu với cách tính độc lập (ngày 31, nhiều bậc, gốc đều, đổi lãi giữa chừng) |
+| Quyền riêng tư | Có trong tab Dữ liệu và màn chụp ảnh | Thêm trang "Quyền riêng tư và giới hạn" riêng, link từ tổng quan và Dữ liệu |
+| Bản thử | Tải/xoá mẫu được | Thêm "Đặt lại dữ liệu mẫu" để bắt đầu lại phần thử |
+| Ra mắt | Thiếu robots.txt, README cũ | robots.txt, README đầy đủ |
+
+## Phase 1–7 (nhánh `polish`, 12–13/12/2026): đã làm hết bảng trên
+- Tổng quan: kỳ trả tới lên đầu; "Sắp đổi lãi" nói rõ số dùng mức lãi đã ghi hay công thức.
+- Lịch trả: cột gốc, lãi, tiền trả, còn nợ; ghi chú vì sao gốc lên xuống. Sửa câu "lãi 0%" khi đã ghi lãi sau ưu đãi.
+- Đã trả: bảng từng kỳ (ngày trả, ước tính, đã trả, chênh, ghi chú); nhập ghi chú ≤120 ký tự; file nhập kiểm ghi chú.
+- Lịch khoản vay `#/moc` + tab Lịch (5 tab).
+- AI: banner liệt kê ô AI chưa tìm thấy.
+- `src/domain/reference.test.ts`: 6 ca đối chiếu với cách tính viết riêng, khớp từng đồng.
+- Trang `#/ve-floaty` (không phải ngân hàng, dữ liệu, AI, cách tính, nhắc lịch); link từ màn trống, ghi chú ước tính, Dữ liệu.
+- "Đặt lại mẫu như ban đầu" (giữ dữ liệu thật, có hoàn tác).
+- robots.txt, canonical, og:url, og:image tuyệt đối, X-Frame-Options; README viết lại đủ mục.
+
+## Quyết định
+- Không đổi công thức tính. Lãi mỗi kỳ = dư nợ × lãi năm × số ngày thực tế / 365, làm tròn đồng. Trả đều: số tiền mỗi kỳ tính bằng lãi tháng = lãi năm / 12, tính lại khi lãi đổi; phần gốc = tiền trả − lãi theo ngày; kỳ cuối trả hết phần còn lại.
+- Hệ quả: tháng 31 ngày trả ít gốc hơn tháng 28 ngày; năm nhuận thêm một ngày lãi; kỳ cuối có thể lệch so với các kỳ khác (ví dụ 1 tỷ, 20 năm, 10%: 9.650.216 đ/kỳ, kỳ cuối ~10,93 triệu). Ngân hàng có thể làm khác (ví dụ chia đều 30/360), nên Floaty luôn ghi là ước tính.
+- Kỳ k đến hạn vào ngày giải ngân + k tháng (ngày 31 lùi về cuối tháng).
+- Giữ phong cách giao diện đã được duyệt (kem, đỏ cà chua, phao), chỉ sửa bố cục/thứ bậc chỗ yếu.
+- Không thêm thông báo đẩy, không kết nối ngân hàng, không tài khoản.
+
+## Còn lại / vấn đề đã biết
+- Chưa thử trên điện thoại thật (cần người dùng).
+- `GEMINI_API_KEY` trên Vercel chưa rõ đã đặt.
+
+## Việc tiếp theo
+- Merge PR của nhánh `polish` khi CI xanh, kiểm trạng thái Vercel, tạo lại file zip.
+- Người dùng: thử trên điện thoại thật (cài app, mất mạng); quyết định có đặt `GEMINI_API_KEY` không.

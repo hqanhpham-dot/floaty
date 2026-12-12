@@ -31,7 +31,7 @@ export function emptySaved(): Saved {
 /** Đưa một khoản vay lưu từ bản cũ về đủ trường của bản mới. */
 function validPayment(p: unknown): boolean {
   const x = p as PaymentRecord
-  return !!x && typeof x.id === 'string' && Number.isInteger(x.k) && x.k >= 1 && typeof x.paidOn === 'string' && typeof x.amount === 'number' && x.amount >= 0
+  return !!x && typeof x.id === 'string' && Number.isInteger(x.k) && x.k >= 1 && typeof x.paidOn === 'string' && Number.isFinite(x.amount) && x.amount >= 0 && (x.note == null || (typeof x.note === 'string' && x.note.length <= 200))
 }
 
 function upgradeLoan(l: Loan): Loan {

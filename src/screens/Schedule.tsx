@@ -8,6 +8,8 @@ import type { Loan } from '../domain/types'
 import { Estimate, Top, NeedBasics } from '../ui/parts'
 import { currentFloatRate, loanNow, upcomingRate } from '../domain/forecast'
 
+const tr = (v: number) => `${(v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}tr`
+
 export function ScheduleScreen({ loan }: { loan: Loan }) {
   const { today } = useStore()
   const [all, setAll] = useState(false)
@@ -43,7 +45,11 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
             ? `Các kỳ sau ưu đãi đang tính thử với lãi ${pct(tryRate)} bạn vừa nhập, không phải mức ngân hàng báo.`
             : fr?.source === 'log'
               ? `Sau ưu đãi, mỗi kỳ dùng mức lãi bạn đã ghi đang áp dụng lúc kỳ đó bắt đầu. Sau lần ghi cuối, Floaty giữ ${pct(fr.rate)} tới hết hạn.`
-              : `Sau ưu đãi tính với lãi ${pct(fr?.rate ?? 0)} theo công thức trong hợp đồng, giữ cố định tới hết hạn.`}
+              : fr
+                ? `Sau ưu đãi tính với lãi ${pct(fr.rate)} theo công thức trong hợp đồng, giữ cố định tới hết hạn.`
+                : up
+                  ? `Sau ưu đãi, Floaty dùng mức lãi bạn đã ghi (${pct(up.rate)} từ ${fmtVN(up.effectiveOn)}) và giữ mức này tới hết hạn.`
+                  : 'Sau ưu đãi, Floaty dùng các mức lãi bạn đã ghi.'}
         {!n.floatUnknown || trying ? ` Tổng tiền lãi cả thời hạn vay, ước tính: ${money(rows.reduce((t, r) => t + r.interest, 0))}.` : ''}
       </p>
       {up && (
@@ -81,7 +87,7 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
           <thead>
             <tr>
               <th>Kỳ</th>
-              <th>Ngày</th>
+              <th>Gốc</th>
               <th>Lãi</th>
               <th>Tiền trả</th>
               <th>Còn nợ</th>
@@ -90,14 +96,22 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
           <tbody>
             {shown.map((r) => (
               <tr key={r.k} className={r.phase === 'float' ? 'fl' : ''} style={r.k === due + 1 ? { fontWeight: 900 } : undefined}>
-                <td>{r.k}</td>
-                <td>{fmtVN(r.date).slice(0, 5) + '/' + r.date.slice(2, 4)}</td>
+                <td>
+                  {r.k}
+                  <small className="sub">
+                    {fmtVN(r.date).slice(0, 5) + '/' + r.date.slice(2, 4)}
+                    {!unknown.has(r.k) && <> · {r.src === 'log' ? pct(r.rate) : r.phase === 'float' ? <em>{pct(r.rate)}*</em> : pct(r.rate)}</>}
+                  </small>
+                </td>
                 {unknown.has(r.k) ? (
-                  <td colSpan={3}>Chưa biết lãi</td>
+                  <td colSpan={4}>Chưa biết lãi</td>
                 ) : (
                   <>
-                    <td>{r.src === 'log' ? pct(r.rate) : r.phase === 'float' ? <em>{pct(r.rate)}*</em> : pct(r.rate)}</td>
-                    <td title={dong(r.payment)}>{(r.payment / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}tr</td>
+                    <td title={dong(r.principal)}>{tr(r.principal)}</td>
+                    <td title={dong(r.interest)}>{tr(r.interest)}</td>
+                    <td title={dong(r.payment)}>
+                      <b>{tr(r.payment)}</b>
+                    </td>
                     <td>{money(r.closing)}</td>
                   </>
                 )}
@@ -112,7 +126,7 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
         </button>
       )}
       <p className="note">
-        Dòng tô hồng là kỳ đã hết ưu đãi. Dòng in đậm là kỳ tới. Lãi có dấu * là mức Floaty tạm dùng (theo công thức, mức bạn ghi gần nhất
+        Mỗi kỳ, tiền trả = gốc + lãi (đơn vị: triệu đồng, “tr”). Lãi tính theo số ngày của từng tháng, nên với cách trả đều, tháng 31 ngày có lãi cao hơn và phần gốc thấp hơn tháng 28 ngày, dù tổng tiền trả gần như không đổi. Dòng tô hồng là kỳ đã hết ưu đãi, dòng in đậm là kỳ tới. Mức lãi % nằm dưới số kỳ; % có dấu * là mức Floaty tạm dùng (theo công thức, mức bạn ghi gần nhất
         hoặc mức bạn nhập để thử), chưa phải mức ngân hàng báo cho kỳ đó. Lãi tính theo số ngày thực tế của từng kỳ, năm 365 ngày.
       </p>
       <p className="note">

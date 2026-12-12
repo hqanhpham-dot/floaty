@@ -22,6 +22,7 @@ import { PaymentsScreen } from './screens/Payments'
 import { WhatIfScreen } from './screens/WhatIf'
 import { CheckInScreen } from './screens/CheckIn'
 import { ReportScreen } from './screens/Report'
+import { About } from './screens/About'
 import { Settings } from './screens/Settings'
 import { HealthScreen } from './screens/Health'
 import { HistoryScreen } from './screens/History'
@@ -43,6 +44,8 @@ export interface Store {
   upsertOffer: (o: Offer) => void
   removeOffer: (id: string) => void
   loadSamples: () => void
+  /** Đưa các khoản mẫu về như lúc đầu, giữ nguyên dữ liệu của bạn. Có hoàn tác. */
+  resetSamples: () => void
   track: (name: EventName, extra?: Omit<AppEvent, 't' | 'name'>) => void
   /** Chạy một thay đổi lớn và cho phép hoàn tác trong 8 giây. */
   withUndo: (label: string, fn: (d: Saved) => Saved) => void
@@ -186,6 +189,20 @@ export default function App() {
       return { ...d, loans, offers, profile: empty || p.isSample ? sampleProfile() : p }
     })
   }, [today])
+  const resetSamples = useCallback(
+    () =>
+      withUndo('Đã đặt lại dữ liệu mẫu', (d) => {
+        const p = d.profile
+        const empty = [p.monthlyIncome, p.livingCosts, p.otherDebtPayments, p.otherFixedCosts, p.savings, p.emergencyFund].every((v) => v == null)
+        return {
+          ...d,
+          loans: [...d.loans.filter((l) => !l.isSample), ...sampleLoans(today)],
+          offers: [...d.offers.filter((o) => !o.isSample), ...sampleOffers(today)],
+          profile: empty || p.isSample ? sampleProfile() : p,
+        }
+      }),
+    [withUndo, today],
+  )
   const setPhoto = useCallback((id: string, url: string | null) => {
     setPhotoMap((m) => {
       const n = { ...m }
@@ -209,6 +226,7 @@ export default function App() {
     upsertOffer,
     removeOffer,
     loadSamples,
+    resetSamples,
     track,
     withUndo,
     photo,
@@ -226,6 +244,7 @@ export default function App() {
   else if (parts[0] === 'them') screen = <NewLoan />
   else if (parts[0] === 'moc') screen = <AllMilestones />
   else if (parts[0] === 'cai-dat') screen = <Settings />
+  else if (parts[0] === 've-floaty') screen = <About />
   else if (parts[0] === 'thu-chi') screen = <CashFlow />
   else if (parts[0] === 'goi-vay' && !parts[1]) screen = <OffersList />
   else if (parts[0] === 'goi-vay' && parts[1] === 'so') screen = <OffersCompare />

@@ -4,7 +4,7 @@ import { canSchedule } from '../domain/fields'
 import { fmtVN } from '../domain/dates'
 import { loanNow } from '../domain/forecast'
 import { dong, money, parseAmount } from '../domain/format'
-import { actualVsEstimate, checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
+import { actualVsEstimate, meaningful, checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
 import type { Loan, PaymentRecord } from '../domain/types'
 import { useDraft, clearDrafts } from '../ui/draft'
 import { LevelPill, Top, NeedBasics } from '../ui/parts'
@@ -68,6 +68,7 @@ function PaymentsBody({
   const [pr, setPr] = useDraft(`${draftKey}pr`, '')
   const [it, setIt] = useDraft(`${draftKey}it`, '')
   const [fe, setFe] = useDraft(`${draftKey}fe`, '')
+  const [note, setNote] = useDraft(`${draftKey}note`, '')
   const kNum = Number(k)
   const target = pays.find((p) => p.k === kNum)
   const draft = { k: kNum, paidOn, amount: amt(amount), principal: amt(pr), interest: amt(it), fees: amt(fe) }
@@ -94,6 +95,7 @@ function PaymentsBody({
       principal: draft.principal,
       interest: draft.interest,
       fees: draft.fees,
+      note: note.trim() || undefined,
       recordedAt: new Date().toISOString(),
     }
     withUndo(`Đã ghi lần trả kỳ ${kNum}`, (d) => ({
@@ -113,6 +115,7 @@ function PaymentsBody({
     setPr('')
     setIt('')
     setFe('')
+    setNote('')
     setTried(false)
   }
   const del = (p: PaymentRecord) =>
@@ -221,6 +224,10 @@ function PaymentsBody({
             </div>
           ))}
         </details>
+        <label className="lbl" htmlFor="pay-note" style={{ marginTop: 12 }}>
+          Ghi chú (không bắt buộc)
+        </label>
+        <input id="pay-note" className="in sm" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder="ví dụ: trả qua app, ngân hàng thu thêm phí SMS" />
         <button className="btn" style={{ marginTop: 14 }} onClick={save}>
           Ghi lại
         </button>
@@ -254,6 +261,7 @@ function PaymentsBody({
                   {r.principal != null && r.interest != null ? `, lãi ${money(r.interest)}` : ''}
                   {r.principal != null ? ')' : ''}
                   {r.fees ? `, phí ${money(r.fees)}` : ''}
+                  {r.note ? ` · ${r.note}` : ''}
                 </span>
                 <button className="link" onClick={() => del(r)} aria-label={`Xoá lần trả ${money(r.amount)} ngày ${fmtVN(r.paidOn)}`}>
                   Xoá
@@ -303,6 +311,37 @@ export function ActualVsEstimateCard({ ave }: { ave: ReturnType<typeof actualVsE
           lãi gần nhất rồi ghi lại ở mục “Ghi lãi mới”.
         </p>
       )}
+      <details className="more">
+        <summary>Xem từng kỳ</summary>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="sch" style={{ marginTop: 8 }}>
+            <thead>
+              <tr>
+                <th>Kỳ</th>
+                <th>Ước tính</th>
+                <th>Đã trả</th>
+                <th>Chênh</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ave.list.slice(0, 24).map((x) => (
+                <tr key={x.k}>
+                  <td>
+                    {x.k}
+                    <small className="sub">trả {fmtVN(x.paidOn)}</small>
+                    {x.notes.length > 0 && <small className="sub note-cell">{x.notes.join('; ')}</small>}
+                  </td>
+                  <td>{money(x.expected)}</td>
+                  <td>{money(x.paid)}</td>
+                  <td style={meaningful(x.diff, x.expected) ? { color: 'var(--high)', fontWeight: 900 } : undefined}>
+                    {Math.abs(x.diff) < 1000 ? 'khớp' : `${x.diff > 0 ? '+' : '−'}${money(Math.abs(x.diff))}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
       {ave.flagged.length === 0 && ave.interestFlagged.length === 0 && <p className="hint">Không kỳ nào lệch từ 50.000 đ hoặc 1% trở lên, nên chưa có gì cần kiểm.</p>}
       <p className="hint">Số ước tính được tính từ thông tin bạn nhập, không phải số ngân hàng xác nhận. Khi có chênh, số trên sao kê ngân hàng mới là số đúng.</p>
     </section>
