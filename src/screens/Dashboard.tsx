@@ -27,7 +27,7 @@ const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high:
 
 /** Đi thử với dữ liệu mẫu: 4 bước, mỗi bước mở một màn có sẵn. Xoá mẫu bằng một nút. */
 function SampleTour() {
-  const { loans, withUndo } = useStore()
+  const { loans, withUndo, resetSamples } = useStore()
   const home = loans.find((l) => l.id === 'mau-nha') ?? loans.find((l) => l.isSample)
   const realCount = loans.filter((l) => !l.isSample).length
   const steps = home
@@ -68,6 +68,9 @@ function SampleTour() {
       >
         {realCount ? 'Xoá dữ liệu mẫu' : 'Xoá mẫu và bắt đầu'}
       </button>
+      <button className="link-btn" onClick={resetSamples}>
+        Đặt lại mẫu như ban đầu
+      </button>
     </section>
   )
 }
@@ -106,7 +109,7 @@ function Empty() {
         Xem thử với dữ liệu mẫu
       </button>
       <p className="note" style={{ textAlign: 'center' }}>
-        Không cần tài khoản. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Floaty không kết nối ngân hàng.
+        Không cần tài khoản. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Floaty không kết nối ngân hàng. <a href="#/ve-floaty">Floaty làm gì và không làm gì</a>
       </p>
     </div>
   )
@@ -222,8 +225,14 @@ export function Dashboard() {
                 <span style={{ flex: 1 }}>
                   <b>Hết ưu đãi {fmtVN(j!.date)}</b>
                   <p>
-                    {l.name}: từ {money(j!.before)} lên khoảng {money(j!.after)} mỗi kỳ theo công thức <Term k="lai-co-so">lãi cơ sở</Term> +{' '}
-                    <Term k="bien-do">biên độ</Term>.
+                    {l.name}: từ {money(j!.before)} lên khoảng {money(j!.after)} mỗi kỳ
+                    {j!.fromLog ? (
+                      <>, theo mức lãi {pct(j!.afterRate)} bạn đã ghi.</>
+                    ) : (
+                      <>
+                        {' '}theo công thức <Term k="lai-co-so">lãi cơ sở</Term> + <Term k="bien-do">biên độ</Term>.
+                      </>
+                    )}
                   </p>
                 </span>
               </a>
@@ -247,7 +256,7 @@ export function Dashboard() {
       <section className="sec">
         <div className="sec-h">
           <h2>Việc cần làm</h2>
-          {actions.length > 4 && <span className="hint">{actions.length} việc</span>}
+          {actions.length > 4 && <span className="hint">{actions.length} mục</span>}
         </div>
         {actions.length === 0 ? (
           <div className="list">

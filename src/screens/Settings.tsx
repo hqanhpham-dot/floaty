@@ -6,7 +6,7 @@ import { fmtVN } from '../domain/dates'
 import { Top, download, useToast } from '../ui/parts'
 
 export function Settings() {
-  const { loans, offers, profile, events, replaceAll, withUndo } = useStore()
+  const { loans, offers, profile, events, replaceAll, withUndo, resetSamples } = useStore()
   const [toast, say] = useToast()
   const [sure, setSure] = useState(false)
   const [importErr, setImportErr] = useState<string | null>(null)
@@ -117,6 +117,11 @@ export function Settings() {
             Xoá dữ liệu mẫu
           </button>
         )}
+        {hasSample && (
+          <button className="btn sec" onClick={resetSamples}>
+            Đặt lại dữ liệu mẫu như ban đầu
+          </button>
+        )}
         {!sure ? (
           <button className="btn sec" style={{ color: 'var(--tomato-d)' }} disabled={empty && events.length === 0} onClick={() => setSure(true)}>
             Xoá toàn bộ dữ liệu trên máy này
@@ -146,6 +151,10 @@ export function Settings() {
       </section>
 
       <InstallHelp />
+
+      <p className="hint">
+        <a href="#/ve-floaty">Floaty làm gì, không làm gì, và tính số thế nào</a>
+      </p>
 
       <section className="sec">
         <h2>Số đo sử dụng</h2>

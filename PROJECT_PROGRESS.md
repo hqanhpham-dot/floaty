@@ -20,6 +20,17 @@ Cập nhật: 12/12/2026. File này để tiếp tục công việc mà không l
 | Bản thử | Tải/xoá mẫu được | Thêm "Đặt lại dữ liệu mẫu" để bắt đầu lại phần thử |
 | Ra mắt | Thiếu robots.txt, README cũ | robots.txt, README đầy đủ |
 
+## Phase 1–7 (nhánh `polish`, 12–13/12/2026): đã làm hết bảng trên
+- Tổng quan: kỳ trả tới lên đầu; "Sắp đổi lãi" nói rõ số dùng mức lãi đã ghi hay công thức.
+- Lịch trả: cột gốc, lãi, tiền trả, còn nợ; ghi chú vì sao gốc lên xuống. Sửa câu "lãi 0%" khi đã ghi lãi sau ưu đãi.
+- Đã trả: bảng từng kỳ (ngày trả, ước tính, đã trả, chênh, ghi chú); nhập ghi chú ≤120 ký tự; file nhập kiểm ghi chú.
+- Lịch khoản vay `#/moc` + tab Lịch (5 tab).
+- AI: banner liệt kê ô AI chưa tìm thấy.
+- `src/domain/reference.test.ts`: 6 ca đối chiếu với cách tính viết riêng, khớp từng đồng.
+- Trang `#/ve-floaty` (không phải ngân hàng, dữ liệu, AI, cách tính, nhắc lịch); link từ màn trống, ghi chú ước tính, Dữ liệu.
+- "Đặt lại mẫu như ban đầu" (giữ dữ liệu thật, có hoàn tác).
+- robots.txt, canonical, og:url, og:image tuyệt đối, X-Frame-Options; README viết lại đủ mục.
+
 ## Quyết định
 - Không đổi công thức tính. Lãi mỗi kỳ = dư nợ × lãi năm × số ngày thực tế / 365, làm tròn đồng. Trả đều: số tiền mỗi kỳ tính bằng lãi tháng = lãi năm / 12, tính lại khi lãi đổi; phần gốc = tiền trả − lãi theo ngày; kỳ cuối trả hết phần còn lại.
 - Hệ quả: tháng 31 ngày trả ít gốc hơn tháng 28 ngày; năm nhuận thêm một ngày lãi; kỳ cuối có thể lệch so với các kỳ khác (ví dụ 1 tỷ, 20 năm, 10%: 9.650.216 đ/kỳ, kỳ cuối ~10,93 triệu). Ngân hàng có thể làm khác (ví dụ chia đều 30/360), nên Floaty luôn ghi là ước tính.
@@ -32,4 +43,5 @@ Cập nhật: 12/12/2026. File này để tiếp tục công việc mà không l
 - `GEMINI_API_KEY` trên Vercel chưa rõ đã đặt.
 
 ## Việc tiếp theo
-- Xem phần "Phase 0" ở trên, làm theo thứ tự bảng.
+- Merge PR của nhánh `polish` khi CI xanh, kiểm trạng thái Vercel, tạo lại file zip.
+- Người dùng: thử trên điện thoại thật (cài app, mất mạng); quyết định có đặt `GEMINI_API_KEY` không.
