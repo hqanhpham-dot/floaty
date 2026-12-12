@@ -13,6 +13,8 @@ export interface CurrentRate {
   source: 'log' | 'formula'
   /** Ngày áp dụng, khi lãi lấy từ mức người dùng ghi. */
   effectiveOn?: string
+  /** Mức ghi lấy từ gói vay ngân hàng chào (chưa phải thông báo lãi). */
+  fromOffer?: boolean
 }
 
 /**
@@ -23,7 +25,7 @@ export interface CurrentRate {
 export function currentFloatRate(loan: Loan, today?: string): CurrentRate | null {
   const logs = [...loan.rateLog].sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))
   const last = (today == null ? logs : logs.filter((x) => x.effectiveOn <= today)).at(-1)
-  if (last) return { rate: last.rate, source: 'log', effectiveOn: last.effectiveOn }
+  if (last) return { rate: last.rate, source: 'log', effectiveOn: last.effectiveOn, fromOffer: last.origin === 'offer' }
   if (canFormula(loan)) return { rate: floatingRate(loan), source: 'formula' }
   return null
 }

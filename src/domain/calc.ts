@@ -335,19 +335,19 @@ export function compare(
   const need: [keyof Loan['fields'], string][] = [
     ['principal', 'Số tiền vay'],
     ['disbursedOn', 'Ngày giải ngân'],
-    ['termMonths', 'Kỳ hạn'],
+    ['termMonths', 'Thời hạn vay'],
     ['method', 'Cách trả nợ'],
     ['promo', 'Lãi và thời gian ưu đãi'],
     ['prepayFees', 'Phí trả nợ trước hạn'],
     ['otherCloseFees', 'Phí khác khi tất toán'],
   ]
   for (const [k, label] of need) if (loan.fields[k] !== 'confirmed') missing.push(label)
-  if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('Lãi giả định sau ưu đãi (0–40%/năm)')
-  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so (khoản vay đã hết kỳ hạn)')
+  if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('Mức lãi sau ưu đãi bạn muốn thử (0–40%/năm)')
+  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so (khoản vay đã hết thời hạn)')
   if (input.newLoan) {
     const nl = input.newLoan
     if (!(nl.termMonths > 0) || !(nl.floatRate > 0) || nl.promo.some((t) => !(t.months > 0) || !(t.rate >= 0)))
-      missing.push('Điều kiện khoản vay mới (lãi, thời gian ưu đãi, lãi sau ưu đãi, kỳ hạn)')
+      missing.push('Điều kiện khoản vay mới (lãi, thời gian ưu đãi, lãi sau ưu đãi, thời hạn vay)')
     if (!(nl.fees >= 0)) missing.push('Phí của khoản vay mới')
     if (nl.floatRate > 40 || nl.promo.some((t) => t.rate > 40)) missing.push('Lãi của khoản vay mới (0–40%/năm)')
   }
@@ -360,7 +360,7 @@ export function compare(
   const keepAfter = after(keepRows, at)
   const ins = insuranceLeft(loan, at)
   const notCounted: string[] = []
-  if (ins == null) notCounted.push('bảo hiểm của khoản vay hiện tại (chưa xác nhận điều kiện bảo hiểm)')
+  if (ins == null) notCounted.push('bảo hiểm của khoản vay hiện tại (bạn chưa kiểm điều kiện bảo hiểm)')
   const insKeep = ins ?? 0
   const keep = {
     cost: keepAfter.reduce((s, r) => s + r.payment, 0) + insKeep,

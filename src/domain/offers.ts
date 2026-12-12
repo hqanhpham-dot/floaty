@@ -4,7 +4,9 @@
  */
 import { floatingRate, schedule } from './calc'
 import { money, pct } from './format'
-import type { Offer, OfferKey } from './types'
+import { addMonths } from './dates'
+import { blankLoan } from './store'
+import type { FieldKey, Loan, LoanKind, Offer, OfferKey, Source } from './types'
 
 export const OFFER_LABEL: Record<OfferKey, string> = {
   principal: 'Số tiền vay',
@@ -117,9 +119,9 @@ export function compareOffers(offers: Offer[], delta = 2): OfferCompare {
   const results = offers.map((o) => offerResult(o, delta))
   const warnings: string[] = []
   if (new Set(offers.map((o) => o.principal)).size > 1 || new Set(offers.map((o) => o.termMonths)).size > 1)
-    warnings.push('Số tiền vay hoặc thời hạn khác nhau, nên tổng tiền lãi và tổng chi phí không so trực tiếp được. Tiền trả mỗi tháng vẫn so được.')
+    warnings.push('Số tiền vay hoặc thời hạn vay của các gói khác nhau, nên tổng tiền lãi và tổng chi phí không so thẳng được. Tiền trả mỗi tháng vẫn so được.')
   const pm = new Set(offers.map((o) => o.promo.reduce((s, t) => s + t.months, 0)))
-  if (pm.size > 1) warnings.push('Thời gian ưu đãi khác nhau: gói ưu đãi ngắn sẽ sang lãi thả nổi sớm hơn.')
+  if (pm.size > 1) warnings.push('Thời gian ưu đãi khác nhau: gói có ưu đãi ngắn hơn sẽ sang lãi thả nổi sớm hơn.')
 
   const t: string[] = []
   const byFirst = [...results].sort((a, b) => a.firstPayment - b.firstPayment)
@@ -138,10 +140,73 @@ export function compareOffers(offers: Offer[], delta = 2): OfferCompare {
     const byStress = [...results].sort((a, b) => a.stress.totalCost - b.stress.totalCost)
     const sgap = byStress[byStress.length - 1].stress.totalCost - byStress[0].stress.totalCost
     t.push(
-      `Cả kỳ vay, nếu lãi cơ sở giữ nguyên: ${name(byCost[0].offer)} tốn ít hơn ${name(byCost[byCost.length - 1].offer)} khoảng ${money(gap)}. Nếu lãi cơ sở tăng ${delta} điểm: ${name(byStress[0].offer)} tốn ít hơn ${name(byStress[byStress.length - 1].offer)} khoảng ${money(sgap)}.`,
+      `Cả thời hạn vay, nếu lãi cơ sở giữ nguyên: ${name(byCost[0].offer)} ước tính tốn ít hơn ${name(byCost[byCost.length - 1].offer)} khoảng ${money(gap)}. Nếu lãi cơ sở tăng ${delta} điểm: ${name(byStress[0].offer)} tốn ít hơn ${name(byStress[byStress.length - 1].offer)} khoảng ${money(sgap)}.`,
     )
   }
   const fees = results.map((r) => r.offer.prepayFees.map((f) => `năm ${f.fromYear}+ ${pct(f.pct)}`).join(', '))
-  if (new Set(fees).size > 1) t.push(`Phí trả trước khác nhau: ${results.map((r, i) => `${name(r.offer)} (${fees[i]})`).join('; ')}. Điều này quan trọng nếu bạn định trả bớt hoặc chuyển ngân hàng sớm.`)
+  if (new Set(fees).size > 1) t.push(`Phí trả trước khác nhau: ${results.map((r, i) => `${name(r.offer)} (${fees[i]})`).join('; ')}. Điều này đáng để ý nếu bạn định trả bớt hoặc chuyển ngân hàng sớm.`)
   return { ok: true, results, warnings, tradeoffs: t }
+}
+
+
+/**
+ * Chuyển một gói vay đang cân nhắc thành khoản vay (khi đã chọn gói đó).
+ * Giữ nguồn từng ô; ô "chưa biết" để trống. Lãi sau ưu đãi ngân hàng báo bằng một con số
+ * (khi chưa có lãi cơ sở và biên độ) được ghi vào lịch sử lãi, áp dụng từ ngày hết ưu đãi, đánh dấu là mức gói vay chào.
+ * Ngày giải ngân chưa biết nên để chưa xác nhận.
+ */
+export function offerToLoan(o: Offer, kind: LoanKind, today: string, nowISO = new Date().toISOString()): Loan {
+  const l = blankLoan(kind, today)
+  const map: [OfferKey, FieldKey][] = [
+    ['principal', 'principal'],
+    ['termMonths', 'termMonths'],
+    ['method', 'method'],
+    ['promo', 'promo'],
+    ['baseRate', 'baseRate'],
+    ['margin', 'margin'],
+    ['floorRate', 'floorRate'],
+    ['prepayFees', 'prepayFees'],
+    ['insurancePerYear', 'insurance'],
+  ]
+  const fields = { ...l.fields }
+  const sources: Partial<Record<FieldKey, Source>> = {}
+  for (const [ok, fk] of map) {
+    const s = o.sources[ok]
+    if (!s || s === 'unknown') continue
+    fields[fk] = 'confirmed'
+    sources[fk] = s
+  }
+  const insKnown = o.sources.insurancePerYear && o.sources.insurancePerYear !== 'unknown'
+  const promoMonthsTotal = o.promo.reduce((t, p) => t + p.months, 0)
+  const afterKnown = o.afterRate != null && o.sources.afterRate && o.sources.afterRate !== 'unknown'
+  const formulaKnown = fields.baseRate === 'confirmed' && fields.margin === 'confirmed'
+  return {
+    ...l,
+    name: o.bank.trim() ? `Vay ${kind === 'home' ? 'nhà' : 'xe'} · ${o.bank.trim()}` : l.name,
+    principal: o.principal,
+    termMonths: o.termMonths,
+    method: o.method,
+    promo: o.promo,
+    baseRate: o.baseRate,
+    margin: o.margin,
+    floorRate: o.floorRate,
+    prepayFees: o.prepayFees,
+    insurance: insKnown
+      ? { required: o.insurancePerYear > 0, annualPremium: o.insurancePerYear, annualPremiumOutside: 0, extraMarginIfOutside: 0, viaBank: true }
+      : l.insurance,
+    upfrontFees: o.sources.upfrontFees && o.sources.upfrontFees !== 'unknown' ? o.upfrontFees : null,
+    rateLog:
+      afterKnown && !formulaKnown && promoMonthsTotal > 0
+        ? [{ effectiveOn: addMonths(today, promoMonthsTotal), rate: o.afterRate!, baseRate: null, recordedAt: nowISO, payment: null, origin: 'offer' as const }]
+        : [],
+    fields,
+    sources,
+  }
+}
+
+/** Mức lãi lấy từ gói vay chào áp dụng từ ngày hết ưu đãi: khi ngày giải ngân hay ưu đãi đổi thì dời theo. */
+export function reanchorOfferRates(l: Loan): Loan {
+  if (!l.rateLog.some((r) => r.origin === 'offer')) return l
+  const on = addMonths(l.disbursedOn, l.promo.reduce((t, p) => t + p.months, 0))
+  return { ...l, rateLog: l.rateLog.map((r) => (r.origin === 'offer' ? { ...r, effectiveOn: on } : r)) }
 }

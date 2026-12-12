@@ -1,5 +1,6 @@
+import { blankProfile } from '../domain/store'
 import { useStore } from '../App'
-import { allActions, type Action } from '../domain/actions'
+import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { addMonths, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
 import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
@@ -17,13 +18,59 @@ function oneLine(l: Loan, today: string): string {
   if (s === 'promo') return `${money(l.principal)} · hết ưu đãi ${fmtVN(addMonths(l.disbursedOn, promoMonths(l)))}`
   if (s === 'floating') {
     const cr = currentFloatRate(l, today)
-    return cr?.source === 'log' ? `Lãi đang áp dụng (bạn ghi): ${pct(cr.rate)}` : 'Đã hết ưu đãi, chưa ghi lãi mới'
+    return cr?.source === 'log' ? (cr.fromOffer ? `Lãi ${pct(cr.rate)}, mức ngân hàng chào` : `Lãi hiện tại ${pct(cr.rate)}, bạn đã ghi`) : 'Đã hết ưu đãi, bạn chưa ghi lãi mới'
   }
   return 'Đã tất toán'
 }
 
 const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high: 'high', watch: 'watch', info: 'info' }
-const ACTION_TAG: Record<Action['level'], string> = { high: 'Gấp', watch: 'Cần làm', info: 'Để ý' }
+
+/** Đi thử với dữ liệu mẫu: 4 bước, mỗi bước mở một màn có sẵn. Xoá mẫu bằng một nút. */
+function SampleTour() {
+  const { loans, withUndo } = useStore()
+  const home = loans.find((l) => l.id === 'mau-nha') ?? loans.find((l) => l.isSample)
+  const realCount = loans.filter((l) => !l.isSample).length
+  const steps = home
+    ? [
+        { href: `#/vay/${home.id}`, t: 'Xem một khoản vay', d: 'Hết ưu đãi thì mỗi tháng trả bao nhiêu, và các con số lấy từ đâu.' },
+        { href: `#/vay/${home.id}/kich-ban`, t: 'Thử lãi lên xuống', d: 'Nếu lãi lên 2–3 điểm, tiền trả mỗi tháng đổi thế nào.' },
+        { href: `#/vay/${home.id}/thang-nay`, t: 'Kiểm tra hằng tháng', d: 'Việc bạn làm mỗi tháng: ghi lãi mới, ghi lần trả, xem dư nợ.' },
+        { href: '#/goi-vay', t: 'So hai gói vay', d: 'Nếu bạn chưa vay hoặc đang định chuyển ngân hàng.' },
+      ]
+    : []
+  return (
+    <section className="card tour" aria-labelledby="tour-h">
+      <h2 id="tour-h">Bạn đang xem dữ liệu mẫu</h2>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Các khoản có nhãn “Mẫu” dựng từ chuyện người vay đã kể trên báo, không phải của bạn. Đi thử 4 bước dưới đây để biết Floaty làm được gì. Khi sẵn sàng, bấm “Xoá mẫu và bắt đầu” để nhập khoản vay của bạn.
+      </p>
+      <ol>
+        {steps.map((x) => (
+          <li key={x.href}>
+            <a href={x.href}>
+              <b>{x.t}</b>
+              <span>{x.d}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <button
+        className="btn sec"
+        onClick={() => {
+          withUndo('Đã xoá dữ liệu mẫu', (d) => ({
+            ...d,
+            loans: d.loans.filter((l) => !l.isSample),
+            offers: d.offers.filter((o) => !o.isSample),
+            profile: d.profile.isSample ? blankProfile() : d.profile,
+          }))
+          if (!realCount) window.location.hash = '#/them'
+        }}
+      >
+        {realCount ? 'Xoá dữ liệu mẫu' : 'Xoá mẫu và bắt đầu'}
+      </button>
+    </section>
+  )
+}
 
 function Empty() {
   const { loadSamples } = useStore()
@@ -32,25 +79,26 @@ function Empty() {
       <Mascot size={140} />
       <h1>Hết ưu đãi, mỗi tháng bạn trả bao nhiêu?</h1>
       <p className="lead">
-        Floaty giúp bạn đọc hiểu khoản vay mua nhà, mua xe, thấy trước tiền trả khi lãi đổi, và nhắc bạn việc cần làm.
+        Nhiều khoản vay mua nhà, mua xe chỉ có lãi thấp trong vài tháng hoặc vài năm đầu. Sau đó lãi thả nổi, tiền trả mỗi tháng có thể tăng thêm vài triệu đồng. Floaty giúp bạn
+        biết trước con số đó, theo dõi từng tháng và hiểu hợp đồng của mình.
       </p>
       <div className="list" style={{ textAlign: 'left', marginTop: 8 }}>
         <a className="li" href="#/them/nhanh/nha">
           <span style={{ flex: 1 }}>
             <b>Nhập nhanh 6 con số</b>
-            <p>Số tiền, kỳ hạn, lãi ưu đãi, ngày giải ngân. Khoảng 1 phút, bổ sung sau cũng được.</p>
+            <p>Số tiền, thời hạn, lãi ưu đãi, ngày giải ngân. Khoảng 1 phút, phần còn lại bổ sung sau.</p>
           </span>
         </a>
         <a className="li" href="#/them">
           <span style={{ flex: 1 }}>
             <b>Chụp hợp đồng để AI đọc</b>
-            <p>AI đọc giúp, bạn soát lại từng con số rồi mới tính.</p>
+            <p>AI đọc giúp, bạn kiểm lại từng con số trước khi Floaty tính.</p>
           </span>
         </a>
         <a className="li" href="#/goi-vay">
           <span style={{ flex: 1 }}>
             <b>Chưa vay, đang so vài gói</b>
-            <p>Đặt các gói cạnh nhau để thấy mỗi tháng trả bao nhiêu, cả kỳ tốn bao nhiêu.</p>
+            <p>Đặt các gói cạnh nhau để thấy mỗi tháng trả bao nhiêu, cả thời hạn vay tốn bao nhiêu.</p>
           </span>
         </a>
       </div>
@@ -58,7 +106,7 @@ function Empty() {
         Xem thử với dữ liệu mẫu
       </button>
       <p className="note" style={{ textAlign: 'center' }}>
-        Không cần tài khoản. Dữ liệu lưu trong trình duyệt trên máy này.
+        Không cần tài khoản. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Floaty không kết nối ngân hàng.
       </p>
     </div>
   )
@@ -72,7 +120,7 @@ export function Dashboard() {
   const actions = allActions(loans, today)
   const urgent = actions.filter((a) => a.level === 'high').length
   const todo = actions.filter((a) => a.level !== 'info').length
-  const headline = urgent ? `Có ${urgent} việc nên làm sớm` : todo ? `Có ${todo} việc chờ bạn` : 'Tạm thời chưa có gì gấp'
+  const headline = urgent ? `Có ${urgent} việc nên làm sớm` : todo ? `Có ${todo} việc chờ bạn` : 'Hiện chưa có việc gì cần làm'
   const active = loans.filter((l) => !l.settled)
   const h = household(loans, profile, today)
   const afford = affordability(h)
@@ -88,11 +136,7 @@ export function Dashboard() {
     <>
       <p className="hi">Floaty</p>
       <h1>{headline}</h1>
-      {isSample && (
-        <p className="note" style={{ marginTop: 0 }}>
-          Đang có khoản vay mẫu, dựng từ chuyện người vay thật đã kể trên báo. Khi nhập khoản vay của bạn, xoá mẫu ở tab Dữ liệu.
-        </p>
-      )}
+      {isSample && <SampleTour />}
 
       <section className="ov" aria-label="Tổng quan">
         <small>Tổng dư nợ ước tính</small>
@@ -103,11 +147,11 @@ export function Dashboard() {
             <b>{ov.count}</b>
           </div>
           <div>
-            <small>Đang theo dõi được</small>
+            <small>Đủ số để tính</small>
             <b>{ov.tracked}</b>
           </div>
         </div>
-        <p className="note2">Dư nợ ước tính theo lịch, giả định các kỳ trước đã trả đủ và đúng hạn. Số ngân hàng báo mới là số chính xác.</p>
+        <p className="note2">Đây là số Floaty ước tính, coi như các kỳ trước bạn đều trả đủ và đúng hạn. Số dư chính xác xem trong ứng dụng ngân hàng.</p>
         <p className="note2">
           {Object.entries(ov.states)
             .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)
@@ -116,7 +160,7 @@ export function Dashboard() {
       </section>
       {ov.tracked < ov.count && (
         <p className="hint" role="status">
-          {ov.count - ov.tracked} khoản chưa đủ số đã xác nhận hoặc chưa giải ngân nên chưa cộng vào.{' '}
+          {ov.count - ov.tracked} khoản chưa được cộng vào vì còn thiếu số hoặc chưa giải ngân.{' '}
           {firstGap && (
             <a className="link" href={`#/vay/${firstGap.id}`}>
               Bổ sung {firstGap.name}
@@ -127,14 +171,14 @@ export function Dashboard() {
 
       <section className="sec" aria-labelledby="next-h">
         <div className="sec-h">
-          <h2 id="next-h">Kỳ trả tới</h2>
+          <h2 id="next-h">Sắp tới bạn cần trả</h2>
         </div>
         {ov.nextPayments.length === 0 ? (
           <div className="list">
             <div className="li">
               <span>
-                <b>Chưa có kỳ trả nào để hiện</b>
-                <p>Cần khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+                <b>Chưa có kỳ trả nào</b>
+                <p>Khi khoản vay đã giải ngân và bạn đã kiểm số tiền, kỳ hạn, lãi ưu đãi, ngày giải ngân, các kỳ trả sẽ hiện ở đây.</p>
               </span>
             </div>
           </div>
@@ -160,8 +204,8 @@ export function Dashboard() {
               ))}
             </div>
             <p className="hint">
-              Tổng phải trả trong 30 ngày tới: <b>{money(ov.due30)}</b>
-              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Số tiền theo lịch ước tính, ngân hàng báo mới là số chính xác.
+              30 ngày tới bạn cần trả khoảng <b>{money(ov.due30)}</b>
+              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Đây là số ước tính, số chính xác là số ngân hàng báo.
             </p>
           </>
         )}
@@ -177,7 +221,7 @@ export function Dashboard() {
             <div className="li">
               <span>
                 <b>3 tháng tới chưa có mốc nào</b>
-                <p>Gần hết ưu đãi, gần kỳ đổi lãi hay phí trả trước sắp giảm, Floaty sẽ nhắc ở đây.</p>
+                <p>Khi gần hết ưu đãi, sắp tới kỳ đổi lãi hoặc phí trả trước sắp giảm, việc cần làm sẽ hiện ở đây.</p>
               </span>
             </div>
           </div>
@@ -286,7 +330,7 @@ export function Dashboard() {
           <div className="list">
             <div className="li">
               <span>
-                <b>Chưa đủ số để nhìn trước</b>
+                <b>Chưa đủ số để tính trước</b>
                 <p>Cần ít nhất một khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân.</p>
               </span>
             </div>
@@ -333,7 +377,10 @@ export function Dashboard() {
                 <KindIcon kind={l.kind} />
               </span>
               <span style={{ flex: 1 }}>
-                <b>{l.name}</b>
+                <b>
+                  {l.name}
+                  {l.isSample && <span className="sample-tag">Mẫu</span>}
+                </b>
                 <span>{oneLine(l, today)}</span>
               </span>
               <span className="pill" style={{ background: 'var(--bg)' }}>

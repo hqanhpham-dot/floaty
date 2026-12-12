@@ -5,7 +5,7 @@ import { canSchedule } from '../domain/fields'
 import { fmtVN } from '../domain/dates'
 import { dong, money, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
-import { Estimate, Top } from '../ui/parts'
+import { Estimate, Top, NeedBasics } from '../ui/parts'
 import { currentFloatRate, loanNow, upcomingRate } from '../domain/forecast'
 
 export function ScheduleScreen({ loan }: { loan: Loan }) {
@@ -18,10 +18,7 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
       <>
         <Top back={`#/vay/${loan.id}`} where={loan.name} />
         <h1>Lịch trả nợ</h1>
-        <p className="lead">Cần số tiền vay, kỳ hạn, cách trả và lãi ưu đãi đã xác nhận.</p>
-        <a className="btn" href={`#/vay/${loan.id}/nhap/0`}>
-          Nhập tiếp
-        </a>
+        <NeedBasics loanId={loan.id} why="lập lịch trả từng kỳ" />
       </>
     )
   const tryRate = parseRate(tryText)
@@ -41,13 +38,13 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
       <h1>Lịch trả nợ</h1>
       <p className="lead">
         {n.floatUnknown && !trying
-          ? 'Chưa biết lãi sau ưu đãi, nên Floaty chỉ tính các kỳ còn ưu đãi. Các kỳ sau ghi là "chưa biết".'
+          ? 'Floaty chưa biết lãi sau ưu đãi, nên chỉ tính được các kỳ còn ưu đãi. Các kỳ sau ghi là "chưa biết".'
           : trying
-            ? `Các kỳ sau ưu đãi đang tính thử với lãi ${pct(tryRate)} bạn vừa nhập. Đây không phải mức ngân hàng báo.`
+            ? `Các kỳ sau ưu đãi đang tính thử với lãi ${pct(tryRate)} bạn vừa nhập, không phải mức ngân hàng báo.`
             : fr?.source === 'log'
-              ? `Sau ưu đãi: mỗi kỳ dùng mức lãi bạn đã ghi có hiệu lực lúc kỳ đó bắt đầu; các kỳ sau mức ghi cuối giữ ${pct(fr.rate)}.`
+              ? `Sau ưu đãi, mỗi kỳ dùng mức lãi bạn đã ghi đang áp dụng lúc kỳ đó bắt đầu. Sau lần ghi cuối, Floaty giữ ${pct(fr.rate)} tới hết hạn.`
               : `Sau ưu đãi tính với lãi ${pct(fr?.rate ?? 0)} theo công thức trong hợp đồng, giữ cố định tới hết hạn.`}
-        {!n.floatUnknown || trying ? ` Tổng lãi cả kỳ ước tính: ${money(rows.reduce((t, r) => t + r.interest, 0))}.` : ''}
+        {!n.floatUnknown || trying ? ` Tổng tiền lãi cả thời hạn vay, ước tính: ${money(rows.reduce((t, r) => t + r.interest, 0))}.` : ''}
       </p>
       {up && (
         <p className="hint">
@@ -115,11 +112,11 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
         </button>
       )}
       <p className="note">
-        Dòng tô hồng là kỳ đã hết ưu đãi. Dòng in đậm là kỳ tới. Lãi có dấu * là mức Floaty tạm dùng (theo công thức, mức ghi gần nhất
+        Dòng tô hồng là kỳ đã hết ưu đãi. Dòng in đậm là kỳ tới. Lãi có dấu * là mức Floaty tạm dùng (theo công thức, mức bạn ghi gần nhất
         hoặc mức bạn nhập để thử), chưa phải mức ngân hàng báo cho kỳ đó. Lãi tính theo số ngày thực tế của từng kỳ, năm 365 ngày.
       </p>
       <p className="note">
-        Cột "Còn nợ" là dư nợ ước tính, giả định mọi kỳ trước đã trả đủ và đúng hạn. Trả trễ, trả thiếu hay đã trả bớt gốc thì số ngân hàng
+        Cột "Còn nợ" là dư nợ ước tính, coi như mọi kỳ trước bạn đều trả đủ và đúng hạn. Nếu bạn trả trễ, trả thiếu hay đã trả bớt gốc, số ngân hàng
         báo sẽ khác.
       </p>
       <Estimate />

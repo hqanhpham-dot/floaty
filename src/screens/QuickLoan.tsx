@@ -25,11 +25,11 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
   const m = Number(months)
   const errs = {
     amount: p == null || p < 1_000_000 ? 'Nhập số tiền vay, ví dụ 1,5 tỷ hoặc 700 triệu.' : null,
-    term: term == null ? 'Chọn kỳ hạn.' : null,
+    term: term == null ? 'Chọn thời hạn vay.' : null,
     rate: r == null || r <= 0 || r > 30 ? 'Nhập lãi ưu đãi, ví dụ 8,5.' : null,
-    months: !Number.isInteger(m) || m < 0 || (term != null && m > term * 12) ? 'Số tháng ưu đãi không hợp lệ.' : null,
+    months: !Number.isInteger(m) || m < 0 || (term != null && m > term * 12) ? 'Số tháng ưu đãi phải là số nguyên và không dài hơn thời hạn vay.' : null,
     date: !notYet && !isISODate(date) ? 'Chọn ngày giải ngân.' : null,
-    method: method == null ? 'Chọn cách trả nợ. Nếu chưa biết, xem lịch trả nợ ngân hàng gửi hoặc hỏi ngân hàng.' : null,
+    method: method == null ? 'Chọn cách trả nợ. Nếu chưa rõ, bạn xem lịch trả nợ ngân hàng gửi hoặc hỏi ngân hàng.' : null,
   }
   const ok = Object.values(errs).every((e) => e == null)
 
@@ -68,7 +68,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
     <>
       <Top back="#/them" where={kind === 'car' ? 'Vay mua xe · nhập nhanh' : 'Vay mua nhà · nhập nhanh'} />
       <h1>6 con số chính</h1>
-      <p className="lead">Đủ để thấy tiền trả trong thời gian ưu đãi. Biên độ, phí, bảo hiểm bổ sung sau, kể cả khi chưa có hợp đồng.</p>
+      <p className="lead">Đủ để thấy tiền trả trong thời gian ưu đãi. Biên độ, phí và bảo hiểm bạn bổ sung sau, kể cả khi chưa có hợp đồng.</p>
 
       <div className="card">
         <label className="lbl" htmlFor="q-amt">Số tiền vay</label>
@@ -80,8 +80,8 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       </div>
 
       <div className="card">
-        <span className="lbl">Kỳ hạn vay</span>
-        <div className="acts" role="group" aria-label="Kỳ hạn" {...desc('term')}>
+        <span className="lbl">Thời hạn vay</span>
+        <div className="acts" role="group" aria-label="Thời hạn vay" {...desc('term')}>
           {years.map((y) => (
             <button key={y} type="button" className={`chip ${term === y ? 'on' : ''}`} onClick={() => setTerm(y)} aria-pressed={term === y}>
               {y} năm
@@ -110,7 +110,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
         <input id="q-date" className="in sm" type="date" value={date} disabled={notYet} onChange={(e) => setDate(e.target.value)} {...desc('date')} />
         <label className="hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
           <input type="checkbox" checked={notYet} onChange={(e) => setNotYet(e.target.checked)} />
-          Chưa giải ngân (đang cân nhắc hoặc chưa ký)
+          Chưa nhận tiền vay (đang cân nhắc hoặc chưa ký)
         </label>
         {e('date')}
       </div>
@@ -139,7 +139,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
         Tạo khoản vay
       </button>
       {tried && !ok && <p className="err" role="alert">Còn {Object.values(errs).filter(Boolean).length} ô cần sửa ở trên.</p>}
-      <p className="note">Các số này được ghi là “bạn tự nhập”. Khi có hợp đồng, bạn đối chiếu lại ở mục Kiểm hợp đồng.</p>
+      <p className="note">Các số này được ghi là “Bạn tự nhập”. Khi có hợp đồng, bạn đối chiếu lại ở mục Kiểm hợp đồng.</p>
     </>
   )
 }

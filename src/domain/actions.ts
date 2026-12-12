@@ -1,6 +1,6 @@
 /** Việc cần làm: tính từ ngày, trạng thái ô và lịch sử lãi. Không đoán, chỉ nhắc theo dữ liệu đã có. */
 import { addMonths, daysBetween, fmtVN } from './dates'
-import { feePct, promoMonths } from './calc'
+import { feePct, periodsDue, promoMonths } from './calc'
 import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
 import { money, pct } from './format'
 import { loanNow, promoJump } from './forecast'
@@ -9,6 +9,8 @@ import { milestones } from './milestones'
 import type { Loan } from './types'
 
 export type ActionLevel = 'high' | 'watch' | 'info'
+/** Nhãn mức độ, dùng chung mọi màn. Tránh chữ gây hoảng. */
+export const ACTION_TAG: Record<ActionLevel, string> = { high: 'Làm sớm', watch: 'Cần làm', info: 'Để ý' }
 
 export interface Action {
   id: string
@@ -45,10 +47,10 @@ export function loanActions(loan: Loan, today: string): Action[] {
 
   const aiPending = Object.values(loan.fields).filter((x) => x === 'ai').length
   if (aiPending > 0)
-    add({ key: 'ai', level: 'watch', date: null, title: `Soát lại ${aiPending} con số AI đã đọc`, reason: `${loan.name}: số nào chưa soát thì Floaty chưa dùng để tính.`, cta: { label: 'Kiểm từng ô', href: `${base}/nhap/0` } })
+    add({ key: 'ai', level: 'watch', date: null, title: `Kiểm lại ${aiPending} con số AI đã đọc`, reason: `${loan.name}: AI có thể đọc nhầm. Số nào bạn chưa kiểm thì Floaty chưa dùng để tính.`, cta: { label: 'Kiểm từng ô', href: `${base}/nhap/0` } })
 
   if (s === 'draft') {
-    add({ key: 'draft', level: 'watch', date: null, title: 'Điền nốt vài con số cơ bản', reason: `${loan.name}: cần số tiền vay, kỳ hạn và lãi ưu đãi thì Floaty mới tính được.`, cta: { label: 'Nhập tiếp', href: `${base}/nhap/0` } })
+    add({ key: 'draft', level: 'watch', date: null, title: 'Nhập nốt vài con số cơ bản', reason: `${loan.name}: Floaty cần số tiền vay, kỳ hạn và lãi ưu đãi để bắt đầu tính.`, cta: { label: 'Nhập tiếp', href: `${base}/nhap/0` } })
     return out
   }
 
@@ -63,9 +65,9 @@ export function loanActions(loan: Loan, today: string): Action[] {
         date: pe,
         title: `Sắp hết ưu đãi (${fmtVN(pe)})`,
         reason: jump
-          ? `${loan.name}: mỗi kỳ sẽ trả khoảng ${money(jump.after)}, thay vì ${money(jump.before)} như bây giờ.`
-          : `${loan.name}: chưa biết hết ưu đãi lãi bao nhiêu, vì còn thiếu lãi cơ sở hoặc biên độ.`,
-        cta: jump ? { label: 'Mô phỏng lãi suất', href: `${base}/kich-ban` } : { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
+          ? `${loan.name}: theo ước tính, mỗi kỳ sẽ trả khoảng ${money(jump.after)} thay vì ${money(jump.before)} như bây giờ.`
+          : `${loan.name}: chưa tính được tiền trả sau ưu đãi vì còn thiếu lãi cơ sở hoặc biên độ.`,
+        cta: jump ? { label: 'Thử lãi lên xuống', href: `${base}/kich-ban` } : { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
       })
   }
 
@@ -78,7 +80,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
         level: 'watch',
         date: last,
         title: 'Ghi lại lãi ngân hàng đang tính',
-        reason: `${loan.name}: lãi có thể đã đổi từ ${fmtVN(last)}. Xem tin nhắn hoặc ứng dụng ngân hàng rồi ghi lại nhé.`,
+        reason: `${loan.name}: lãi có thể đã đổi từ ${fmtVN(last)}. Bạn xem tin nhắn hoặc ứng dụng ngân hàng rồi ghi lại mức mới.`,
         cta: { label: 'Ghi lãi mới', href: `${base}/lai-moi` },
       })
   }
@@ -86,7 +88,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
   for (const m of milestones(loan, 2, today)) {
     const days = daysBetween(today, m.date)
     if (m.kind === 'reset' && days >= 0 && days <= 30)
-      add({ key: `reset-${m.date}`, level: 'info', date: m.date, title: `Sắp đến kỳ đổi lãi (${fmtVN(m.date)})`, reason: `${loan.name}: lãi có thể đổi theo lãi cơ sở mới.`, cta: { label: 'Xem kịch bản', href: `${base}/kich-ban` } })
+      add({ key: `reset-${m.date}`, level: 'info', date: m.date, title: `Sắp đến kỳ đổi lãi (${fmtVN(m.date)})`, reason: `${loan.name}: ngân hàng có thể đổi lãi theo lãi cơ sở mới.`, cta: { label: 'Thử lãi lên xuống', href: `${base}/kich-ban` } })
     if (m.kind === 'fee_step' && days >= 0 && days <= 60) {
       const k = Math.round(daysBetween(loan.disbursedOn, m.date) / 365.25) * 12
       add({
@@ -94,8 +96,8 @@ export function loanActions(loan: Loan, today: string): Action[] {
         level: 'info',
         date: m.date,
         title: `Phí trả trước sắp giảm (${fmtVN(m.date)})`,
-        reason: `${loan.name}: từ ${pct(feePct(loan, k))} xuống ${pct(feePct(loan, k + 1))}. Nếu định trả bớt, đợi qua ngày này sẽ đỡ phí.`,
-        cta: { label: 'Tối ưu khoản vay', href: `${base}/so-sanh` },
+        reason: `${loan.name}: từ ${pct(feePct(loan, k))} xuống ${pct(feePct(loan, k + 1))}. Nếu bạn định trả bớt, đợi qua ngày này thì phí thấp hơn.`,
+        cta: { label: 'So giữ, trả bớt, chuyển', href: `${base}/so-sanh` },
       })
     }
   }
@@ -112,7 +114,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
         level: 'high',
         date: overdue[0].date,
         title: overdue.length === 1 ? `Kỳ ${overdue[0].k} chưa ghi trả (${fmtVN(overdue[0].date)})` : `${overdue.length} kỳ đã qua hạn chưa ghi trả`,
-        reason: `${loan.name}: nếu đã trả, ghi lại để Floaty theo dõi đúng. Nếu chưa, liên hệ ngân hàng sớm để tránh phí phạt.`,
+        reason: `${loan.name}: nếu bạn đã trả, ghi lại để Floaty theo dõi đúng. Nếu chưa, bạn liên hệ ngân hàng sớm để biết cách xử lý và có phí trả chậm không.`,
         cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
       })
     if (partial.length)
@@ -121,8 +123,23 @@ export function loanActions(loan: Loan, today: string): Action[] {
         level: 'watch',
         date: partial[0].date,
         title: `Kỳ ${partial[0].k} mới ghi trả một phần`,
-        reason: `${loan.name}: đã ghi ${money(partial[0].paid)}, theo lịch là ${money(partial[0].expected ?? 0)}. Kiểm lại với sao kê ngân hàng.`,
+        reason: `${loan.name}: đã ghi ${money(partial[0].paid)}, theo lịch là ${money(partial[0].expected ?? 0)}. Bạn kiểm lại với sao kê ngân hàng.`,
         cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
+      })
+  }
+
+  // Kiểm tra hằng tháng: nhắc khi đã qua một kỳ đến hạn mà chưa kiểm tra từ kỳ đó.
+  if (canSchedule(loan) && isConfirmed(loan, 'disbursedOn') && (s === 'promo' || s === 'floating')) {
+    const due = periodsDue(loan, today)
+    const lastDue = due > 0 ? addMonths(loan.disbursedOn, due) : null
+    if (lastDue && (!loan.lastCheckIn || loan.lastCheckIn < lastDue))
+      add({
+        key: `checkin-${lastDue}`,
+        level: 'info',
+        date: lastDue,
+        title: 'Kiểm tra khoản vay tháng này',
+        reason: `${loan.name}: xem lãi có đổi không, ghi lần trả kỳ ${due} và xem dư nợ ước tính. Mất vài phút.`,
+        cta: { label: 'Bắt đầu kiểm tra', href: `${base}/thang-nay` },
       })
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, useSyncExternalStore } from 'react'
 import { STATUS_LABEL } from '../domain/fields'
 import type { FieldStatus } from '../domain/types'
 import { GLOSSARY } from '../domain/glossary'
@@ -42,7 +42,7 @@ export function StatusChip({ s }: { s: FieldStatus }) {
 }
 
 export function Estimate() {
-  return <p className="note">Ước tính theo số bạn đã xác nhận, không phải tư vấn tài chính. Floaty không kết nối với ngân hàng nào.</p>
+  return <p className="note">Đây là số ước tính từ thông tin bạn đã kiểm, không phải lời khuyên tài chính. Floaty không kết nối với ngân hàng nào.</p>
 }
 
 const icons = {
@@ -178,3 +178,40 @@ const TAB_ICONS = {
   ),
 }
 
+
+const subOnline = (cb: () => void) => {
+  window.addEventListener('online', cb)
+  window.addEventListener('offline', cb)
+  return () => {
+    window.removeEventListener('online', cb)
+    window.removeEventListener('offline', cb)
+  }
+}
+/** Trình duyệt có đang báo là có mạng không. */
+export function useOnline(): boolean {
+  return useSyncExternalStore(subOnline, () => navigator.onLine, () => true)
+}
+
+export function OfflineBar() {
+  const online = useOnline()
+  if (online) return null
+  return (
+    <div className="offline" role="status">
+      Máy đang không có mạng. Bạn vẫn xem và sửa khoản vay bình thường. Chỉ có đọc ảnh hợp đồng bằng AI là cần mạng.
+    </div>
+  )
+}
+
+/** Màn cần đủ số cơ bản mới tính được: nói rõ thiếu gì và đi đâu để nhập. */
+export function NeedBasics({ loanId, why }: { loanId: string; why: string }) {
+  return (
+    <>
+      <p className="lead">
+        Để {why}, Floaty cần số tiền vay, thời hạn vay, cách trả nợ và lãi ưu đãi. Bạn nhập và kiểm các ô này với hợp đồng trước.
+      </p>
+      <a className="btn" href={`#/vay/${loanId}/nhap/0`}>
+        Nhập thông tin khoản vay
+      </a>
+    </>
+  )
+}

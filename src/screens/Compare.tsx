@@ -11,10 +11,10 @@ import { currentFloatRate } from '../domain/forecast'
 
 function Diff({ v, keep }: { v: number; keep: number }) {
   const d = v - keep
-  if (Math.abs(d) < 1000) return <span className="diff">Gần bằng giữ nguyên</span>
+  if (Math.abs(d) < 1000) return <span className="diff">Gần bằng nếu giữ nguyên</span>
   return (
     <span className="diff" style={{ background: d < 0 ? 'var(--sage-s)' : 'var(--coral-s)' }}>
-      {d < 0 ? 'Ít hơn' : 'Nhiều hơn'} giữ nguyên {money(Math.abs(d))}
+      {d < 0 ? 'Ít hơn' : 'Nhiều hơn'} so với giữ nguyên {money(Math.abs(d))}
     </span>
   )
 }
@@ -35,7 +35,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   const [nl, setNl] = useDraft(`cmp-${loan.id}-nl`, { months: '12', prate: '', frate: '', fees: '', term: String(remaining), ins: '' })
 
   const r = parseRate(rate)
-  const rateErr = rate.trim() === '' ? 'Nhập mức lãi bạn muốn giả định.' : r == null || r < 0 || r > 40 ? 'Nhập một mức từ 0 tới 40%/năm.' : null
+  const rateErr = rate.trim() === '' ? 'Nhập mức lãi bạn muốn thử.' : r == null || r < 0 || r > 40 ? 'Nhập một mức từ 0 tới 40%/năm.' : null
   const insVal = nl.ins.trim() === '' ? null : nl.ins.trim() === '0' ? 0 : (parseAmount(nl.ins) ?? -1)
   const newLoan = hasNew
     ? {
@@ -55,9 +55,9 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   return (
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
-      <h1>Tối ưu khoản vay hiện tại</h1>
+      <h1>Giữ, trả bớt hay chuyển ngân hàng?</h1>
       <p className="hint" style={{ marginTop: -4 }}>
-        Đặt cạnh nhau: giữ nguyên, trả bớt gốc, hoặc chuyển sang ngân hàng khác. Muốn so các gói vay mới khi chưa vay, dùng tab{' '}
+        Floaty đặt ba cách cạnh nhau: giữ nguyên, trả bớt gốc, hoặc chuyển sang ngân hàng khác. Nếu bạn chưa vay và muốn so các gói mới, dùng tab{' '}
         <a className="link" href="#/goi-vay">
           So gói vay
         </a>
@@ -83,7 +83,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
           </>
         )}
         <label className="lbl" htmlFor="cmp-rate">
-          Lãi giả định sau ưu đãi nếu giữ khoản vay hiện tại
+          Nếu giữ khoản vay này, lãi sau ưu đãi là bao nhiêu?
         </label>
         <div className="inrow">
           <input
@@ -108,7 +108,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
               : fr
                 ? 'Đang điền sẵn mức theo công thức trong hợp đồng. '
                 : ''}
-            Floaty giữ mức này cố định tới hết hạn để so; thực tế lãi có thể đổi.
+            Floaty giữ mức này cố định tới hết hạn để dễ so. Thực tế lãi có thể đổi.
           </p>
         )}
         <span className="lbl" style={{ marginTop: 12 }}>Số tiền bạn có thể trả bớt (không bắt buộc)</span>
@@ -138,7 +138,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
                 <input className="in sm" inputMode="decimal" value={nl.frate} onChange={(e) => setNl({ ...nl, frate: e.target.value })} />
               </label>
               <label style={{ flex: 1 }}>
-                <span className="lbl">Kỳ hạn (tháng)</span>
+                <span className="lbl">Thời hạn vay (tháng)</span>
                 <input className="in sm" inputMode="numeric" value={nl.term} onChange={(e) => setNl({ ...nl, term: e.target.value })} />
               </label>
             </div>
@@ -157,7 +157,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
       {rateErr ? null : !res.ok ? (
         <div className="warn-box" style={{ display: 'flex', gap: 12 }}>
           <div style={{ flex: 1 }}>
-            <b>Chưa đủ để so</b>
+            <b>Còn thiếu vài số để so</b>
             <p>Còn thiếu: {res.missing.join('; ')}.</p>
             <p>
               <a className="link" href={`#/vay/${loan.id}/kiem`}>
@@ -169,9 +169,9 @@ export function CompareScreen({ loan }: { loan: Loan }) {
         </div>
       ) : (
         <>
-          <p className="hi">Dư nợ ước tính lúc bắt đầu so: {money(res.balance)}</p>
+          <p className="hi">Dư nợ ước tính lúc bắt đầu: {money(res.balance)}</p>
           <p className="hint" style={{ marginTop: 0 }}>
-            {at === 0 ? 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.' : `Giả định ${at} kỳ trước đã trả đủ và đúng hạn.`}
+            {at === 0 ? 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.' : `Floaty coi như ${at} kỳ trước bạn đã trả đủ và đúng hạn.`}
           </p>
           <div className="cmp">
             <h3>Giữ nguyên</h3>
@@ -181,7 +181,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
               <dd>{money(res.keep.interest)}</dd>
               <dt>Bảo hiểm còn phải đóng</dt>
               <dd>{money(res.keep.insurance)}</dd>
-              <dt>Kỳ trả kế tiếp{res.keep.nextDate ? `, ${fmtVN(res.keep.nextDate)}` : ''}</dt>
+              <dt>Kỳ trả tới{res.keep.nextDate ? `, ${fmtVN(res.keep.nextDate)}` : ''}</dt>
               <dd>{money(res.keep.nextPayment)}</dd>
             </dl>
           </div>
@@ -205,10 +205,10 @@ export function CompareScreen({ loan }: { loan: Loan }) {
                 <dd>{money(res.partial.interest)}</dd>
                 <dt>Bảo hiểm còn phải đóng</dt>
                 <dd>{money(res.partial.insurance)}</dd>
-                <dt>Kỳ trả kế tiếp{res.partial.nextDate ? `, ${fmtVN(res.partial.nextDate)}` : ''}</dt>
+                <dt>Kỳ trả tới{res.partial.nextDate ? `, ${fmtVN(res.partial.nextDate)}` : ''}</dt>
                 <dd>{res.partial.nextDate ? money(res.partial.nextPayment) : 'Đã trả hết'}</dd>
               </dl>
-              <p className="hint">Giả định ngân hàng giữ kỳ hạn và giảm tiền trả mỗi kỳ. Có ngân hàng rút ngắn kỳ hạn thay vào đó.</p>
+              <p className="hint">Floaty giả định ngân hàng giữ thời hạn vay và giảm tiền trả mỗi kỳ. Có ngân hàng làm ngược lại: giữ tiền trả, rút ngắn thời hạn.</p>
             </div>
           )}
           {res.refinance && (
@@ -233,8 +233,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
               <div className="warn-box">
                 <b>Có thể cần sẵn {money(res.refinance.cashNeeded)}</b>
                 <p>
-                  Nếu ngân hàng mới không giải ngân trả thẳng khoản cũ, bạn phải tất toán trước để giải chấp tài sản. Hãy hỏi ngân hàng mới
-                  điều này trước khi quyết định.
+                  Nếu ngân hàng mới không trả thẳng khoản cũ giúp bạn, bạn phải tự trả hết khoản cũ trước để lấy lại giấy tờ tài sản. Bạn hỏi ngân hàng mới điều này trước khi quyết định.
                 </p>
               </div>
             </div>
@@ -246,18 +245,17 @@ export function CompareScreen({ loan }: { loan: Loan }) {
             </div>
           )}
 <details className="card" style={{ boxShadow: 'none' }}>
-            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Các giả định đang dùng</summary>
+            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì</summary>
             <ul className="hint">
               <li>Lãi sau ưu đãi giữ ở {pct(r ?? 0)}/năm tới hết hạn. Thực tế lãi có thể đổi mỗi kỳ điều chỉnh.</li>
               <li>{at === 0 ? 'Chưa tới kỳ trả đầu tiên.' : `${at} kỳ trước đã trả đủ và đúng hạn.`}</li>
-              <li>Trả bớt gốc: ngân hàng giữ kỳ hạn, giảm tiền trả mỗi kỳ. Có ngân hàng rút ngắn kỳ hạn thay vào đó.</li>
-              <li>Phí trả trước hạn tính theo năm vay của kỳ kế tiếp.</li>
-              <li>Chỉ cộng các khoản tiền, chưa tính giá trị của tiền theo thời gian.</li>
+              <li>Trả bớt gốc: ngân hàng giữ thời hạn vay, giảm tiền trả mỗi kỳ. Có ngân hàng rút ngắn thời hạn thay vào đó.</li>
+              <li>Phí trả trước hạn tính theo năm vay của kỳ tới.</li>
+              <li>Floaty chỉ cộng các khoản tiền, chưa tính chuyện tiền hôm nay đáng giá hơn tiền vài năm sau.</li>
             </ul>
           </details>
           <p className="note">
-            Đây là phép cộng theo giả định, không phải dự báo hay lời khuyên. Tiền trả mỗi kỳ thấp hơn chưa chắc tổng chi phí thấp hơn; hãy
-            xem cả tổng tiền và tiền cần sẵn.
+            Đây là phép cộng theo giả định, không phải dự báo hay lời khuyên. Tiền trả mỗi kỳ thấp hơn chưa chắc tổng chi phí thấp hơn, nên bạn xem cả tổng tiền và số tiền cần có sẵn.
           </p>
         </>
       )}

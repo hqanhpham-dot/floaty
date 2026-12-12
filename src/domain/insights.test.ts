@@ -24,7 +24,7 @@ describe('nhìn lại khoản vay', () => {
     const p = insights(l, T, m).items.find((i) => i.key === 'principal')!
     expect(p.basis).toBe('recorded')
     expect(p.text).toContain('6000000')
-    expect(p.text).toContain('1 lần trả chưa tách gốc')
+    expect(p.text).toContain('1 lần trả chưa tách phần gốc')
   })
   it('lãi đổi: nói kỳ tới tăng bao nhiêu so với mức trước', () => {
     const r = insights(car, T, m).items.find((i) => i.key === 'rate')!

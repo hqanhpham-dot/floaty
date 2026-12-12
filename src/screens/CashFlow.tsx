@@ -43,7 +43,7 @@ function MoneyIn({ k, label, hint, profile, onSet }: { k: MoneyKey; label: strin
         />
         <span className="unit">/tháng</span>
       </div>
-      <p className="hint">{bad ? 'Chưa đọc được số này. Ví dụ: 25 triệu hoặc 25.000.000.' : v != null && v > 0 ? `= ${dong(v)}` : hint}</p>
+      <p className="hint">{bad ? 'Floaty chưa hiểu số này. Bạn viết lại, ví dụ 25 triệu hoặc 25.000.000.' : v != null && v > 0 ? `= ${dong(v)}` : hint}</p>
     </div>
   )
 }
@@ -99,7 +99,7 @@ export function CashFlow() {
     <>
       <p className="hi">Không bắt buộc</p>
       <h1>Thu chi hằng tháng</h1>
-      <p className="lead">Để biết trả nợ xong mỗi tháng còn lại bao nhiêu. Không muốn nhập cũng được, phần khoản vay vẫn dùng bình thường.</p>
+      <p className="lead">Để biết trả nợ xong mỗi tháng bạn còn lại bao nhiêu. Không nhập cũng được, phần khoản vay vẫn dùng bình thường.</p>
 
       {profile.isSample && (
         <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
@@ -123,16 +123,16 @@ export function CashFlow() {
           <div className="list">
             <div className="li">
               <span>
-                <LevelPill level="unknown">Chưa đủ dữ liệu</LevelPill>
+                <LevelPill level="unknown">Chưa đủ số</LevelPill>
                 <b style={{ marginTop: 6 }}>Cần thêm: {base.missing.join(', ').toLowerCase()}</b>
-                <p>Floaty không đoán thu chi của bạn. Nhập ở dưới là thấy ngay.</p>
+                <p>Floaty không đoán thu chi của bạn. Bạn nhập ở dưới là thấy kết quả ngay.</p>
               </span>
             </div>
           </div>
         ) : (
           <div className="fc">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ margin: 0, fontSize: 18 }}>{stressed ? 'Nếu có chuyện' : 'Mỗi tháng'}</h2>
+              <h2 style={{ margin: 0, fontSize: 18 }}>{stressed ? 'Nếu có chuyện bất ngờ' : 'Mỗi tháng'}</h2>
               <LevelPill level={level(cur)}>{cur.left < 0 ? 'Thiếu tiền' : level(cur) === 'watch' ? 'Còn ít' : 'Còn dư'}</LevelPill>
             </div>
             <dl className="kv">
@@ -150,7 +150,7 @@ export function CashFlow() {
               <dd>{cur.debtRatio == null ? '—' : pctTxt(cur.debtRatio)}</dd>
             </dl>
             {stressed ? bar(base, 'Hiện tại') : null}
-            {bar(cur, stressed ? 'Nếu có chuyện' : 'Thu nhập chia ra')}
+            {bar(cur, stressed ? 'Nếu có chuyện bất ngờ' : 'Thu nhập chia ra')}
             <div className="legend">
               <span><i style={{ background: 'var(--ink)' }} />Trả nợ</span>
               <span><i style={{ background: 'var(--sky)' }} />Sinh hoạt</span>
@@ -214,11 +214,11 @@ export function CashFlow() {
             </>
           ) : (
             <p style={{ margin: 0 }}>
-              {profile.emergencyFund == null ? 'Nhập quỹ dự phòng ở dưới để xem đỡ được bao lâu.' : 'Chưa có khoản vay nào đang trả để tính số tháng.'}
+              {profile.emergencyFund == null ? 'Nhập quỹ dự phòng ở dưới để xem quỹ đỡ được bao lâu.' : 'Chưa có khoản vay nào đang trả để tính số tháng.'}
             </p>
           )}
           <p className="hint">
-            Cách tính: quỹ chỉ dùng để trả nợ (lấy tháng nặng nhất trong năm tới, gồm cả các khoản vay khác), chưa tính chi tiêu và lãi tiền gửi.
+            Floaty tính như sau: quỹ chỉ dùng để trả nợ (lấy tháng phải trả nhiều nhất trong năm tới, gồm cả các khoản vay khác), chưa tính chi tiêu và lãi tiền gửi.
             Bao nhiêu tháng là đủ thì bạn tự chọn, Floaty không đặt mức nào.
           </p>
         </div>
@@ -231,7 +231,7 @@ export function CashFlow() {
         ))}
       </section>
       <p className="note">
-        Tiền trả nợ = tháng nặng nhất trong năm tới của các khoản vay trong Floaty, cộng các khoản vay khác bạn nhập. Khi thử lãi tăng, Floaty chỉ tính từ lần đổi lãi tới
+        Tiền trả nợ là tháng phải trả nhiều nhất trong năm tới của các khoản vay trong Floaty, cộng các khoản vay khác bạn nhập. Khi thử lãi tăng, Floaty chỉ tính từ lần đổi lãi tới
         của mỗi khoản. Số liệu chỉ nằm trong trình duyệt trên máy này.
       </p>
     </>
