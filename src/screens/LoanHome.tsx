@@ -216,7 +216,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
               <div key={f.key}>
                 <dt>{f.label}</dt>
                 <dd>
-                  {valueText(loan, f.key)} <span className="srcname">{loan.sources[f.key] ? SOURCE_NAME[loan.sources[f.key]!] : 'Bạn tự nhập'}</span>
+                  {valueText(loan, f.key)} <span className="srcname">{loan.isSample ? 'Số mẫu, xem nguồn ở đầu trang' : loan.sources[f.key] ? SOURCE_NAME[loan.sources[f.key]!] : 'Bạn tự nhập'}</span>
                 </dd>
               </div>
             ))}

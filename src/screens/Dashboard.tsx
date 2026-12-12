@@ -42,7 +42,7 @@ function SampleTour() {
     <section className="card tour" aria-labelledby="tour-h">
       <h2 id="tour-h">Bạn đang xem dữ liệu mẫu</h2>
       <p className="hint" style={{ marginTop: 0 }}>
-        Các khoản có nhãn “Mẫu” dựng từ chuyện người vay đã kể trên báo, không phải của bạn. Đi thử 4 bước dưới đây để biết Floaty làm được gì.
+        Các khoản có nhãn “Mẫu” dựng từ chuyện người vay đã kể trên báo, không phải của bạn. Đi thử 4 bước dưới đây để biết Floaty làm được gì. Khi sẵn sàng, bấm “Xoá mẫu và bắt đầu” để nhập khoản vay của bạn.
       </p>
       <ol>
         {steps.map((x) => (
@@ -66,7 +66,7 @@ function SampleTour() {
           if (!realCount) window.location.hash = '#/them'
         }}
       >
-        {realCount ? 'Xoá dữ liệu mẫu' : 'Xoá mẫu, nhập khoản vay của tôi'}
+        {realCount ? 'Xoá dữ liệu mẫu' : 'Xoá mẫu và bắt đầu'}
       </button>
     </section>
   )
