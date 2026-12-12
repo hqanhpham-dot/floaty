@@ -1,3 +1,4 @@
+import { blankProfile } from '../domain/store'
 import { useStore } from '../App'
 import { allActions, type Action } from '../domain/actions'
 import { addMonths, fmtVN } from '../domain/dates'
@@ -25,6 +26,53 @@ function oneLine(l: Loan, today: string): string {
 const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high: 'high', watch: 'watch', info: 'info' }
 const ACTION_TAG: Record<Action['level'], string> = { high: 'Gấp', watch: 'Cần làm', info: 'Để ý' }
 
+/** Đi thử với dữ liệu mẫu: 4 bước, mỗi bước mở một màn có sẵn. Xoá mẫu bằng một nút. */
+function SampleTour() {
+  const { loans, withUndo } = useStore()
+  const home = loans.find((l) => l.id === 'mau-nha') ?? loans.find((l) => l.isSample)
+  const realCount = loans.filter((l) => !l.isSample).length
+  const steps = home
+    ? [
+        { href: `#/vay/${home.id}`, t: 'Xem một khoản vay', d: 'Hết ưu đãi thì mỗi tháng trả bao nhiêu, và các con số lấy từ đâu.' },
+        { href: `#/vay/${home.id}/kich-ban`, t: 'Thử lãi lên xuống', d: 'Nếu lãi lên 2–3 điểm, tiền trả mỗi tháng đổi thế nào.' },
+        { href: `#/vay/${home.id}/thang-nay`, t: 'Kiểm tra hằng tháng', d: 'Việc bạn làm mỗi tháng: ghi lãi mới, ghi lần trả, xem dư nợ.' },
+        { href: '#/goi-vay', t: 'So hai gói vay', d: 'Nếu bạn chưa vay hoặc đang định chuyển ngân hàng.' },
+      ]
+    : []
+  return (
+    <section className="card tour" aria-labelledby="tour-h">
+      <h2 id="tour-h">Bạn đang xem dữ liệu mẫu</h2>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Các khoản có nhãn “Mẫu” dựng từ chuyện người vay đã kể trên báo, không phải của bạn. Đi thử 4 bước dưới đây để biết Floaty làm được gì.
+      </p>
+      <ol>
+        {steps.map((x) => (
+          <li key={x.href}>
+            <a href={x.href}>
+              <b>{x.t}</b>
+              <span>{x.d}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <button
+        className="btn sec"
+        onClick={() => {
+          withUndo('Đã xoá dữ liệu mẫu', (d) => ({
+            ...d,
+            loans: d.loans.filter((l) => !l.isSample),
+            offers: d.offers.filter((o) => !o.isSample),
+            profile: d.profile.isSample ? blankProfile() : d.profile,
+          }))
+          if (!realCount) window.location.hash = '#/them'
+        }}
+      >
+        {realCount ? 'Xoá dữ liệu mẫu' : 'Xoá mẫu, nhập khoản vay của tôi'}
+      </button>
+    </section>
+  )
+}
+
 function Empty() {
   const { loadSamples } = useStore()
   return (
@@ -32,7 +80,8 @@ function Empty() {
       <Mascot size={140} />
       <h1>Hết ưu đãi, mỗi tháng bạn trả bao nhiêu?</h1>
       <p className="lead">
-        Floaty giúp bạn đọc hiểu khoản vay mua nhà, mua xe, thấy trước tiền trả khi lãi đổi, và nhắc bạn việc cần làm.
+        Nhiều khoản vay mua nhà, mua xe chỉ có lãi thấp trong vài tháng hoặc vài năm đầu. Sau đó lãi thả nổi, tiền trả mỗi tháng có thể tăng thêm vài triệu đồng. Floaty giúp bạn
+        biết trước con số đó, theo dõi từng tháng và hiểu hợp đồng của mình.
       </p>
       <div className="list" style={{ textAlign: 'left', marginTop: 8 }}>
         <a className="li" href="#/them/nhanh/nha">
@@ -55,10 +104,10 @@ function Empty() {
         </a>
       </div>
       <button className="btn sec" onClick={loadSamples}>
-        Xem thử với dữ liệu mẫu
+        Chưa sẵn sàng? Xem thử với dữ liệu mẫu
       </button>
       <p className="note" style={{ textAlign: 'center' }}>
-        Không cần tài khoản. Dữ liệu lưu trong trình duyệt trên máy này.
+        Không cần tài khoản. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Floaty không kết nối ngân hàng.
       </p>
     </div>
   )
@@ -88,11 +137,7 @@ export function Dashboard() {
     <>
       <p className="hi">Floaty</p>
       <h1>{headline}</h1>
-      {isSample && (
-        <p className="note" style={{ marginTop: 0 }}>
-          Đang có khoản vay mẫu, dựng từ chuyện người vay thật đã kể trên báo. Khi nhập khoản vay của bạn, xoá mẫu ở tab Dữ liệu.
-        </p>
-      )}
+      {isSample && <SampleTour />}
 
       <section className="ov" aria-label="Tổng quan">
         <small>Tổng dư nợ ước tính</small>
@@ -333,7 +378,10 @@ export function Dashboard() {
                 <KindIcon kind={l.kind} />
               </span>
               <span style={{ flex: 1 }}>
-                <b>{l.name}</b>
+                <b>
+                  {l.name}
+                  {l.isSample && <span className="sample-tag">Mẫu</span>}
+                </b>
                 <span>{oneLine(l, today)}</span>
               </span>
               <span className="pill" style={{ background: 'var(--bg)' }}>
