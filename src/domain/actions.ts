@@ -1,9 +1,10 @@
 /** Việc cần làm: tính từ ngày, trạng thái ô và lịch sử lãi. Không đoán, chỉ nhắc theo dữ liệu đã có. */
 import { addMonths, daysBetween, fmtVN } from './dates'
 import { feePct, promoMonths } from './calc'
-import { checklistItems, isConfirmed, loanState } from './fields'
+import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
 import { money, pct } from './format'
-import { promoJump } from './forecast'
+import { loanNow, promoJump } from './forecast'
+import { periodPays } from './payments'
 import { milestones } from './milestones'
 import type { Loan } from './types'
 
@@ -97,6 +98,32 @@ export function loanActions(loan: Loan, today: string): Action[] {
         cta: { label: 'Tối ưu khoản vay', href: `${base}/so-sanh` },
       })
     }
+  }
+
+  // Lần trả đã ghi: chỉ nhắc khi người dùng đã bắt đầu theo dõi (có ít nhất một bản ghi).
+  if (loan.payments.length && canSchedule(loan) && (s === 'promo' || s === 'floating')) {
+    const n = loanNow(loan, today)
+    const pays = periodPays(loan, n.rows, n.unknown, today)
+    const overdue = pays.filter((p) => p.status === 'overdue')
+    const partial = pays.filter((p) => p.status === 'partial' && p.date < today)
+    if (overdue.length)
+      add({
+        key: 'pay-overdue',
+        level: 'high',
+        date: overdue[0].date,
+        title: overdue.length === 1 ? `Kỳ ${overdue[0].k} chưa ghi trả (${fmtVN(overdue[0].date)})` : `${overdue.length} kỳ đã qua hạn chưa ghi trả`,
+        reason: `${loan.name}: nếu đã trả, ghi lại để Floaty theo dõi đúng. Nếu chưa, liên hệ ngân hàng sớm để tránh phí phạt.`,
+        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
+      })
+    if (partial.length)
+      add({
+        key: 'pay-partial',
+        level: 'watch',
+        date: partial[0].date,
+        title: `Kỳ ${partial[0].k} mới ghi trả một phần`,
+        reason: `${loan.name}: đã ghi ${money(partial[0].paid)}, theo lịch là ${money(partial[0].expected ?? 0)}. Kiểm lại với sao kê ngân hàng.`,
+        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
+      })
   }
 
   const gaps = checklistItems(loan).filter((f) => loan.fields[f.key] === 'not_in_contract' || loan.fields[f.key] === 'empty')
