@@ -246,6 +246,27 @@ for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat', '#/vay/mau-n
   const o = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   ok(!o, `không tràn ngang trên 360px: ${h}`)
 }
+// Quét mọi màn của hai khoản mẫu: không lỗi, không tràn ngang, không có câu chữ cấm
+import { readFileSync } from 'node:fs'
+const banned = [...readFileSync(new URL('../src/domain/format.ts', import.meta.url), 'utf8').split('BANNED_PHRASES = [')[1].split(']')[0].matchAll(/'([^']+)'/g)].map((m) => m[1])
+const subs = ['', 'kiem', 'suc-khoe', 'lich-tra', 'moc', 'lai-moi', 'lich-su', 'da-tra', 'kich-ban', 'tra-them', 'so-sanh', 'bao-cao']
+for (const w of [360, 1280]) {
+  p = await page(w, 900)
+  await go(p, '#/mau')
+  for (const id of ['mau-nha', 'mau-xe']) {
+    for (const sub of subs) {
+      const h = `#/vay/${id}${sub ? '/' + sub : ''}`
+      await go(p, h)
+      const txt = (await p.locator('main').innerText()).toLowerCase()
+      const hit = banned.filter((b) => txt.includes(b))
+      if (hit.length) ok(false, `câu chữ cấm ở ${h}: ${hit.join(', ')}`)
+      if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) ok(false, `tràn ngang ${w}px: ${h}`)
+      if (txt.includes('nan') && /\bnan\b/.test(txt)) ok(false, `hiện NaN ở ${h}`)
+      if (/undefined/.test(txt)) ok(false, `hiện undefined ở ${h}`)
+    }
+  }
+  ok(true, `quét ${subs.length * 2} màn ở ${w}px`)
+}
 console.log('errors', errs)
 await b.close()
 process.exit(errs.length ? 1 : 0)
