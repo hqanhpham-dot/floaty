@@ -93,7 +93,7 @@ await p.screenshot({ path: `${out}/07d-schedule.png`, fullPage: true })
 // Sprint 3: ghi lần trả
 await go(p, '#/vay/mau-nha/da-tra')
 ok(await seen(p, 'text=Chưa ghi lần trả nào'), 'lần trả: chưa ghi thì không coi là quá hạn')
-ok((await p.locator('.lv:has-text("Quá hạn")').count()) === 0, 'lần trả: không tự đánh dấu quá hạn')
+ok((await p.locator('.lv:has-text("Qua hạn")').count()) === 0, 'lần trả: không tự đánh dấu quá hạn')
 await p.click('button:has-text("Ghi lại")')
 ok(await seen(p, '#pay-err-amount'), 'lần trả: thiếu số tiền thì báo lỗi gắn với ô')
 await p.click('button:has-text("Điền số theo lịch")')

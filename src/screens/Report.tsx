@@ -34,7 +34,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
       <div className="no-print">
         <Top back={`#/vay/${loan.id}`} where={loan.name} />
       </div>
-      <h1>Nhìn lại khoản vay</h1>
+      <h1>Tóm tắt khoản vay</h1>
 
       <section aria-labelledby="ins-h">
         <h2 id="ins-h">Điểm chính</h2>
@@ -44,7 +44,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
           </p>
         )}
         {ins.items.length === 0 ? (
-          <p className="hint">Khoản vay chưa giải ngân hoặc còn thiếu số, chưa có gì để nhìn lại.</p>
+          <p className="hint">Khoản vay chưa giải ngân hoặc còn thiếu số, nên chưa có gì để tóm tắt.</p>
         ) : (
           <div className="list">
             {ins.items.map((i) => (
@@ -163,7 +163,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
             <thead>
               <tr>
                 <th>Kỳ</th>
-                <th>Phải trả</th>
+                <th>Ước tính</th>
                 <th>Đã ghi</th>
                 <th>Trạng thái</th>
               </tr>
@@ -190,7 +190,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
               <tr>
                 <th>Lãi</th>
                 <th>Kỳ đầu sau ưu đãi</th>
-                <th>Tổng lãi cả kỳ</th>
+                <th>Tổng lãi cả thời hạn</th>
               </tr>
             </thead>
             <tbody>
@@ -210,9 +210,9 @@ export function ReportScreen({ loan }: { loan: Loan }) {
 
         <h3>Giả định và giới hạn</h3>
         <ul className="hint">
-          <li>Dư nợ và tiền trả là ước tính theo lịch, giả định mọi kỳ trước đã trả đủ và đúng hạn.</li>
+          <li>Dư nợ và tiền trả là số ước tính, coi như mọi kỳ trước đã trả đủ và đúng hạn. Số chính xác là số ngân hàng báo.</li>
           <li>Lãi tính theo số ngày thực tế, năm 365 ngày. Kỳ k đến hạn vào ngày giải ngân cộng k tháng.</li>
-          <li>Kịch bản giữ một mức lãi cố định tới hết hạn; thực tế lãi đổi theo kỳ điều chỉnh. Đây không phải dự báo.</li>
+          <li>Mỗi kịch bản giữ một mức lãi cố định tới hết hạn, còn thực tế lãi đổi theo kỳ điều chỉnh. Đây không phải dự báo.</li>
           <li>Số có thể lệch vài nghìn đồng so với ngân hàng do cách làm tròn.</li>
           <li>Floaty không kết nối ngân hàng. Mọi số liệu do người dùng tự nhập hoặc tự kiểm.</li>
         </ul>
