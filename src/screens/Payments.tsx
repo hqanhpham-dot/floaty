@@ -73,8 +73,8 @@ function PaymentsBody({
   const draft = { k: kNum, paidOn, amount: amt(amount), principal: amt(pr), interest: amt(it), fees: amt(fe) }
   const bad = (x: number | null) => x != null && Number.isNaN(x)
   const errs = checkPayment(draft, loan, today)
-  if (bad(draft.amount)) errs.amount = 'Chưa đọc được số tiền này.'
-  for (const f of ['principal', 'interest', 'fees'] as const) if (bad(draft[f])) errs[f] = 'Chưa đọc được số tiền này.'
+  if (bad(draft.amount)) errs.amount = 'Floaty chưa hiểu số tiền này. Bạn viết lại, ví dụ 12,8 triệu.'
+  for (const f of ['principal', 'interest', 'fees'] as const) if (bad(draft[f])) errs[f] = 'Floaty chưa hiểu số tiền này.'
   const err = (f: keyof typeof errs) =>
     tried && errs[f] ? (
       <p className="err" id={`pay-err-${f}`}>
@@ -136,15 +136,15 @@ function PaymentsBody({
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>Các lần trả</h1>
-      <p className="lead">Ghi lại sau mỗi lần trả để biết kỳ nào đã đủ, kỳ nào còn thiếu. Floaty không tự đánh dấu đã trả.</p>
+      <p className="lead">Sau mỗi lần trả, bạn ghi lại để biết kỳ nào đã đủ, kỳ nào còn thiếu. Floaty không tự đánh dấu là đã trả.</p>
 
       <div className="card" aria-live="polite">
         {sum.start == null ? (
-          <p style={{ margin: 0 }}>Chưa ghi lần trả nào. Các kỳ đã qua hiện là “Chưa ghi”, không bị tính là quá hạn.</p>
+          <p style={{ margin: 0 }}>Bạn chưa ghi lần trả nào. Các kỳ đã qua hiện là “Chưa ghi”, Floaty không coi là quá hạn.</p>
         ) : (
           <>
             <p style={{ margin: 0 }}>
-              Bắt đầu theo dõi từ kỳ {sum.start}. Đã ghi tổng <b>{money(sum.totalPaid)}</b>.
+              Bạn bắt đầu ghi từ kỳ {sum.start}. Tổng đã ghi: <b>{money(sum.totalPaid)}</b>.
             </p>
             <p className="hint">
               {(['paid', 'partial', 'overdue', 'recorded'] as const)
@@ -169,7 +169,7 @@ function PaymentsBody({
           {options.map((p) => (
             <option key={p.k} value={p.k}>
               Kỳ {p.k}, đến hạn {fmtVN(p.date)}
-              {p.expected != null ? `, phải trả ${money(p.expected)}` : ''} ({PAY_LABEL[p.status].toLowerCase()})
+              {p.expected != null ? `, khoảng ${money(p.expected)}` : ''} ({PAY_LABEL[p.status].toLowerCase()})
             </option>
           ))}
         </select>
@@ -197,13 +197,13 @@ function PaymentsBody({
         {draft.amount != null && draft.amount > 0 && <p className="hint">= {dong(draft.amount)}</p>}
         {target?.expected != null && amount.trim() === '' && (
           <button type="button" className="chip" style={{ marginTop: 8 }} onClick={() => setAmount(String(target.expected))}>
-            Điền số theo lịch: {money(target.expected)}
+            Điền số ước tính: {money(target.expected)}
           </button>
         )}
         {err('amount')}
         <details style={{ marginTop: 12 }}>
           <summary className="hint" style={{ cursor: 'pointer', fontWeight: 800 }}>
-            Tách gốc, lãi, phí theo biên lai (không bắt buộc)
+            Tách gốc, lãi, phí theo sao kê (không bắt buộc)
           </summary>
           {(
             [
@@ -242,7 +242,7 @@ function PaymentsBody({
               <LevelPill level={PILL[p.status]}>{PAY_LABEL[p.status]}</LevelPill>
             </div>
             <p>
-              Phải trả theo lịch: {p.expected == null ? 'chưa biết lãi' : money(p.expected)}
+              Ước tính: {p.expected == null ? 'chưa biết lãi' : money(p.expected)}
               {p.paid > 0 ? ` · đã ghi ${money(p.paid)}` : ''}
               {p.status === 'partial' && p.expected != null ? ` · còn thiếu khoảng ${money(p.expected - p.paid)}` : ''}
             </p>
@@ -269,8 +269,8 @@ function PaymentsBody({
         </button>
       )}
       <p className="note">
-        “Phải trả theo lịch” là số Floaty tính theo khoản vay bạn nhập, có thể lệch vài nghìn đồng so với ngân hàng. Dư nợ trên các màn khác
-        vẫn là ước tính theo lịch; các lần trả bạn ghi dùng để đối chiếu với sao kê, chưa thay cho số dư ngân hàng báo.
+        “Ước tính” là số Floaty tính từ thông tin khoản vay bạn nhập, có thể lệch vài nghìn đồng so với ngân hàng. Dư nợ trên các màn khác
+        vẫn là ước tính theo lịch. Các lần trả bạn ghi dùng để đối chiếu với sao kê, chưa thay được số dư ngân hàng báo.
       </p>
     </>
   )
@@ -300,11 +300,11 @@ export function ActualVsEstimateCard({ ave }: { ave: ReturnType<typeof actualVsE
         <p className="hint">
           Ở kỳ {ave.interestFlagged.map((x) => x.k).slice(0, 3).join(', ')}, tiền lãi bạn ghi theo sao kê khác số Floaty tính (ví dụ kỳ {ave.interestFlagged[0].k}: ngân hàng{' '}
           {money(ave.interestFlagged[0].interestRecorded!)}, Floaty {money(ave.interestFlagged[0].interestEstimated)}). Có thể lãi đã đổi mà bạn chưa ghi. Bạn xem thông báo
-          lãi gần nhất rồi ghi lại ở mục “Lãi mới”.
+          lãi gần nhất rồi ghi lại ở mục “Ghi lãi mới”.
         </p>
       )}
-      {ave.flagged.length === 0 && ave.interestFlagged.length === 0 && <p className="hint">Không kỳ nào lệch từ 50.000 đ hoặc 1% trở lên.</p>}
-      <p className="hint">Số ước tính tính từ thông tin bạn nhập, không phải số ngân hàng xác nhận. Khi có chênh, sao kê của ngân hàng là số đúng.</p>
+      {ave.flagged.length === 0 && ave.interestFlagged.length === 0 && <p className="hint">Không kỳ nào lệch từ 50.000 đ hoặc 1% trở lên, nên chưa có gì cần kiểm.</p>}
+      <p className="hint">Số ước tính được tính từ thông tin bạn nhập, không phải số ngân hàng xác nhận. Khi có chênh, số trên sao kê ngân hàng mới là số đúng.</p>
     </section>
   )
 }

@@ -38,8 +38,8 @@ export function RateScreen({ loan }: { loan: Loan }) {
   return (
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
-      <h1>Lãi ngân hàng áp dụng</h1>
-      <p className="lead">Khi ngân hàng báo lãi mới (tin nhắn, thư, ứng dụng), ghi lại ở đây. Floaty so với công thức trong hợp đồng bạn đã kiểm.</p>
+      <h1>Ghi lãi mới</h1>
+      <p className="lead">Khi ngân hàng báo lãi mới qua tin nhắn, thư hoặc ứng dụng, bạn ghi lại ở đây. Floaty dùng mức này để tính tiếp và so với công thức trong hợp đồng.</p>
       <div className="fld">
         <span className="lbl">Lãi ngân hàng báo</span>
         <div className="inrow">
@@ -52,7 +52,7 @@ export function RateScreen({ loan }: { loan: Loan }) {
         <div className="inrow">
           <input className="in sm" inputMode="decimal" value={pay} onChange={(e) => setPay(e.target.value)} placeholder="ví dụ 18,7 triệu" aria-invalid={pay.trim() !== '' && p == null} />
         </div>
-        {pay.trim() !== '' && p == null && <p className="err">Chưa đọc được số tiền này.</p>}
+        {pay.trim() !== '' && p == null && <p className="err">Floaty chưa hiểu số tiền này. Bạn viết lại, ví dụ 18,7 triệu.</p>}
         <span className="lbl" style={{ marginTop: 12 }}>
           <Term k="lai-co-so">Lãi cơ sở</Term> mới, nếu ngân hàng có báo (không bắt buộc)
         </span>
@@ -77,9 +77,9 @@ export function RateScreen({ loan }: { loan: Loan }) {
             <b>Chưa khớp với công thức trong hợp đồng</b>
             <p>
               Theo công thức: {pct(res.expected)}. Ngân hàng báo: {pct(r!)}, lệch {res.diff > 0 ? '+' : ''}
-              {pct(res.diff)}. Chênh lệch chưa có nghĩa là có sai sót: Floaty chỉ biết các số bạn đã nhập.
+              {pct(res.diff)}. Lệch chưa chắc là có sai sót, vì Floaty chỉ biết những số bạn đã nhập.
             </p>
-            <p style={{ fontWeight: 800, marginTop: 8 }}>Lý do có thể:</p>
+            <p style={{ fontWeight: 800, marginTop: 8 }}>Có thể vì:</p>
             <ul className="tips">
               <li>Lãi cơ sở đã đổi nhưng bạn chưa nhập mức mới (ô lãi cơ sở ở trên).</li>
               <li>Có khoản cộng thêm, ví dụ biên độ tăng khi không mua bảo hiểm qua ngân hàng.</li>
@@ -87,7 +87,7 @@ export function RateScreen({ loan }: { loan: Loan }) {
               <li>Ngày áp dụng khác ngày bạn nghĩ, hoặc một ô trong hợp đồng nhập chưa đúng.</li>
             </ul>
             <p>
-              Câu hỏi gợi ý: “Lãi mới của khoản vay tôi được tính từ lãi cơ sở bao nhiêu và biên độ bao nhiêu? Lãi cơ sở này công bố ở
+              Bạn có thể hỏi ngân hàng: “Lãi mới của khoản vay tôi được tính từ lãi cơ sở bao nhiêu và biên độ bao nhiêu? Lãi cơ sở này công bố ở
               đâu, áp dụng từ ngày nào? Có khoản cộng thêm nào không?”
             </p>
           </div>
@@ -118,7 +118,7 @@ function RateHistory({ loan, onDelete }: { loan: Loan; onDelete: (i: number) => 
           <div className="li">
             <span>
               <b>Chưa ghi lần nào</b>
-              <p>Mỗi lần ngân hàng đổi lãi, ghi lại để thấy lãi đi lên hay xuống và so với công thức trong hợp đồng.</p>
+              <p>Mỗi lần ngân hàng đổi lãi, bạn ghi lại để thấy lãi đang lên hay xuống và so với công thức trong hợp đồng.</p>
             </span>
           </div>
         </div>
@@ -163,7 +163,7 @@ function RateHistory({ loan, onDelete }: { loan: Loan; onDelete: (i: number) => 
                     {x.origin === 'offer' ? 'Con số ngân hàng chào khi bạn so gói vay, chưa phải thông báo lãi thật. Khi nhận thông báo, bạn ghi lại mức mới. ' : ''}
                     {x.payment ? `Ngân hàng báo trả ${money(x.payment)}/kỳ. ` : ''}
                     {x.baseRate != null ? `Lãi cơ sở ${pct(x.baseRate)}. ` : ''}
-                    {chk ? (chk.match ? 'Khớp công thức.' : `Công thức cho ${pct(chk.expected)}, lệch ${chk.diff > 0 ? '+' : ''}${pct(chk.diff)}.`) : 'Chưa đủ ô để so với công thức.'}
+                    {chk ? (chk.match ? 'Khớp với công thức.' : `Công thức cho ${pct(chk.expected)}, lệch ${chk.diff > 0 ? '+' : ''}${pct(chk.diff)}.`) : 'Chưa đủ số để so với công thức.'}
                   </p>
                 </span>
                 <button className="link" style={{ color: 'var(--mute)' }} onClick={() => onDelete(i)} aria-label={`Xoá lần ghi ${pct(x.rate)} ngày ${fmtVN(x.effectiveOn)}`}>
@@ -173,7 +173,7 @@ function RateHistory({ loan, onDelete }: { loan: Loan; onDelete: (i: number) => 
             )
           })}
       </div>
-      <p className="note">So với công thức dùng lãi cơ sở bạn ghi kèm lần đó, hoặc lãi cơ sở đang lưu nếu bạn không ghi.</p>
+      <p className="note">Khi so với công thức, Floaty dùng lãi cơ sở bạn ghi kèm lần đó. Nếu lần đó không ghi, Floaty dùng lãi cơ sở đang lưu trong khoản vay.</p>
     </section>
   )
 }
