@@ -17,7 +17,7 @@ describe('lãi đang áp dụng', () => {
   it('mức ghi cho ngày trong tương lai không phải lãi hiện tại', () => {
     expect(currentFloatRate(l, '2026-12-10')).toMatchObject({ rate: 13, source: 'log', effectiveOn: '2026-11-20' })
     expect(currentFloatRate(l, '2027-06-01')!.rate).toBe(15)
-    expect(upcomingRate(l, '2026-12-10')).toEqual({ rate: 15, effectiveOn: '2027-06-01' })
+    expect(upcomingRate(l, '2026-12-10')).toEqual({ rate: 15, effectiveOn: '2027-06-01', fromOffer: false })
   })
   it('lịch dùng mức tương lai từ đúng kỳ của nó', () => {
     const n = loanNow(l, '2026-12-10')

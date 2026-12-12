@@ -31,9 +31,9 @@ export function currentFloatRate(loan: Loan, today?: string): CurrentRate | null
 }
 
 /** Mức lãi người dùng đã ghi nhưng chưa tới ngày áp dụng. */
-export function upcomingRate(loan: Loan, today: string): { rate: number; effectiveOn: string } | null {
+export function upcomingRate(loan: Loan, today: string): { rate: number; effectiveOn: string; fromOffer: boolean } | null {
   const next = [...loan.rateLog].filter((x) => x.effectiveOn > today).sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))[0]
-  return next ? { rate: next.rate, effectiveOn: next.effectiveOn } : null
+  return next ? { rate: next.rate, effectiveOn: next.effectiveOn, fromOffer: next.origin === 'offer' } : null
 }
 
 /** Khoản vay đang chạy và đủ dữ liệu để lập lịch trả nợ. */

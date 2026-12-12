@@ -328,3 +328,6 @@ ol.checkin .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .tour ol a { text-decoration: none; color: inherit; display: block; }
 .tour ol b { display: block; color: var(--tomato); }
 .tour ol span { font-size: 14px; color: var(--ink2); }
+
+table.sch td .sub { display: block; font-size: 11.5px; color: var(--mute); font-weight: 700; white-space: nowrap; }
+table.sch td { white-space: nowrap; }
