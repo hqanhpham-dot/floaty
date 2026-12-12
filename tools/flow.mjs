@@ -44,12 +44,12 @@ await p.screenshot({ path: `${out}/03-loan.png`, fullPage: true })
 await p.click('text=Sức khoẻ khoản vay')
 await p.waitForURL(/suc-khoe/)
 await seen(p, 'h1:has-text("Sức khoẻ")')
-ok((await p.locator('.lv-unknown').count()) >= 2, 'sức khoẻ: tiêu chí thiếu dữ liệu ghi "Chưa đủ dữ liệu"')
+ok((await p.locator('.lv-unknown').count()) >= 2, 'sức khoẻ: tiêu chí thiếu dữ liệu ghi "Chưa đủ số"')
 await p.screenshot({ path: `${out}/04-health.png`, fullPage: true })
 
 // 4. Thu chi: nhập, thử biến động
 await go(p, '#/thu-chi')
-ok(await seen(p, 'text=Chưa đủ dữ liệu'), 'thu chi trống: chưa đủ dữ liệu')
+ok(await seen(p, 'text=Chưa đủ số'), 'thu chi trống: chưa đủ số')
 await p.fill('#cf-monthlyIncome', '40 triệu')
 await p.fill('#cf-livingCosts', '15 triệu')
 await p.fill('#cf-emergencyFund', '60 triệu')
@@ -134,7 +134,7 @@ await p.fill('#bank', 'Ngân hàng thử')
 await p.fill('input[aria-label="Số tiền vay"]', '1 tỷ')
 await p.screenshot({ path: `${out}/09-offer-edit.png`, fullPage: true })
 await p.click('text=Xem bảng so')
-ok(await seen(p, 'text=Chưa đủ dữ liệu để so sánh'), 'gói thiếu ô: chưa đủ dữ liệu để so')
+ok(await seen(p, 'text=Còn thiếu vài số để so'), 'gói thiếu ô: còn thiếu số để so')
 
 // 7. AI đọc hợp đồng mẫu, xác nhận, nguồn = hợp đồng
 await go(p, '#/them')

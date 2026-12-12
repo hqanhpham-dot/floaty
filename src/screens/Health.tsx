@@ -17,7 +17,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>Sức khoẻ khoản vay</h1>
       <p className="lead">
-        Năm điều đáng để mắt tới, mỗi điều kèm lý do bằng con số. Floaty không chấm điểm và không phán khoản vay tốt hay xấu.
+        Năm điều nên để mắt tới, mỗi điều có con số đi kèm. Floaty không chấm điểm và không kết luận khoản vay tốt hay xấu.
       </p>
       <p className="hint" style={{ marginBottom: 12 }}>
         {(['high', 'watch', 'good', 'unknown'] as const)
@@ -40,7 +40,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
           {(c.key === 'afford' || c.key === 'cash') && <p className="hint">Tính chung cho cả nhà, gồm mọi khoản vay bạn đã nhập.</p>}
           <details style={{ marginTop: 8 }}>
             <summary className="hint" style={{ cursor: 'pointer', fontWeight: 800 }}>
-              Cách tính
+              Floaty tính thế nào
             </summary>
             <p className="hint">{c.basis}</p>
           </details>
@@ -57,8 +57,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
         </section>
       ))}
       <p className="note">
-        Đây là chỉ số tham khảo Floaty tự tính từ số bạn nhập, không phải đánh giá tín dụng của ngân hàng hay CIC. Các mốc trong “Cách
-        tính” chỉ để nhắc bạn để ý, không phải quy định hay lời khuyên tài chính.
+        Đây là chỉ số tham khảo Floaty tự tính từ số bạn nhập, không phải đánh giá tín dụng của ngân hàng hay CIC. Các mốc trong “Floaty tính thế nào” chỉ để nhắc bạn để ý, không phải quy định hay lời khuyên tài chính.
       </p>
     </>
   )

@@ -24,10 +24,10 @@ export interface Criterion {
 }
 
 export const LEVEL_LABEL: Record<Level, string> = {
-  good: 'Tốt',
-  watch: 'Cần chú ý',
-  high: 'Rủi ro cao',
-  unknown: 'Chưa đủ dữ liệu',
+  good: 'Ổn',
+  watch: 'Cần để ý',
+  high: 'Nên xem kỹ',
+  unknown: 'Chưa đủ số',
 }
 
 const RANK: Record<Level, number> = { unknown: 0, good: 1, watch: 2, high: 3 }
@@ -65,12 +65,12 @@ const CASHFLOW = '#/thu-chi'
 export function affordability(h: Household): Criterion {
   const c: Criterion = {
     key: 'afford',
-    why: 'Khi phần lớn thu nhập đi trả nợ, chỉ cần lãi tăng hay thu nhập giảm một chút là dễ trễ hạn.',
+    why: 'Khi phần lớn thu nhập dành để trả nợ, chỉ cần lãi tăng hay thu nhập giảm một chút là bạn dễ trả trễ.',
     title: 'Tiền trả so với thu nhập',
     level: 'unknown',
     reason: '',
     basis:
-      'Tỷ lệ = tiền trả nợ cao nhất trong 12 tháng tới / thu nhập. Mốc 30% là lời khuyên báo chí hay trích (Báo Đầu Tư 29/11/2026). Mốc 50% là mốc Floaty đặt: hơn nửa thu nhập dành để trả nợ.',
+      'Tỷ lệ = tiền trả nợ cao nhất trong 12 tháng tới / thu nhập. Mốc 30% là mức báo chí hay nhắc tới (Báo Đầu Tư 29/11/2026). Mốc 50% là mốc Floaty tự đặt: hơn nửa thu nhập dành để trả nợ.',
     actions: [],
   }
   if (!h.income) {
@@ -79,7 +79,7 @@ export function affordability(h: Household): Criterion {
     return c
   }
   if (h.obligations === 0) {
-    c.reason = h.partial ? 'Chưa tính được tiền trả vì các khoản vay chưa biết lãi sau ưu đãi.' : 'Chưa có khoản vay nào đang chạy để tính.'
+    c.reason = h.partial ? 'Floaty chưa tính được tiền trả vì các khoản vay chưa có lãi sau ưu đãi.' : 'Chưa có khoản vay nào đang chạy để tính.'
     return c
   }
   const ratio = h.obligations / h.income
@@ -111,7 +111,7 @@ export function cashSafety(h: Household, profile: Profile): Criterion {
     actions: [{ label: 'Mở thu chi', href: CASHFLOW }],
   }
   if (!h.income || h.living == null) {
-    c.reason = 'Cần thu nhập và chi tiêu hằng tháng thì mới biết trả nợ xong còn lại bao nhiêu.'
+    c.reason = 'Bạn nhập thu nhập và chi tiêu hằng tháng để biết trả nợ xong còn lại bao nhiêu.'
     return c
   }
   const left = h.income - h.living - h.otherFixed - h.obligations
@@ -133,25 +133,25 @@ export function rateRisk(loan: Loan, today: string): Criterion {
   const base = `#/vay/${loan.id}`
   const c: Criterion = {
     key: 'rate',
-    why: 'Sau ưu đãi lãi thả nổi theo thị trường. Biết trước tiền trả có thể tăng bao nhiêu giúp bạn chuẩn bị sớm.',
+    why: 'Sau ưu đãi, lãi thả nổi theo thị trường. Biết trước tiền trả có thể tăng bao nhiêu giúp bạn chuẩn bị sớm.',
     title: 'Nếu lãi tăng',
     level: 'unknown',
     reason: '',
-    basis: `So tiền trả kỳ tới với tiền trả sau lần lãi đổi tới, nếu lãi cao hơn mức hiện tại ${STRESS} điểm. Năm 2026 lãi sau ưu đãi đã tăng 2–3 điểm (Báo Đầu Tư 29/11/2026). Dưới 10% là tốt, 10–25% cần chú ý, từ 25% là rủi ro cao: mốc Floaty đặt.`,
+    basis: `So tiền trả kỳ tới với tiền trả sau lần lãi đổi tới, nếu lãi cao hơn mức hiện tại ${STRESS} điểm. Năm 2026 lãi sau ưu đãi đã tăng 2–3 điểm (Báo Đầu Tư 29/11/2026). Dưới 10% là ổn, 10–25% là cần để ý, từ 25% là nên xem kỹ. Đây là mốc Floaty tự đặt.`,
     actions: [],
   }
   if (!canSchedule(loan)) {
-    c.reason = 'Thiếu số tiền vay, kỳ hạn, cách trả hoặc lãi ưu đãi.'
+    c.reason = 'Còn thiếu số tiền vay, thời hạn vay, cách trả nợ hoặc lãi ưu đãi.'
     c.actions = [{ label: 'Nhập tiếp', href: `${base}/nhap/0` }]
     return c
   }
   const s = loanState(loan, today)
   const cr = currentFloatRate(loan, today)
   if (!cr) {
-    c.reason = 'Chưa biết hết ưu đãi lãi bao nhiêu: còn thiếu lãi cơ sở hoặc biên độ.'
+    c.reason = 'Floaty chưa biết lãi sau ưu đãi vì còn thiếu lãi cơ sở hoặc biên độ.'
     c.actions = [
       { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
-      { label: 'Câu hỏi cho ngân hàng', href: `${base}/kiem` },
+      { label: 'Xem câu hỏi cho ngân hàng', href: `${base}/kiem` },
     ]
     return c
   }
@@ -176,7 +176,7 @@ export function rateRisk(loan: Loan, today: string): Criterion {
   const when = idx === pm && due < pm ? `sau khi hết ưu đãi (${fmtVN(later.date)})` : `ở kỳ ${fmtVN(later.date)}`
   c.reason = `Nếu lãi lên ${pct(cr.rate + STRESS)}, tiền trả ${when} khoảng ${money(later.payment)}, ${inc >= 0 ? 'cao hơn' : 'thấp hơn'} kỳ tới ${money(Math.abs(later.payment - now.payment))} (${Math.round(Math.abs(inc) * 100)}%).`
   if (cr.source === 'formula' && loan.fields.floorRate === 'not_in_contract') c.reason += ' Hợp đồng không ghi lãi sàn.'
-  c.actions = [{ label: 'Mô phỏng lãi suất', href: `${base}/kich-ban` }]
+  c.actions = [{ label: 'Thử lãi lên xuống', href: `${base}/kich-ban` }]
   if (s === 'floating') c.actions.push({ label: 'Ghi lãi mới', href: `${base}/lai-moi` })
   if (!isConfirmed(loan, 'margin')) c.actions.push({ label: 'Hỏi lại biên độ', href: `${base}/kiem` })
   return c
@@ -186,16 +186,16 @@ export function feeRisk(loan: Loan, today: string): Criterion {
   const base = `#/vay/${loan.id}`
   const c: Criterion = {
     key: 'fees',
-    why: 'Phí trả trước hạn quyết định trả bớt gốc hay chuyển ngân hàng có đáng không, và thường giảm dần theo năm.',
+    why: 'Phí trả trước hạn ảnh hưởng nhiều tới chuyện trả bớt gốc hay chuyển ngân hàng có đáng không. Phí này thường giảm dần theo năm.',
     title: 'Phí nếu trả sớm',
     level: 'unknown',
     reason: '',
-    basis: 'Dựa trên phí trả trước hạn đang áp dụng và các khoản phí khác khi tất toán. Từ 2% trở lên là mốc Floaty đặt để nhắc: trả bớt hay chuyển ngân hàng lúc này tốn đáng kể.',
-    actions: [{ label: 'Tối ưu khoản vay', href: `${base}/so-sanh` }],
+    basis: 'Dựa trên phí trả trước hạn đang áp dụng và các khoản phí khác khi tất toán. Từ 2% trở lên là mốc Floaty tự đặt để nhắc rằng trả bớt hay chuyển ngân hàng lúc này tốn đáng kể.',
+    actions: [{ label: 'So giữ, trả bớt, chuyển', href: `${base}/so-sanh` }],
   }
   if (!isConfirmed(loan, 'prepayFees')) {
-    c.reason = 'Chưa biết trả nợ sớm thì mất phí bao nhiêu.'
-    c.actions = [{ label: 'Câu hỏi cho ngân hàng', href: `${base}/kiem` }]
+    c.reason = 'Floaty chưa biết trả nợ sớm thì mất phí bao nhiêu.'
+    c.actions = [{ label: 'Xem câu hỏi cho ngân hàng', href: `${base}/kiem` }]
     return c
   }
   const k = Math.max(1, periodsDue(loan, today) + 1)
@@ -231,7 +231,7 @@ export function dataQuality(loan: Loan): Criterion {
   const notes: string[] = []
   if (!canSchedule(loan)) {
     c.level = 'high'
-    notes.push('Thiếu thông tin cơ bản nên các đánh giá khác chưa đầy đủ.')
+    notes.push('Còn thiếu thông tin cơ bản, nên các mục khác chưa đầy đủ.')
     c.actions.push({ label: 'Nhập tiếp', href: `${base}/nhap/0` })
   }
   if (ai) {
