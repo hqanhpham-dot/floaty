@@ -84,7 +84,7 @@ export function affordability(h: Household): Criterion {
   }
   const ratio = h.obligations / h.income
   c.level = ratio <= 0.3 ? 'good' : ratio <= 0.5 ? 'watch' : 'high'
-  c.reason = `Tháng nặng nhất trong năm tới, bạn trả khoảng ${money(h.obligations)}, tức ${Math.round(ratio * 100)}% thu nhập.`
+  c.reason = `Tháng phải trả nhiều nhất trong năm tới, bạn trả khoảng ${money(h.obligations)}, tức ${Math.round(ratio * 100)}% thu nhập.`
   if (h.partial) c.reason += ' Chưa tính phần sau ưu đãi của khoản vay chưa biết lãi.'
   c.actions =
     c.level === 'good'
