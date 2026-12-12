@@ -70,7 +70,7 @@ export function Checklist({ loan }: { loan: Loan }) {
       track('questions_copied', { loanId: loan.id, n: ask.length })
       say('Đã chép câu hỏi')
     } catch {
-      say('Không chép được, bạn bôi đen để chép nhé')
+      say('Trình duyệt chưa cho chép tự động. Bạn bôi đen đoạn câu hỏi để chép.')
     }
   }
   return (
@@ -79,7 +79,7 @@ export function Checklist({ loan }: { loan: Loan }) {
       <h1>Kiểm hợp đồng</h1>
       <p className="lead">
         {cs.length - ask.length}/{cs.length} điều khoản đã rõ.{' '}
-        {ask.length ? 'Chỗ nào chưa rõ thì hỏi ngân hàng trước khi ký, hoặc trước ngày hết ưu đãi.' : 'Bạn đã có đủ các con số quan trọng.'} Bấm vào từng dòng để xem
+        {ask.length ? 'Chỗ nào chưa rõ, bạn hỏi ngân hàng trước khi ký hoặc trước ngày hết ưu đãi.' : 'Bạn đã có đủ các con số quan trọng.'} Bấm vào từng dòng để xem
         nghĩa là gì và nên hỏi gì.
       </p>
       {groups.map((g) => {
@@ -107,7 +107,7 @@ export function Checklist({ loan }: { loan: Loan }) {
       )}
       <p className="note">
         Thông tư 39/2016/TT-NHNN yêu cầu hợp đồng ghi nguyên tắc, các yếu tố xác định lãi và thời điểm điều chỉnh, các loại phí và mức phí. Floaty chỉ giải
-        thích và gợi ý câu hỏi, không đánh giá điều khoản nào đúng hay sai luật. Cần ý kiến pháp lý, hãy hỏi luật sư hoặc ngân hàng.
+        thích và gợi ý câu hỏi, không đánh giá điều khoản nào đúng hay sai luật. Nếu cần ý kiến pháp lý, bạn hỏi luật sư hoặc ngân hàng.
       </p>
       {toast}
     </>

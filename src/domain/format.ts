@@ -54,4 +54,9 @@ export const BANNED_PHRASES = [
   'lãi sẽ giảm',
   'được duyệt',
   'đối tác ngân hàng',
+  // Giọng văn: tránh câu sáo kiểu máy
+  'tuyệt vời',
+  'đừng lo',
+  'đồng hành cùng bạn',
+  'chúc mừng',
 ]

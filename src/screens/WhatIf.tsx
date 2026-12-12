@@ -45,7 +45,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
     startAfter: due + Number(startIn),
     mode,
   })
-  const rateErr = rate.trim() === '' ? 'Nhập lãi giả định sau ưu đãi.' : r == null || r < 0 || r > 40 ? 'Nhập một mức từ 0 tới 40%/năm.' : null
+  const rateErr = rate.trim() === '' ? 'Nhập mức lãi sau ưu đãi bạn muốn thử.' : r == null || r < 0 || r > 40 ? 'Nhập một mức từ 0 tới 40%/năm.' : null
   const offsets = [0, 3, 6, 12, 24].filter((o) => first + o < loan.termMonths)
 
   return (
@@ -56,7 +56,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
 
       <div className="fld">
         <label className="lbl" htmlFor="wi-rate">
-          Lãi giả định sau ưu đãi
+          Lãi sau ưu đãi để tính thử
         </label>
         <div className="inrow">
           <input id="wi-rate" className="in sm" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} aria-invalid={rateErr != null} aria-describedby={rateErr ? 'wi-rate-err' : undefined} />
@@ -68,7 +68,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
           </p>
         )}
         <span className="lbl" style={{ marginTop: 12 }}>
-          Thử thêm lãi tăng
+          Nếu lãi tăng thêm
         </span>
         <div className="seg" role="group" aria-label="Lãi tăng thêm">
           {[0, 1, 2, 4].map((d) => (
@@ -119,17 +119,17 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
         </span>
         <div className="seg" role="group" aria-label="Cách ngân hàng tính lại">
           <button type="button" className={mode === 'shorter_term' ? 'on' : ''} aria-pressed={mode === 'shorter_term'} onClick={() => setMode('shorter_term')}>
-            Rút ngắn kỳ hạn
+            Rút ngắn thời hạn
             <br />
             <small>tiền mỗi kỳ gần như cũ</small>
           </button>
           <button type="button" className={mode === 'lower_payment' ? 'on' : ''} aria-pressed={mode === 'lower_payment'} onClick={() => setMode('lower_payment')}>
             Giảm tiền mỗi kỳ
             <br />
-            <small>giữ kỳ hạn</small>
+            <small>giữ thời hạn</small>
           </button>
         </div>
-        <p className="hint">Mỗi ngân hàng làm một kiểu, có nơi cho bạn chọn. Hỏi ngân hàng trước khi trả.</p>
+        <p className="hint">Mỗi ngân hàng làm một kiểu, có nơi cho bạn chọn. Bạn hỏi ngân hàng trước khi trả.</p>
       </div>
 
       {rateErr ? null : !res.ok ? (
@@ -141,7 +141,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
         <>
           <div className="cmp">
             <h3>Nếu trả thêm như trên</h3>
-            <p className="total">{res.interestSaved > 0 ? `Bớt ${money(res.interestSaved)} tiền lãi` : 'Chưa bớt được lãi'}</p>
+            <p className="total">{res.interestSaved > 0 ? `Ước tính bớt khoảng ${money(res.interestSaved)} tiền lãi` : 'Chưa bớt được lãi'}</p>
             <dl>
               <dt>Xong nợ</dt>
               <dd>
@@ -152,7 +152,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
               <dd>{money(res.plan.extra)}</dd>
               <dt>Phí trả trước hạn</dt>
               <dd>{money(res.plan.fees)}</dd>
-              <dt>Bớt lãi sau khi trừ phí</dt>
+              <dt>Bớt được sau khi trừ phí</dt>
               <dd>{money(res.interestSaved - res.plan.fees)}</dd>
               <dt>Tổng lãi còn lại</dt>
               <dd>{money(res.plan.interest)}</dd>
@@ -179,15 +179,16 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
             </dl>
           </div>
           <details className="card" style={{ boxShadow: 'none' }}>
-            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Các giả định đang dùng</summary>
+            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì</summary>
             <ul className="hint">
               <li>
                 Lãi sau ưu đãi {pct(r ?? 0)}
-                {delta ? ` + ${delta} điểm` : ''} giữ nguyên tới hết hạn; kỳ đã có mức bạn ghi thì dùng mức đó{delta ? ' cộng thêm' : ''}.
+                {delta ? ` + ${delta} điểm` : ''} giữ nguyên tới hết hạn. Kỳ nào bạn đã ghi lãi thì dùng mức đó{delta ? ' cộng thêm' : ''}.
               </li>
-              <li>{due} kỳ đã tới hạn được coi là đã trả đủ, đúng hạn. Tính từ kỳ {res.from + 1}.</li>
-              <li>Phí trả trước hạn theo bậc phí bạn đã nhập, tính theo năm vay của kỳ kế tiếp lần trả thêm.</li>
-              <li>Chưa tính giá trị của tiền theo thời gian, hay tiền lời nếu bạn để số tiền đó làm việc khác.</li>
+              <li>{due} kỳ đã tới hạn được coi như đã trả đủ, đúng hạn. Floaty tính từ kỳ {res.from + 1}.</li>
+              <li>Phí trả trước hạn theo bậc phí bạn đã nhập, tính theo năm vay của kỳ ngay sau lần trả thêm.</li>
+              <li>Floaty chưa tính tiền lời bạn có thể có nếu dùng số tiền đó vào việc khác, như gửi tiết kiệm.</li>
+            <li>Tiền lãi bớt được là ước tính, không phải con số ngân hàng cam kết.</li>
             </ul>
           </details>
         </>
