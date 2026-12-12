@@ -119,9 +119,9 @@ export function compareOffers(offers: Offer[], delta = 2): OfferCompare {
   const results = offers.map((o) => offerResult(o, delta))
   const warnings: string[] = []
   if (new Set(offers.map((o) => o.principal)).size > 1 || new Set(offers.map((o) => o.termMonths)).size > 1)
-    warnings.push('Số tiền vay hoặc thời hạn khác nhau, nên tổng tiền lãi và tổng chi phí không so trực tiếp được. Tiền trả mỗi tháng vẫn so được.')
+    warnings.push('Số tiền vay hoặc thời hạn vay của các gói khác nhau, nên tổng tiền lãi và tổng chi phí không so thẳng được. Tiền trả mỗi tháng vẫn so được.')
   const pm = new Set(offers.map((o) => o.promo.reduce((s, t) => s + t.months, 0)))
-  if (pm.size > 1) warnings.push('Thời gian ưu đãi khác nhau: gói ưu đãi ngắn sẽ sang lãi thả nổi sớm hơn.')
+  if (pm.size > 1) warnings.push('Thời gian ưu đãi khác nhau: gói có ưu đãi ngắn hơn sẽ sang lãi thả nổi sớm hơn.')
 
   const t: string[] = []
   const byFirst = [...results].sort((a, b) => a.firstPayment - b.firstPayment)
@@ -140,11 +140,11 @@ export function compareOffers(offers: Offer[], delta = 2): OfferCompare {
     const byStress = [...results].sort((a, b) => a.stress.totalCost - b.stress.totalCost)
     const sgap = byStress[byStress.length - 1].stress.totalCost - byStress[0].stress.totalCost
     t.push(
-      `Cả kỳ vay, nếu lãi cơ sở giữ nguyên: ${name(byCost[0].offer)} tốn ít hơn ${name(byCost[byCost.length - 1].offer)} khoảng ${money(gap)}. Nếu lãi cơ sở tăng ${delta} điểm: ${name(byStress[0].offer)} tốn ít hơn ${name(byStress[byStress.length - 1].offer)} khoảng ${money(sgap)}.`,
+      `Cả thời hạn vay, nếu lãi cơ sở giữ nguyên: ${name(byCost[0].offer)} ước tính tốn ít hơn ${name(byCost[byCost.length - 1].offer)} khoảng ${money(gap)}. Nếu lãi cơ sở tăng ${delta} điểm: ${name(byStress[0].offer)} tốn ít hơn ${name(byStress[byStress.length - 1].offer)} khoảng ${money(sgap)}.`,
     )
   }
   const fees = results.map((r) => r.offer.prepayFees.map((f) => `năm ${f.fromYear}+ ${pct(f.pct)}`).join(', '))
-  if (new Set(fees).size > 1) t.push(`Phí trả trước khác nhau: ${results.map((r, i) => `${name(r.offer)} (${fees[i]})`).join('; ')}. Điều này quan trọng nếu bạn định trả bớt hoặc chuyển ngân hàng sớm.`)
+  if (new Set(fees).size > 1) t.push(`Phí trả trước khác nhau: ${results.map((r, i) => `${name(r.offer)} (${fees[i]})`).join('; ')}. Điều này đáng để ý nếu bạn định trả bớt hoặc chuyển ngân hàng sớm.`)
   return { ok: true, results, warnings, tradeoffs: t }
 }
 

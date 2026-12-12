@@ -27,15 +27,15 @@ export function OffersList() {
       <p className="hi">Trước khi ký</p>
       <h1>So các gói vay</h1>
       <p className="lead">
-        Nhập các gói ngân hàng chào, Floaty tính cho tất cả theo cùng một cách. Floaty không chấm gói nào hơn, chỉ cho bạn
-        thấy mỗi gói được gì, mất gì.
+        Nhập các gói ngân hàng chào, Floaty tính tất cả theo cùng một cách. Floaty không chấm gói nào tốt hơn, chỉ cho bạn thấy mỗi gói lợi ở đâu,
+        tốn ở đâu.
       </p>
       {offers.length === 0 ? (
         <div className="list">
           <div className="li">
             <span>
               <b>Chưa có gói vay nào</b>
-              <p>Cần ít nhất 2 gói. Số liệu lấy từ bảng tư vấn hoặc bản hợp đồng nháp ngân hàng gửi.</p>
+              <p>Bạn cần ít nhất 2 gói để so. Số liệu lấy từ bảng tư vấn hoặc bản hợp đồng nháp ngân hàng gửi.</p>
             </span>
           </div>
         </div>
@@ -74,7 +74,7 @@ export function OffersList() {
           Thử với hai gói mẫu
         </button>
       )}
-      <p className="note">Hai gói mẫu lấy từ tin báo tháng 12/2026 (Dân Trí, Thương gia). Lãi có thể đã đổi; hỏi lại ngân hàng trước khi quyết.</p>
+      <p className="note">Hai gói mẫu lấy từ tin báo tháng 12/2026 (Dân Trí, Thương gia). Lãi có thể đã đổi, bạn hỏi lại ngân hàng trước khi quyết định.</p>
     </>
   )
 }
@@ -82,7 +82,7 @@ export function OffersList() {
 function SourcePick({ value, onChange }: { value: OfferSource; onChange: (s: OfferSource) => void }) {
   return (
     <div className="src" role="group" aria-label="Nguồn số liệu">
-      Nguồn:
+      Số này lấy từ:
       {(['contract', 'bank', 'self', 'unknown'] as OfferSource[]).map((s) => (
         <button key={s} type="button" className={value === s ? 'on' : ''} aria-pressed={value === s} onClick={() => onChange(s)}>
           {SOURCE_LABEL[s]}
@@ -149,7 +149,7 @@ export function OfferEdit({ offer }: { offer: Offer }) {
     <>
       <Top back="#/goi-vay" where="Gói vay" />
       <h1>{o.bank.trim() || 'Gói vay mới'}</h1>
-      <p className="lead">Chưa biết ô nào thì cứ để “Chưa rõ”. Bấm vào nguồn để nhớ con số này lấy từ đâu.</p>
+      <p className="lead">Ô nào chưa biết thì để “Chưa rõ”. Chọn nguồn để sau này nhớ con số lấy từ đâu.</p>
       {o.note && (
         <div className="warn-box" style={{ marginTop: 0, marginBottom: 12, background: 'var(--sky-s)' }}>
           <b>Số này lấy từ đâu</b>
@@ -192,7 +192,7 @@ export function OfferEdit({ offer }: { offer: Offer }) {
       </>, 'bien-do')}
       {row('afterRate', <>
         <NumIn label="Lãi sau ưu đãi ngân hàng báo" init={rs(o.afterRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ afterRate: v }, 'afterRate', v == null ? 'unknown' : undefined)} unit="%" placeholder="ví dụ 11,5" />
-        <p className="hint">Điền ô này nếu ngân hàng chỉ nói “sau ưu đãi khoảng 11,5%” mà chưa tách lãi cơ sở và biên độ. Có đủ lãi cơ sở và biên độ thì Floaty dùng công thức.</p>
+        <p className="hint">Điền ô này nếu ngân hàng chỉ nói “sau ưu đãi khoảng 11,5%” mà chưa tách lãi cơ sở và biên độ. Nếu có đủ lãi cơ sở và biên độ, Floaty dùng công thức thay cho con số này.</p>
       </>)}
       {row('floorRate', <>
         <NumIn label="Lãi sàn" init={rs(o.floorRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ floorRate: v }, 'floorRate')} unit="%" placeholder="để trống nếu không có" />
@@ -232,7 +232,7 @@ export function OfferEdit({ offer }: { offer: Offer }) {
 
       {miss.length > 0 ? (
         <div className="warn-box">
-          <b>Còn thiếu để so</b>
+          <b>Còn thiếu vài số để so</b>
           <p>{miss.join(', ')}.</p>
         </div>
       ) : (
@@ -244,8 +244,8 @@ export function OfferEdit({ offer }: { offer: Offer }) {
         Xem bảng so
       </a>
       <details className="card" style={{ marginTop: 16 }}>
-        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Đã chọn gói này? Chuyển thành khoản vay để theo dõi</summary>
-        <p className="hint">Các ô đã biết được chép sang và giữ nguồn. Khoản vay ở trạng thái “Chưa ký” đến khi bạn nhập ngày giải ngân.</p>
+        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Đã chọn gói này? Chuyển thành khoản vay để theo dõi tiếp</summary>
+        <p className="hint">Các ô đã biết, kể cả lãi sau ưu đãi, bảo hiểm và chi phí một lần, được chép sang kèm nguồn. Khoản vay ở trạng thái “Chưa giải ngân” cho tới khi bạn nhập ngày giải ngân.</p>
         <div className="acts">
           <button className="chip" onClick={() => toLoan('home')}>
             Khoản vay mua nhà
@@ -282,7 +282,7 @@ export function OffersCompare() {
     return (
       <>
         <Top back="#/goi-vay" where="So gói vay" />
-        <h1>Chưa đủ dữ liệu để so sánh</h1>
+        <h1>Còn thiếu vài số để so</h1>
         <div className="list">
           {c.missing.map((m) => (
             <div key={m.bank} className="li">
@@ -307,19 +307,19 @@ export function OffersCompare() {
     ['Lãi sau ưu đãi', (i) => <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</>],
     ['Trả tháng đầu', (i) => money(R[i].firstPayment)],
     ['Trả tháng đầu sau ưu đãi', (i) => (R[i].firstFloatPayment == null ? '—' : money(R[i].firstFloatPayment!))],
-    ['Lãi trong ưu đãi', (i) => money(R[i].promoInterest)],
-    ['Lãi sau ưu đãi', (i) => money(R[i].afterInterest)],
+    ['Tiền lãi trong ưu đãi', (i) => money(R[i].promoInterest)],
+    ['Tiền lãi sau ưu đãi', (i) => money(R[i].afterInterest)],
     ['Tổng tiền lãi', (i) => money(R[i].totalInterest)],
     ['Tổng phí', (i) => <>{money(R[i].fees)}{src(R[i].offer, 'upfrontFees')}</>],
-    ['Tổng chi phí khoản vay', (i) => <b>{money(R[i].totalCost)}</b>],
-    [`Lãi sau ưu đãi +${STRESS} điểm: trả tháng đầu sau ưu đãi`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
-    [`Lãi sau ưu đãi +${STRESS} điểm: tổng chi phí`, (i) => money(R[i].stress.totalCost)],
+    ['Tổng chi phí khoản vay (ước tính)', (i) => <b>{money(R[i].totalCost)}</b>],
+    [`Nếu lãi tăng thêm ${STRESS} điểm: tháng đầu sau ưu đãi`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
+    [`Nếu lãi tăng thêm ${STRESS} điểm: tổng chi phí`, (i) => money(R[i].stress.totalCost)],
   ]
 
   return (
     <>
       <Top back="#/goi-vay" where="So gói vay" />
-      <h1>Mỗi gói được gì, mất gì</h1>
+      <h1>Mỗi gói lợi ở đâu, tốn ở đâu</h1>
       {c.warnings.map((w) => (
         <div key={w} className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
           <p style={{ margin: 0 }}>{w}</p>
@@ -358,7 +358,7 @@ export function OffersCompare() {
       <p className="hint">Nguồn: HĐ = hợp đồng, NH = ngân hàng báo (lời tư vấn, tờ chào gói, thông báo), Tự = tự nhập, ? = chưa rõ.</p>
 
       <section className="sec">
-        <h2>Sự đánh đổi</h2>
+        <h2>Khác nhau ở đâu</h2>
         <div className="list">
           {c.tradeoffs.map((t) => (
             <div key={t} className="li">
@@ -370,11 +370,11 @@ export function OffersCompare() {
         </div>
       </section>
       <details className="card" style={{ marginTop: 16 }}>
-        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Cách tính</summary>
+        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty tính thế nào</summary>
         <p className="hint">
           Lãi sau ưu đãi = lãi cơ sở + biên độ, không thấp hơn lãi sàn nếu có, giữ cố định cả kỳ để so. Lãi tính theo số ngày thực tế / 365 trên dư
           nợ. Tổng phí = phí bảo hiểm mỗi năm × số năm vay + chi phí một lần. Phí trả trước chỉ phát sinh nếu bạn trả trước, nên không cộng vào tổng.
-          Thực tế lãi cơ sở thay đổi theo từng kỳ; dòng “+{STRESS} điểm” cho thấy độ nhạy, không phải dự báo.
+          Thực tế lãi cơ sở đổi theo từng kỳ. Dòng “tăng thêm {STRESS} điểm” chỉ để bạn thấy nếu lãi lên thì tốn thêm bao nhiêu, không phải dự báo.
         </p>
       </details>
       <p className="note">Floaty không xếp hạng ngân hàng và không nhận tiền giới thiệu từ ngân hàng nào.</p>
