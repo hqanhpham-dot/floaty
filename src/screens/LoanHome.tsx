@@ -176,7 +176,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
         <a className="tile" href={`${base}/lai-moi`}>
           <i aria-hidden="true" style={{ background: 'var(--coral-s)' }}>%</i>
-          <b>Lịch sử lãi</b>
+          <b>Lãi mới</b>
           <span>{loan.rateLog.length ? `${loan.rateLog.length} lần ghi` : 'Ghi khi ngân hàng báo đổi lãi'}</span>
         </a>
         <a className="tile" href={`${base}/lich-su`}>

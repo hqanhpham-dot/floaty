@@ -19,7 +19,7 @@ export type PayStatus = 'paid' | 'partial' | 'overdue' | 'upcoming' | 'not_track
 export const PAY_LABEL: Record<PayStatus, string> = {
   paid: 'Đã trả',
   partial: 'Trả một phần',
-  overdue: 'Quá hạn',
+  overdue: 'Qua hạn, chưa ghi',
   upcoming: 'Sắp tới',
   not_tracked: 'Chưa ghi',
   recorded: 'Đã ghi',
