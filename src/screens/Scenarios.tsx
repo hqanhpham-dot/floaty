@@ -5,7 +5,7 @@ import { floatingRate, round2, scenario, schedule } from '../domain/calc'
 import { fmtVN } from '../domain/dates'
 import { money, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
-import { Estimate, Mascot, Top } from '../ui/parts'
+import { Estimate, Mascot, Top, NeedBasics } from '../ui/parts'
 
 const COLORS = ['var(--sky)', 'var(--butter)', 'var(--coral)']
 
@@ -28,18 +28,15 @@ export function Scenarios({ loan }: { loan: Loan }) {
         <Top back={`#/vay/${loan.id}`} where={loan.name} />
         <div className="hero">
           <Mascot size={110} mood="think" />
-          <h1>Cần thêm vài ô</h1>
-          <p className="lead">Để tính kịch bản, Floaty cần số tiền vay, kỳ hạn, cách trả nợ và lãi ưu đãi đã được bạn xác nhận.</p>
-          <a className="btn" href={`#/vay/${loan.id}/nhap/0`}>
-            Nhập tiếp
-          </a>
+          <h1>Thử lãi lên xuống</h1>
+          <NeedBasics loanId={loan.id} why="thử các mức lãi" />
         </div>
       </>
     )
 
   const labels = formula
-    ? ['Theo công thức hiện tại', 'Lãi cơ sở tăng 2 điểm', 'Lãi cơ sở tăng 4 điểm']
-    : ['Mức 1, bạn tự đặt', 'Mức 2, bạn tự đặt', 'Mức 3, bạn tự đặt']
+    ? ['Theo công thức, lãi cơ sở như hiện nay', 'Nếu lãi cơ sở tăng 2 điểm', 'Nếu lãi cơ sở tăng 4 điểm']
+    : ['Mức giả định 1', 'Mức giả định 2', 'Mức giả định 3']
   const parsed = rates.map((s) => parseRate(s))
   const results = parsed.map((r) => (r != null && r > 0 && r < 40 ? scenario(loan, r) : null))
   const promoPay = schedule(loan, { floatRate: r0 })[0]?.payment ?? 0
@@ -52,8 +49,8 @@ export function Scenarios({ loan }: { loan: Loan }) {
       <h1>Nếu lãi sau ưu đãi là…</h1>
       <p className="lead">
         {formula
-          ? `Công thức bạn đã xác nhận: lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}${loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)} vì tự mua bảo hiểm`}${loan.floorRate != null ? `, không thấp hơn ${pct(loan.floorRate)}` : ''}. Lãi cơ sở lấy ngày ${fmtVN(loan.baseAsOf)}.`
-          : 'Chưa có đủ lãi cơ sở và biên độ, nên đây là các mức bạn tự đặt. Bạn sửa số % ở từng thẻ.'}
+          ? `Theo hợp đồng bạn đã kiểm: lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}${loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)} vì tự mua bảo hiểm`}${loan.floorRate != null ? `, không thấp hơn ${pct(loan.floorRate)}` : ''}. Lãi cơ sở lấy ngày ${fmtVN(loan.baseAsOf)}.`
+          : 'Bạn chưa có lãi cơ sở và biên độ, nên đây là vài mức lãi giả định. Bạn sửa số % ở từng thẻ để thử.'}
       </p>
 
       <div className="card" style={{ padding: '12px 16px' }}>
@@ -74,7 +71,7 @@ export function Scenarios({ loan }: { loan: Loan }) {
             <span className="inrow" style={{ width: 118 }}>
               <input
                 className="in sm"
-                aria-label={`Lãi kịch bản ${i + 1}`}
+                aria-label={`Mức lãi thử ${i + 1}`}
                 inputMode="decimal"
                 value={rates[i]}
                 onChange={(e) => setRates(rates.map((x, j) => (j === i ? e.target.value : x)))}
@@ -92,9 +89,9 @@ export function Scenarios({ loan }: { loan: Loan }) {
                 <i style={{ width: `${(r.firstFloat.payment / maxPay) * 100}%` }} />
               </div>
               <div className="meta">
-                <span>Tăng {money(r.firstFloat.payment - promoPay)} so với kỳ đầu</span>
-                <span>Tổng lãi cả kỳ vay: {money(r.totalInterest)}</span>
-                {r.insuranceTotal > 0 && <span>Bảo hiểm cả kỳ: {money(r.insuranceTotal)}</span>}
+                <span>Nhiều hơn kỳ đầu {money(r.firstFloat.payment - promoPay)}</span>
+                <span>Tổng tiền lãi cả thời hạn vay: {money(r.totalInterest)}</span>
+                {r.insuranceTotal > 0 && <span>Bảo hiểm cả thời hạn vay: {money(r.insuranceTotal)}</span>}
               </div>
               {income && (
                 <span className="ratio">
@@ -113,12 +110,12 @@ export function Scenarios({ loan }: { loan: Loan }) {
           <input type="checkbox" checked={drop} onChange={(e) => setDrop(e.target.checked)} />
           <span>
             Thử trường hợp thu nhập giảm 20%
-            <small style={{ display: 'block', color: 'var(--mute)', fontSize: 13 }}>Nhiều người vay kể rằng thu nhập giảm cũng khó như lãi tăng.</small>
+            <small style={{ display: 'block', color: 'var(--mute)', fontSize: 13 }}>Nhiều người vay kể trên báo rằng thu nhập giảm cũng khó khăn như lãi tăng.</small>
           </span>
         </label>
       ) : (
         <p className="note">
-          Nhập thu nhập ở mục Thu chi để xem tiền trả chiếm bao nhiêu phần.{' '}
+          Nhập thu nhập ở mục Thu chi để xem tiền trả nợ chiếm bao nhiêu phần thu nhập.{' '}
           <a className="link" href="#/thu-chi">
             Nhập thu nhập
           </a>
@@ -126,7 +123,7 @@ export function Scenarios({ loan }: { loan: Loan }) {
       )}
 
       {loan.fields.insurance === 'confirmed' && loan.insurance.required && formula && <InsuranceCompare loan={loan} />}
-      <p className="note">Mỗi kịch bản giữ một mức lãi cố định từ khi hết ưu đãi tới hết kỳ vay. Thực tế lãi có thể đổi ở mỗi kỳ điều chỉnh.</p>
+      <p className="note">Mỗi thẻ giữ một mức lãi cố định từ khi hết ưu đãi tới hết thời hạn vay, để dễ so. Thực tế lãi có thể đổi ở mỗi kỳ điều chỉnh, nên đây là ước tính, không phải dự báo.</p>
       <Estimate />
     </>
   )
@@ -174,7 +171,7 @@ function InsuranceCompare({ loan }: { loan: Loan }) {
       </div>
       <p className="note">
         {known
-          ? `Chênh lệch giữa hai cách: ${money(Math.abs(is + ps - (ib + pb)))}. Phí bảo hiểm có thể đổi mỗi năm; Floaty giữ nguyên mức bạn nhập.`
+          ? `Chênh lệch giữa hai cách: ${money(Math.abs(is + ps - (ib + pb)))}. Phí bảo hiểm có thể đổi mỗi năm, Floaty đang giữ nguyên mức bạn nhập.`
           : 'Bạn hỏi giá bảo hiểm ở nơi khác rồi nhập vào bước Bảo hiểm để so đủ hai bên.'}
       </p>
     </>

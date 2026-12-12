@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useStore } from '../App'
+import { reanchorOfferRates } from '../domain/offers'
 import { FIELD_BY_KEY } from '../domain/fields'
 import { isISODate } from '../domain/dates'
 import { dong, parseAmount, parseRate } from '../domain/format'
@@ -20,7 +21,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       const sources = { ...l.sources }
       if (s === 'confirmed') sources[k] = sources[k] ?? (l.fields[k] === 'ai' ? 'contract' : 'self')
       else delete sources[k]
-      return { ...l, ...patch, fields: { ...l.fields, [k]: s }, sources }
+      return reanchorOfferRates({ ...l, ...patch, fields: { ...l.fields, [k]: s }, sources })
     })
   const upsert = (fn: (l: Loan) => Loan) => patchLoan(loan.id, fn)
   const st = Math.max(0, Math.min(STEPS.length - 1, step))
@@ -46,7 +47,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       {aiCount > 0 && (
         <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
           <b>AI đề xuất {aiCount} ô</b>
-          <p>Đối chiếu từng ô với hợp đồng. Ô nào đúng thì bấm “Đúng rồi”, sai thì sửa lại. Ô chưa xác nhận sẽ không được dùng để tính.</p>
+          <p>AI có thể đọc nhầm, nên bạn đối chiếu từng ô với hợp đồng. Đúng thì bấm “Đúng rồi”, sai thì sửa lại. Ô bạn chưa kiểm sẽ chưa được dùng để tính.</p>
         </div>
       )}
 
@@ -151,7 +152,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
               onValue={(v) => set(v == null ? {} : { baseRate: v }, 'baseRate', v == null ? 'empty' : 'confirmed')}
             />
             <div className="inrow" style={{ marginTop: 8 }}>
-              <span className="unit">Lấy ngày</span>
+              <span className="unit">Mức này của ngày</span>
               <input
                 className="in sm"
                 type="date"
@@ -246,7 +247,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
               <b>Thu nhập và chi tiêu</b>
             </div>
             <p className="hint" style={{ marginTop: 0 }}>
-              Không bắt buộc. Thu nhập giờ nhập một lần ở mục Thu chi và dùng chung cho mọi khoản vay, để xem tiền trả chiếm bao nhiêu phần thu nhập.
+              Không bắt buộc. Bạn nhập thu nhập một lần ở mục Thu chi, Floaty dùng chung cho mọi khoản vay để xem tiền trả nợ chiếm bao nhiêu phần thu nhập.
             </p>
             <a className="chip" href="#/thu-chi" style={{ display: 'inline-block', marginTop: 10, textDecoration: 'none' }}>
               Mở Thu chi
@@ -263,7 +264,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
           Lưu và xem khoản vay
         </a>
       )}
-      <p className="note">Mọi thay đổi được lưu ngay trên máy này.</p>
+      <p className="note">Floaty lưu ngay mỗi thay đổi, trên máy này.</p>
     </>
   )
 }
@@ -285,7 +286,7 @@ const TERM: Partial<Record<FieldKey, string>> = {
   resetEveryMonths: 'chu-ky',
   prepayFees: 'phi-tra-truoc',
 }
-const SRC_LABEL: Record<Source, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng tư vấn', self: 'Tự nhập' }
+const SRC_LABEL: Record<Source, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng báo', self: 'Tự nhập' }
 
 function Field({
   loan,
@@ -314,7 +315,7 @@ function Field({
       </div>
       {s === 'not_in_contract' ? (
         <p className="hint" style={{ marginTop: 0 }}>
-          Bạn đánh dấu hợp đồng không ghi. Câu hỏi để hỏi ngân hàng: “{meta.question}”
+          Bạn đã đánh dấu hợp đồng không ghi điều này. Bạn có thể hỏi ngân hàng: “{meta.question}”
         </p>
       ) : (
         children
@@ -327,7 +328,7 @@ function Field({
       {hint && s !== 'not_in_contract' && <p className="hint">{hint}</p>}
       {s === 'confirmed' && (
         <div className="src" role="group" aria-label={`Nguồn của ${meta.label}`}>
-          Lấy từ:
+          Số này lấy từ:
           {(['contract', 'bank', 'self'] as Source[]).map((src) => (
             <button
               key={src}
@@ -343,7 +344,7 @@ function Field({
       )}
       <div className="acts">
         {s === 'ai' && (
-          <button className="chip okc" onClick={() => set({}, k, 'confirmed')} title="Xác nhận đúng như hợp đồng">
+          <button className="chip okc" onClick={() => set({}, k, 'confirmed')} title="Số này đúng như hợp đồng">
             Đúng rồi
           </button>
         )}
@@ -392,7 +393,7 @@ function TextNum({
         />
         {unit && <span className="unit">{unit}</span>}
       </div>
-      {bad && <p className="err">Số này chưa đọc được. Bạn kiểm lại nhé.</p>}
+      {bad && <p className="err">Floaty chưa hiểu số này. Bạn viết lại, ví dụ 9,5 hoặc 700 triệu.</p>}
       {!bad && v != null && preview && <p className="hint">= {preview(v)}</p>}
     </>
   )
@@ -436,7 +437,7 @@ function Tiers<T>({
           )}
         </div>
       ))}
-      {bad && <p className="err">Có ô chưa đúng. Số tháng hoặc số năm là số nguyên, lãi và phí là số %.</p>}
+      {bad && <p className="err">Có ô chưa đúng. Số tháng và số năm là số nguyên (ví dụ 12), lãi và phí là số % (ví dụ 9,5).</p>}
       <button className="link" onClick={() => setRows([...rows, { a: '', b: '' }])}>
         + {addLabel}
       </button>

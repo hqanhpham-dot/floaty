@@ -34,17 +34,17 @@ export function ReportScreen({ loan }: { loan: Loan }) {
       <div className="no-print">
         <Top back={`#/vay/${loan.id}`} where={loan.name} />
       </div>
-      <h1>Nhìn lại khoản vay</h1>
+      <h1>Tóm tắt khoản vay</h1>
 
       <section aria-labelledby="ins-h">
         <h2 id="ins-h">Điểm chính</h2>
         {ins.unconfirmed > 0 && (
           <p className="hint" role="note">
-            Còn {ins.unconfirmed} điều khoản chưa xác nhận, nên các số dưới đây có thể đổi khi bạn bổ sung.
+            Còn {ins.unconfirmed} điều khoản chưa kiểm, nên các số dưới đây có thể đổi khi bạn bổ sung.
           </p>
         )}
         {ins.items.length === 0 ? (
-          <p className="hint">Khoản vay chưa giải ngân hoặc còn thiếu số, chưa có gì để nhìn lại.</p>
+          <p className="hint">Khoản vay chưa giải ngân hoặc còn thiếu số, nên chưa có gì để tóm tắt.</p>
         ) : (
           <div className="list">
             {ins.items.map((i) => (
@@ -78,21 +78,21 @@ export function ReportScreen({ loan }: { loan: Loan }) {
         <h3>Thông tin khoản vay</h3>
         <dl className="kv">
           <dt>Số tiền vay</dt>
-          <dd>{c('principal') ? money(loan.principal) : 'chưa xác nhận'}</dd>
+          <dd>{c('principal') ? money(loan.principal) : 'chưa kiểm'}</dd>
           <dt>Ngày giải ngân</dt>
-          <dd>{c('disbursedOn') ? fmtVN(loan.disbursedOn) : 'chưa xác nhận'}</dd>
-          <dt>Kỳ hạn</dt>
-          <dd>{c('termMonths') ? `${loan.termMonths} tháng` : 'chưa xác nhận'}</dd>
+          <dd>{c('disbursedOn') ? fmtVN(loan.disbursedOn) : 'chưa kiểm'}</dd>
+          <dt>Thời hạn vay</dt>
+          <dd>{c('termMonths') ? `${loan.termMonths} tháng` : 'chưa kiểm'}</dd>
           <dt>Cách trả</dt>
-          <dd>{c('method') ? METHOD[loan.method] : 'chưa xác nhận'}</dd>
+          <dd>{c('method') ? METHOD[loan.method] : 'chưa kiểm'}</dd>
           <dt>Ưu đãi</dt>
-          <dd>{c('promo') ? loan.promo.map((p) => `${pct(p.rate)} trong ${p.months} tháng`).join(', ') : 'chưa xác nhận'}</dd>
+          <dd>{c('promo') ? loan.promo.map((p) => `${pct(p.rate)} trong ${p.months} tháng`).join(', ') : 'chưa kiểm'}</dd>
           <dt>Lãi sau ưu đãi</dt>
-          <dd>{canFormula(loan) ? `lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}` : 'hợp đồng chưa có công thức đã xác nhận'}</dd>
+          <dd>{canFormula(loan) ? `lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}` : 'chưa có công thức (lãi cơ sở + biên độ) đã kiểm'}</dd>
           <dt>Phí trả trước hạn</dt>
-          <dd>{c('prepayFees') ? loan.prepayFees.map((f) => `từ năm ${f.fromYear}: ${pct(f.pct)}`).join('; ') || 'không có' : 'chưa xác nhận'}</dd>
+          <dd>{c('prepayFees') ? loan.prepayFees.map((f) => `từ năm ${f.fromYear}: ${pct(f.pct)}`).join('; ') || 'không có' : 'chưa kiểm'}</dd>
           <dt>Bảo hiểm bắt buộc</dt>
-          <dd>{c('insurance') ? (loan.insurance.required ? `${money(loan.insurance.viaBank ? loan.insurance.annualPremium : loan.insurance.annualPremiumOutside)}/năm` : 'không') : 'chưa xác nhận'}</dd>
+          <dd>{c('insurance') ? (loan.insurance.required ? `${money(loan.insurance.viaBank ? loan.insurance.annualPremium : loan.insurance.annualPremiumOutside)}/năm` : 'không') : 'chưa kiểm'}</dd>
         </dl>
 
         <h3>Lãi suất đã ghi</h3>
@@ -163,7 +163,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
             <thead>
               <tr>
                 <th>Kỳ</th>
-                <th>Phải trả</th>
+                <th>Ước tính</th>
                 <th>Đã ghi</th>
                 <th>Trạng thái</th>
               </tr>
@@ -190,7 +190,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
               <tr>
                 <th>Lãi</th>
                 <th>Kỳ đầu sau ưu đãi</th>
-                <th>Tổng lãi cả kỳ</th>
+                <th>Tổng lãi cả thời hạn</th>
               </tr>
             </thead>
             <tbody>
@@ -210,11 +210,11 @@ export function ReportScreen({ loan }: { loan: Loan }) {
 
         <h3>Giả định và giới hạn</h3>
         <ul className="hint">
-          <li>Dư nợ và tiền trả là ước tính theo lịch, giả định mọi kỳ trước đã trả đủ và đúng hạn.</li>
+          <li>Dư nợ và tiền trả là số ước tính, coi như mọi kỳ trước đã trả đủ và đúng hạn. Số chính xác là số ngân hàng báo.</li>
           <li>Lãi tính theo số ngày thực tế, năm 365 ngày. Kỳ k đến hạn vào ngày giải ngân cộng k tháng.</li>
-          <li>Kịch bản giữ một mức lãi cố định tới hết hạn; thực tế lãi đổi theo kỳ điều chỉnh. Đây không phải dự báo.</li>
+          <li>Mỗi kịch bản giữ một mức lãi cố định tới hết hạn, còn thực tế lãi đổi theo kỳ điều chỉnh. Đây không phải dự báo.</li>
           <li>Số có thể lệch vài nghìn đồng so với ngân hàng do cách làm tròn.</li>
-          <li>Floaty không kết nối ngân hàng. Mọi số liệu do người dùng nhập hoặc xác nhận.</li>
+          <li>Floaty không kết nối ngân hàng. Mọi số liệu do người dùng tự nhập hoặc tự kiểm.</li>
         </ul>
       </article>
     </>

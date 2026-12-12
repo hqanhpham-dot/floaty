@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../App'
 import { metrics } from '../domain/events'
-import { blankProfile, parseImport, type Saved } from '../domain/store'
+import { beforeImport, blankProfile, dropBeforeImport, keepBeforeImport, readImport, type Saved } from '../domain/store'
+import { fmtVN } from '../domain/dates'
 import { Top, download, useToast } from '../ui/parts'
 
 export function Settings() {
@@ -9,6 +10,7 @@ export function Settings() {
   const [toast, say] = useToast()
   const [sure, setSure] = useState(false)
   const [importErr, setImportErr] = useState<string | null>(null)
+  const [prev, setPrev] = useState(() => beforeImport())
   const hasSample = loans.some((l) => l.isSample) || offers.some((o) => o.isSample) || profile.isSample
   const empty = loans.length === 0 && offers.length === 0 && Object.values(profile).every((v) => v == null || typeof v !== 'number' || v === 6)
   const [now] = useState(() => new Date())
@@ -19,7 +21,7 @@ export function Settings() {
       download(`floaty-sao-luu-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json')
       say('Đã tạo file sao lưu')
     } catch {
-      say('Trình duyệt này chặn tải file')
+      say('Trình duyệt này chưa cho tải file. Bạn thử trình duyệt khác.')
     }
   }
 
@@ -33,7 +35,7 @@ export function Settings() {
         <ul className="tips">
           <li>Khoản vay, gói vay và thu chi lưu trong bộ nhớ của trình duyệt này, trên máy này. Floaty không có tài khoản và không có máy chủ lưu các số này.</li>
           <li>Bộ nhớ trình duyệt không được mã hoá. Ai dùng chung máy và trình duyệt này đều có thể mở Floaty và xem.</li>
-          <li>Xoá dữ liệu trình duyệt hoặc dùng chế độ ẩn danh là mất. Xuất file sao lưu nếu muốn giữ hoặc chuyển sang máy khác.</li>
+          <li>Nếu bạn xoá dữ liệu trình duyệt hoặc dùng chế độ ẩn danh, dữ liệu sẽ mất. Hãy xuất file sao lưu để giữ lại hoặc chuyển sang máy khác.</li>
         </ul>
       </div>
       <div className="card">
@@ -41,7 +43,7 @@ export function Settings() {
         <ul className="tips">
           <li>Chỉ ảnh bạn chọn mới được gửi, qua máy chủ của Floaty tới Gemini API của Google (ở nước ngoài).</li>
           <li>Floaty không lưu ảnh và không ghi nội dung ảnh vào nhật ký. Google xử lý ảnh theo điều khoản Gemini API; với gói miễn phí, Google có thể dùng nội dung để cải thiện sản phẩm.</li>
-          <li>Các con số AI đọc chỉ được dùng để tính sau khi bạn xác nhận từng ô. Số bạn sửa lại được ghi trong lịch sử sửa của khoản vay.</li>
+          <li>Các con số AI đọc chỉ được dùng để tính sau khi bạn kiểm từng ô. Số bạn sửa lại được ghi trong lịch sử sửa của khoản vay.</li>
         </ul>
       </div>
 
@@ -61,17 +63,41 @@ export function Settings() {
               e.target.value = ''
               if (!f) return
               setImportErr(null)
-              const d = parseImport(await f.text())
-              if (!d) {
-                setImportErr('Không đọc được file này. Hãy chọn đúng file .json do Floaty xuất ra; file đã sửa tay hoặc của ứng dụng khác sẽ không nhập được. Dữ liệu hiện tại chưa bị thay đổi.')
+              const r = readImport(await f.text())
+              if (!r.ok) {
+                setImportErr(
+                  r.reason === 'format'
+                    ? 'Floaty không đọc được file này. Hãy chọn file .json mà Floaty đã xuất ra. File đã sửa tay hoặc của ứng dụng khác thường không nhập được. Dữ liệu hiện tại của bạn vẫn giữ nguyên.'
+                    : `File có số không dùng được, nên Floaty chưa nhập: ${r.problems.slice(0, 4).join('; ')}${r.problems.length > 4 ? '…' : ''}. Dữ liệu hiện tại của bạn vẫn giữ nguyên.`,
+                )
                 return
               }
-              replaceAll(d, `Đã nhập ${d.loans.length} khoản vay, ${d.offers.length} gói vay`)
+              keepBeforeImport({ version: 2, loans, offers, profile, events })
+              setPrev(beforeImport())
+              replaceAll(r.data, `Đã nhập ${r.data.loans.length} khoản vay, ${r.data.offers.length} gói vay`)
             }}
           />
         </label>
         {importErr && <p className="err">{importErr}</p>}
-        <p className="hint">Nhập file sẽ thay toàn bộ dữ liệu hiện có. Bạn có 8 giây để hoàn tác.</p>
+        <p className="hint">Nhập file sẽ thay toàn bộ dữ liệu đang có. Floaty giữ lại một bản dữ liệu cũ để bạn lấy lại nếu nhập nhầm.</p>
+        {prev && (
+          <div className="li" style={{ marginTop: 8 }}>
+            <span style={{ flex: 1 }}>
+              <b>Dữ liệu trước lần nhập ngày {fmtVN(prev.at.slice(0, 10))}</b>
+              <p>{prev.data.loans.length} khoản vay, {prev.data.offers.length} gói vay. Lấy lại sẽ thay dữ liệu đang có.</p>
+            </span>
+            <button
+              className="link"
+              onClick={() => {
+                replaceAll(prev.data, 'Đã lấy lại dữ liệu trước lần nhập')
+                dropBeforeImport()
+                setPrev(null)
+              }}
+            >
+              Lấy lại
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="sec">
@@ -104,6 +130,7 @@ export function Settings() {
                 className="chip on"
                 onClick={() => {
                   replaceAll(null, 'Đã xoá toàn bộ dữ liệu')
+                  setPrev(null)
                   setSure(false)
                 }}
               >
@@ -115,8 +142,10 @@ export function Settings() {
             </div>
           </div>
         )}
-        <p className="hint">Muốn xoá một khoản vay: mở khoản vay đó, kéo xuống cuối trang.</p>
+        <p className="hint">Muốn xoá một khoản vay, bạn mở khoản vay đó và kéo xuống cuối trang.</p>
       </section>
+
+      <InstallHelp />
 
       <section className="sec">
         <h2>Số đo sử dụng</h2>
@@ -146,5 +175,52 @@ export function Settings() {
       </p>
       {toast}
     </>
+  )
+}
+
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+let deferred: InstallEvent | null = null
+if (typeof window !== 'undefined')
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    deferred = e as InstallEvent
+  })
+
+function InstallHelp() {
+  const [canPrompt, setCanPrompt] = useState(() => deferred != null)
+  const installed = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
+  return (
+    <section className="sec">
+      <h2>Cài Floaty lên điện thoại</h2>
+      {installed ? (
+        <p className="hint" style={{ marginTop: 0 }}>Bạn đang dùng Floaty như một ứng dụng đã cài.</p>
+      ) : (
+        <>
+          {canPrompt && (
+            <button
+              className="btn sec"
+              onClick={async () => {
+                await deferred?.prompt()
+                deferred = null
+                setCanPrompt(false)
+              }}
+            >
+              Cài Floaty
+            </button>
+          )}
+          <ul className="tips">
+            <li>Android (Chrome): bấm nút ⋮ ở góc trên, chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”.</li>
+            <li>iPhone (Safari): bấm nút Chia sẻ, chọn “Thêm vào MH chính”.</li>
+          </ul>
+        </>
+      )}
+      <p className="hint">
+        Sau khi cài, Floaty mở được cả khi không có mạng. Đọc ảnh hợp đồng bằng AI vẫn cần mạng. Floaty không gửi thông báo đẩy và không kết nối ngân hàng.
+      </p>
+      <p className="hint">
+        Trên iPhone, Floaty cài trên màn hình chính có bộ nhớ riêng, tách khỏi Safari. Nếu bạn đã nhập khoản vay trong Safari, hãy xuất file sao lưu ở trên rồi nhập
+        lại trong Floaty vừa cài.
+      </p>
+    </section>
   )
 }

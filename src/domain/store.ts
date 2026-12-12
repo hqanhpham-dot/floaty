@@ -97,6 +97,7 @@ export function save(data: Saved): void {
 export function wipe(): void {
   try {
     localStorage.removeItem(KEY)
+    localStorage.removeItem(BEFORE_IMPORT)
   } catch {
     // như trên
   }
@@ -174,11 +175,97 @@ export function blankOffer(today: string, from?: Partial<Offer>): Offer {
   }
 }
 
-/** Kiểm sơ bộ file nhập vào (bản 1 hoặc 2). */
-export function parseImport(text: string): Saved | null {
+const isDate = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x))
+const num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi
+const rate = (x: unknown) => num(x, 0, 40)
+const MAX_MONEY = 1e12 // 1.000 tỷ đồng
+
+/**
+ * Tìm số liệu không dùng được trong dữ liệu sắp nhập: số âm, không phải số, lãi ngoài 0–40%/năm,
+ * thời hạn ngoài 1–600 tháng, ngày sai dạng. Trả danh sách lỗi dễ đọc (rỗng = dùng được).
+ * Ô để trống của khoản vay nháp (số 0) vẫn hợp lệ.
+ */
+export function importProblems(d: Saved): string[] {
+  const out: string[] = []
+  d.loans.forEach((l, i) => {
+    const who = `Khoản vay ${i + 1}${l.name ? ` (${l.name})` : ''}`
+    const bad: string[] = []
+    if (!num(l.principal, 0, MAX_MONEY)) bad.push('số tiền vay')
+    if (!(Number.isInteger(l.termMonths) && l.termMonths >= 0 && l.termMonths <= 600)) bad.push('thời hạn')
+    if (!isDate(l.disbursedOn)) bad.push('ngày giải ngân')
+    if (l.method !== 'equal_principal' && l.method !== 'annuity') bad.push('cách trả nợ')
+    if (!Array.isArray(l.promo) || !l.promo.every((t) => Number.isInteger(t?.months) && t.months >= 0 && t.months <= 600 && rate(t.rate))) bad.push('lãi ưu đãi')
+    if (!rate(l.baseRate)) bad.push('lãi cơ sở')
+    if (!num(l.margin, -10, 40)) bad.push('biên độ')
+    if (l.floorRate != null && !rate(l.floorRate)) bad.push('lãi sàn')
+    if (!Array.isArray(l.prepayFees) || !l.prepayFees.every((f) => Number.isInteger(f?.fromYear) && f.fromYear >= 1 && num(f.pct, 0, 100))) bad.push('phí trả trước')
+    if (l.upfrontFees != null && !num(l.upfrontFees, 0, MAX_MONEY)) bad.push('chi phí một lần')
+    if (l.insurance && !(num(l.insurance.annualPremium, 0, MAX_MONEY) && num(l.insurance.annualPremiumOutside ?? 0, 0, MAX_MONEY) && num(l.insurance.extraMarginIfOutside ?? 0, 0, 40))) bad.push('bảo hiểm')
+    if (!Array.isArray(l.rateLog) || !l.rateLog.every((r) => rate(r?.rate) && isDate(r.effectiveOn) && (r.baseRate == null || rate(r.baseRate)) && (r.payment == null || num(r.payment, 0, MAX_MONEY)))) bad.push('lịch sử lãi')
+    if (bad.length) out.push(`${who}: ${bad.join(', ')} không hợp lệ`)
+  })
+  d.offers.forEach((o, i) => {
+    const bad: string[] = []
+    if (!num(o.principal, 0, MAX_MONEY)) bad.push('số tiền vay')
+    if (!(Number.isInteger(o.termMonths) && o.termMonths >= 0 && o.termMonths <= 600)) bad.push('thời hạn')
+    if (!Array.isArray(o.promo) || !o.promo.every((t) => Number.isInteger(t?.months) && t.months >= 0 && rate(t.rate))) bad.push('lãi ưu đãi')
+    if (!rate(o.baseRate) || !num(o.margin, -10, 40) || (o.afterRate != null && !rate(o.afterRate))) bad.push('lãi sau ưu đãi')
+    if (!num(o.insurancePerYear, 0, MAX_MONEY) || !num(o.upfrontFees, 0, MAX_MONEY)) bad.push('phí')
+    if (bad.length) out.push(`Gói vay ${i + 1}${o.bank ? ` (${o.bank})` : ''}: ${bad.join(', ')} không hợp lệ`)
+  })
+  const p = d.profile
+  for (const k of ['monthlyIncome', 'livingCosts', 'otherDebtPayments', 'otherFixedCosts', 'savings', 'emergencyFund'] as const) {
+    const v = (p as unknown as Record<string, unknown>)[k]
+    if (v != null && !num(v, 0, MAX_MONEY)) out.push('Thu chi: có số âm hoặc không phải số')
+  }
+  return [...new Set(out)]
+}
+
+export type ImportResult = { ok: true; data: Saved } | { ok: false; reason: 'format' } | { ok: false; reason: 'values'; problems: string[] }
+
+/** Đọc file nhập vào (bản 1 hoặc 2) và kiểm từng số. Không nhận file nếu có số không hợp lệ. */
+export function readImport(text: string): ImportResult {
+  let d: Saved | null
   try {
-    return migrate(JSON.parse(text))
+    d = migrate(JSON.parse(text))
+  } catch {
+    d = null
+  }
+  if (!d) return { ok: false, reason: 'format' }
+  const problems = importProblems(d)
+  return problems.length ? { ok: false, reason: 'values', problems } : { ok: true, data: d }
+}
+
+/** Giữ lại cho test cũ: null nếu không đọc được hoặc có số không hợp lệ. */
+export function parseImport(text: string): Saved | null {
+  const r = readImport(text)
+  return r.ok ? r.data : null
+}
+
+const BEFORE_IMPORT = 'floaty.truoc-khi-nhap'
+/** Giữ bản dữ liệu ngay trước lần nhập file gần nhất, để khôi phục sau khi hết 8 giây hoàn tác. */
+export function keepBeforeImport(d: Saved): void {
+  try {
+    localStorage.setItem(BEFORE_IMPORT, JSON.stringify({ at: new Date().toISOString(), data: d }))
+  } catch {
+    /* bộ nhớ đầy: bỏ qua */
+  }
+}
+export function beforeImport(): { at: string; data: Saved } | null {
+  try {
+    const raw = localStorage.getItem(BEFORE_IMPORT)
+    if (!raw) return null
+    const x = JSON.parse(raw)
+    const data = migrate(x.data)
+    return data ? { at: x.at, data } : null
   } catch {
     return null
+  }
+}
+export function dropBeforeImport(): void {
+  try {
+    localStorage.removeItem(BEFORE_IMPORT)
+  } catch {
+    /* bỏ qua */
   }
 }

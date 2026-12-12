@@ -3,9 +3,10 @@ import { useStore } from '../App'
 import { addMonths, fmtVN } from '../domain/dates'
 import { periodsDue, promoMonths } from '../domain/calc'
 import { currentFloatRate, loanNow } from '../domain/forecast'
-import { loanActions } from '../domain/actions'
+import { ACTION_TAG, loanActions } from '../domain/actions'
 import { SAMPLE_NOTE } from '../domain/samples'
-import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY } from '../domain/fields'
+import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY, FIELDS, SOURCE_NAME } from '../domain/fields'
+import { valueText } from '../domain/history'
 import { milestones } from '../domain/milestones'
 import { money, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
@@ -49,7 +50,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
         {s === 'draft' && (
           <>
             <h3>Còn thiếu vài con số</h3>
-            <p>Cần thêm: {missingMin.map((k) => FIELD_BY_KEY[k].label.toLowerCase()).join(', ')}.</p>
+            <p>Floaty cần thêm {missingMin.map((k) => FIELD_BY_KEY[k].label.toLowerCase()).join(', ')} để bắt đầu tính.</p>
           </>
         )}
         {(s === 'promo' || s === 'unsigned') && ok && (
@@ -59,28 +60,28 @@ export function LoanHome({ loan }: { loan: Loan }) {
               <>
                 <p className="num">
                   {money(firstFloat.payment)}
-                  <small>kỳ đầu sau ưu đãi</small>
+                  <small>tháng đầu sau ưu đãi, ước tính</small>
                 </p>
                 <p>
-                  Nếu lãi sau ưu đãi là {pct(fr.rate)} ({fr.source === 'formula' ? 'theo công thức trong hợp đồng' : 'mức bạn đã ghi'}). Hiện tại:{' '}
+                  Tính với lãi sau ưu đãi {pct(fr.rate)} ({fr.source === 'formula' ? 'tính theo công thức trong hợp đồng' : fr.fromOffer ? 'mức ngân hàng chào khi bạn so gói vay' : 'mức bạn đã ghi'}). Bây giờ bạn trả khoảng{' '}
                   {nextRow ? money(nextRow.payment) : '—'} mỗi kỳ.
                 </p>
               </>
             ) : (
-              <p>Có lãi cơ sở và biên độ là biết hết ưu đãi trả bao nhiêu. Chưa có thì thử vài mức lãi tự đặt.</p>
+              <p>Khi có lãi cơ sở và biên độ trong hợp đồng, Floaty tính được tiền trả sau ưu đãi. Chưa có thì bạn thử vài mức lãi ở mục “Thử lãi lên xuống”.</p>
             )}
           </>
         )}
         {s === 'floating' && ok && (
           <>
-            <h3>{fr ? `Lãi đang tính: ${pct(fr.rate)}` : 'Đã hết ưu đãi'}</h3>
+            <h3>{fr ? `Lãi hiện tại: ${pct(fr.rate)}` : 'Đã hết ưu đãi'}</h3>
             {nextRow && fr && (
               <p className="num">
                 {money(nextRow.payment)}
-                <small>kỳ tới, {fmtVN(nextRow.date)}</small>
+                <small>kỳ tới, {fmtVN(nextRow.date)}, ước tính</small>
               </p>
             )}
-            <p>{fr?.source === 'log' ? 'Theo mức lãi bạn ghi gần nhất.' : fr ? 'Theo công thức trong hợp đồng. Khi ngân hàng báo lãi mới, ghi lại để so nhé.' : 'Ngân hàng báo lãi mới thì ghi lại để Floaty tính tiếp.'}</p>
+            <p>{fr?.source === 'log' ? (fr.fromOffer ? 'Đây là mức ngân hàng chào lúc bạn chọn gói vay. Khi nhận thông báo lãi thật, bạn ghi lại để Floaty tính đúng hơn.' : 'Theo mức lãi bạn ghi gần nhất.') : fr ? 'Tính theo công thức trong hợp đồng. Khi ngân hàng báo lãi mới, bạn ghi lại để so.' : 'Khi ngân hàng báo lãi mới, bạn ghi lại để Floaty tính tiếp.'}</p>
           </>
         )}
         {s === 'settled' && <h3>Khoản vay đã tất toán</h3>}
@@ -102,7 +103,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
           {acts.slice(0, 3).map((a) => (
             <a key={a.id} className="li" href={a.cta.href}>
               <span style={{ flex: 1 }}>
-                <LevelPill level={a.level}>{a.level === 'high' ? 'Gấp' : a.level === 'watch' ? 'Cần làm' : 'Để ý'}</LevelPill>
+                <LevelPill level={a.level}>{ACTION_TAG[a.level]}</LevelPill>
                 <b style={{ marginTop: 6 }}>{a.title}</b>
                 <span className="go">{a.cta.label} →</span>
               </span>
@@ -130,7 +131,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <div className="grid2">
         <a className="tile" href={`${base}/bao-cao`}>
           <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>▤</i>
-          <b>Nhìn lại và báo cáo</b>
+          <b>Tóm tắt khoản vay</b>
           <span>Điểm chính, in hoặc lưu PDF</span>
         </a>
         <a className="tile" href={`${base}/kiem`}>
@@ -151,6 +152,13 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <h2 id="g-theo-doi">Theo dõi</h2>
         <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
         <div className="grid2">
+        {(s === 'promo' || s === 'floating') && (
+          <a className="tile" href={`${base}/thang-nay`}>
+            <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>✓</i>
+            <b>Kiểm tra tháng này</b>
+            <span>{loan.lastCheckIn ? `Lần trước ${fmtVN(loan.lastCheckIn)}` : 'Lãi, lần trả, dư nợ'}</span>
+          </a>
+        )}
         <a className="tile" href={`${base}/lich-tra`}>
           <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
           <b>Lịch trả nợ</b>
@@ -168,7 +176,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
         <a className="tile" href={`${base}/lai-moi`}>
           <i aria-hidden="true" style={{ background: 'var(--coral-s)' }}>%</i>
-          <b>Lịch sử lãi</b>
+          <b>Lãi mới</b>
           <span>{loan.rateLog.length ? `${loan.rateLog.length} lần ghi` : 'Ghi khi ngân hàng báo đổi lãi'}</span>
         </a>
         <a className="tile" href={`${base}/lich-su`}>
@@ -179,12 +187,12 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </div>
       </section>
       <section className="grp" aria-labelledby="g-quyet-dinh">
-        <h2 id="g-quyet-dinh">Ra quyết định</h2>
-        <p className="hint">Thử các tình huống trước khi làm gì đó.</p>
+        <h2 id="g-quyet-dinh">Thử trước khi quyết</h2>
+        <p className="hint">Xem trước kết quả. Không có gì thay đổi thật cho tới khi bạn làm với ngân hàng.</p>
         <div className="grid2">
         <a className="tile" href={`${base}/kich-ban`}>
           <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>≈</i>
-          <b>Mô phỏng lãi suất</b>
+          <b>Thử lãi lên xuống</b>
           <span>Tiền trả mỗi tháng nếu lãi lên</span>
         </a>
         <a className="tile" href={`${base}/tra-them`}>
@@ -194,11 +202,35 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
         <a className="tile" href={`${base}/so-sanh`}>
           <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>⇄</i>
-          <b>Tối ưu khoản vay</b>
-          <span>Giữ nguyên, trả bớt gốc, chuyển ngân hàng</span>
+          <b>Giữ, trả bớt hay chuyển</b>
+          <span>So ba cách, đã tính phí</span>
         </a>
         </div>
       </section>
+
+      {s !== 'draft' && (
+        <details className="card srcs">
+          <summary>Các con số này lấy từ đâu?</summary>
+          <dl>
+            {FIELDS.filter((f) => f.group !== 'you' && loan.fields[f.key] === 'confirmed').map((f) => (
+              <div key={f.key}>
+                <dt>{f.label}</dt>
+                <dd>
+                  {valueText(loan, f.key)} <span className="srcname">{loan.isSample ? 'Số mẫu, xem nguồn ở đầu trang' : loan.sources[f.key] ? SOURCE_NAME[loan.sources[f.key]!] : 'Bạn tự nhập'}</span>
+                </dd>
+              </div>
+            ))}
+            {loan.upfrontFees != null && (
+              <div>
+                <dt>Chi phí một lần</dt>
+                <dd>{money(loan.upfrontFees)}</dd>
+              </div>
+            )}
+          </dl>
+          {gaps.length > 0 && <p className="hint">Bạn chưa kiểm: {gaps.map((f) => f.label.toLowerCase()).join(', ')}. Hãy đối chiếu với hợp đồng trước khi dựa vào kết quả.</p>}
+          <p className="hint">Tiền trả mỗi kỳ, dư nợ và tổng lãi trong app là số Floaty ước tính từ các ô trên, không phải số ngân hàng xác nhận.</p>
+        </details>
+      )}
 
       <a className="btn sec" href={`${base}/nhap/0`}>
         Sửa thông tin khoản vay

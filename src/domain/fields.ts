@@ -1,6 +1,6 @@
 import { addMonths } from './dates'
 import { promoMonths } from './calc'
-import type { FieldKey, FieldStatus, Loan } from './types'
+import type { Source, FieldKey, FieldStatus, Loan } from './types'
 
 export interface FieldMeta {
   key: FieldKey
@@ -15,7 +15,7 @@ export interface FieldMeta {
 export const FIELDS: FieldMeta[] = [
   { key: 'principal', label: 'Số tiền vay', group: 'basic', checklist: false, question: 'Số tiền giải ngân chính xác là bao nhiêu?' },
   { key: 'disbursedOn', label: 'Ngày giải ngân', group: 'basic', checklist: false, question: 'Khoản vay được giải ngân ngày nào?' },
-  { key: 'termMonths', label: 'Kỳ hạn', group: 'basic', checklist: false, question: 'Kỳ hạn vay là bao nhiêu tháng?' },
+  { key: 'termMonths', label: 'Thời hạn vay', group: 'basic', checklist: false, question: 'Thời hạn vay là bao nhiêu tháng?' },
   { key: 'method', label: 'Cách trả nợ', group: 'basic', checklist: true, question: 'Khoản vay trả theo gốc đều (lãi trên dư nợ giảm dần) hay trả đều mỗi kỳ?' },
   { key: 'promo', label: 'Lãi và thời gian ưu đãi', group: 'promo', checklist: true, question: 'Lãi ưu đãi bao nhiêu, áp dụng mấy tháng, tính từ ngày nào?' },
   { key: 'baseRate', label: 'Lãi cơ sở', group: 'float', checklist: true, question: 'Lãi cơ sở dùng để tính khoản vay của tôi tên là gì, hiện bằng bao nhiêu, công bố ở đâu?' },
@@ -33,7 +33,7 @@ export const FIELD_BY_KEY = Object.fromEntries(FIELDS.map((f) => [f.key, f])) as
 export const STATUS_LABEL: Record<FieldStatus, string> = {
   empty: 'Chưa nhập',
   ai: 'AI đề xuất',
-  confirmed: 'Đã xác nhận',
+  confirmed: 'Đã kiểm',
   not_in_contract: 'Hợp đồng không ghi',
 }
 
@@ -69,7 +69,7 @@ export type LoanState = 'draft' | 'unsigned' | 'promo' | 'floating' | 'settled'
 
 export const STATE_LABEL: Record<LoanState, string> = {
   draft: 'Nháp',
-  unsigned: 'Chưa ký',
+  unsigned: 'Chưa giải ngân',
   promo: 'Đang ưu đãi',
   floating: 'Đang thả nổi',
   settled: 'Đã tất toán',
@@ -85,3 +85,7 @@ export function loanState(loan: Loan, today: string): LoanState {
 export function checklistItems(loan: Loan) {
   return FIELDS.filter((f) => f.checklist && (f.key !== 'insurance' || loan.kind === 'car' || loan.fields.insurance !== 'empty'))
 }
+
+/** Tên nguồn của một con số, dùng giống nhau trên mọi màn hình. */
+export const SOURCE_NAME: Record<Source, string> = { contract: 'Theo hợp đồng', bank: 'Ngân hàng báo', self: 'Bạn tự nhập' }
+export const ESTIMATE_NAME = 'Floaty ước tính'

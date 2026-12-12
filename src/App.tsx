@@ -6,7 +6,7 @@ import { VALUE_EVENTS } from './domain/events'
 import { load, save, wipe, emptySaved, type Saved } from './domain/store'
 import { sampleLoans, sampleOffers, sampleProfile } from './domain/samples'
 import type { AppEvent, EventName, Loan, Offer, Profile } from './domain/types'
-import { Tabs } from './ui/parts'
+import { OfflineBar, Tabs } from './ui/parts'
 import { Dashboard } from './screens/Dashboard'
 import { NewLoan, PhotoRead } from './screens/NewLoan'
 import { QuickLoan } from './screens/QuickLoan'
@@ -20,6 +20,7 @@ import { RateScreen } from './screens/Rate'
 import { CompareScreen } from './screens/Compare'
 import { PaymentsScreen } from './screens/Payments'
 import { WhatIfScreen } from './screens/WhatIf'
+import { CheckInScreen } from './screens/CheckIn'
 import { ReportScreen } from './screens/Report'
 import { Settings } from './screens/Settings'
 import { HealthScreen } from './screens/Health'
@@ -246,12 +247,14 @@ export default function App() {
     else if (sub === 'da-tra') screen = <PaymentsScreen loan={loan} />
     else if (sub === 'tra-them') screen = <WhatIfScreen loan={loan} />
     else if (sub === 'bao-cao') screen = <ReportScreen loan={loan} />
+    else if (sub === 'thang-nay') screen = <CheckInScreen loan={loan} />
     else screen = <NotFound />
   } else screen = <NotFound />
 
   return (
     <Ctx.Provider value={store}>
       <main className="page" key={route}>
+        <OfflineBar />
         {screen}
       </main>
       {undo && (
@@ -286,7 +289,7 @@ function NotFound() {
   return (
     <div className="hero">
       <h1>Không tìm thấy trang này</h1>
-      <p className="lead">Có thể mục này đã bị xoá trên máy này.</p>
+      <p className="lead">Có thể khoản vay hoặc gói vay này đã bị xoá, hoặc đường dẫn được mở trên máy khác. Dữ liệu Floaty chỉ nằm trên máy bạn đã nhập.</p>
       <a className="btn" href="#/">
         Về tổng quan
       </a>
