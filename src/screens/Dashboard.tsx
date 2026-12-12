@@ -86,24 +86,24 @@ function Empty() {
         <a className="li" href="#/them/nhanh/nha">
           <span style={{ flex: 1 }}>
             <b>Nhập nhanh 6 con số</b>
-            <p>Số tiền, kỳ hạn, lãi ưu đãi, ngày giải ngân. Khoảng 1 phút, bổ sung sau cũng được.</p>
+            <p>Số tiền, thời hạn, lãi ưu đãi, ngày giải ngân. Khoảng 1 phút, phần còn lại bổ sung sau.</p>
           </span>
         </a>
         <a className="li" href="#/them">
           <span style={{ flex: 1 }}>
             <b>Chụp hợp đồng để AI đọc</b>
-            <p>AI đọc giúp, bạn soát lại từng con số rồi mới tính.</p>
+            <p>AI đọc giúp, bạn kiểm lại từng con số trước khi Floaty tính.</p>
           </span>
         </a>
         <a className="li" href="#/goi-vay">
           <span style={{ flex: 1 }}>
             <b>Chưa vay, đang so vài gói</b>
-            <p>Đặt các gói cạnh nhau để thấy mỗi tháng trả bao nhiêu, cả kỳ tốn bao nhiêu.</p>
+            <p>Đặt các gói cạnh nhau để thấy mỗi tháng trả bao nhiêu, cả thời hạn vay tốn bao nhiêu.</p>
           </span>
         </a>
       </div>
       <button className="btn sec" onClick={loadSamples}>
-        Chưa sẵn sàng? Xem thử với dữ liệu mẫu
+        Xem thử với dữ liệu mẫu
       </button>
       <p className="note" style={{ textAlign: 'center' }}>
         Không cần tài khoản. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Floaty không kết nối ngân hàng.
