@@ -145,6 +145,8 @@ export function Settings() {
         <p className="hint">Muốn xoá một khoản vay: mở khoản vay đó, kéo xuống cuối trang.</p>
       </section>
 
+      <InstallHelp />
+
       <section className="sec">
         <h2>Số đo sử dụng</h2>
         <p className="hint" style={{ marginTop: 0 }}>
@@ -173,5 +175,52 @@ export function Settings() {
       </p>
       {toast}
     </>
+  )
+}
+
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+let deferred: InstallEvent | null = null
+if (typeof window !== 'undefined')
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    deferred = e as InstallEvent
+  })
+
+function InstallHelp() {
+  const [canPrompt, setCanPrompt] = useState(() => deferred != null)
+  const installed = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
+  return (
+    <section className="sec">
+      <h2>Cài Floaty lên điện thoại</h2>
+      {installed ? (
+        <p className="hint" style={{ marginTop: 0 }}>Bạn đang dùng Floaty như một ứng dụng đã cài.</p>
+      ) : (
+        <>
+          {canPrompt && (
+            <button
+              className="btn sec"
+              onClick={async () => {
+                await deferred?.prompt()
+                deferred = null
+                setCanPrompt(false)
+              }}
+            >
+              Cài Floaty
+            </button>
+          )}
+          <ul className="tips">
+            <li>Android (Chrome): bấm nút ⋮ ở góc trên, chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”.</li>
+            <li>iPhone (Safari): bấm nút Chia sẻ, chọn “Thêm vào MH chính”.</li>
+          </ul>
+        </>
+      )}
+      <p className="hint">
+        Sau khi cài, Floaty mở được cả khi không có mạng. Đọc ảnh hợp đồng bằng AI vẫn cần mạng. Floaty không gửi thông báo đẩy và không kết nối ngân hàng.
+      </p>
+      <p className="hint">
+        Trên iPhone, Floaty cài trên màn hình chính có bộ nhớ riêng, tách khỏi Safari. Nếu bạn đã nhập khoản vay trong Safari, hãy tải file sao lưu ở trên rồi nhập
+        lại trong Floaty vừa cài.
+      </p>
+    </section>
   )
 }

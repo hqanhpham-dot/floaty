@@ -6,7 +6,7 @@ import { VALUE_EVENTS } from './domain/events'
 import { load, save, wipe, emptySaved, type Saved } from './domain/store'
 import { sampleLoans, sampleOffers, sampleProfile } from './domain/samples'
 import type { AppEvent, EventName, Loan, Offer, Profile } from './domain/types'
-import { Tabs } from './ui/parts'
+import { OfflineBar, Tabs } from './ui/parts'
 import { Dashboard } from './screens/Dashboard'
 import { NewLoan, PhotoRead } from './screens/NewLoan'
 import { QuickLoan } from './screens/QuickLoan'
@@ -254,6 +254,7 @@ export default function App() {
   return (
     <Ctx.Provider value={store}>
       <main className="page" key={route}>
+        <OfflineBar />
         {screen}
       </main>
       {undo && (

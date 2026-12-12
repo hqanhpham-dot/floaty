@@ -319,3 +319,5 @@ ol.checkin > li::before { content: counter(c); position: absolute; left: 14px; t
 ol.checkin > li.done::before { content: '✓'; background: var(--sage-s); }
 ol.checkin > li p { margin: 4px 0 8px; }
 ol.checkin .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.offline { background: var(--butter-s); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
