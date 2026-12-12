@@ -1,6 +1,6 @@
 /** Việc cần làm: tính từ ngày, trạng thái ô và lịch sử lãi. Không đoán, chỉ nhắc theo dữ liệu đã có. */
 import { addMonths, daysBetween, fmtVN } from './dates'
-import { feePct, promoMonths } from './calc'
+import { feePct, periodsDue, promoMonths } from './calc'
 import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
 import { money, pct } from './format'
 import { loanNow, promoJump } from './forecast'
@@ -123,6 +123,21 @@ export function loanActions(loan: Loan, today: string): Action[] {
         title: `Kỳ ${partial[0].k} mới ghi trả một phần`,
         reason: `${loan.name}: đã ghi ${money(partial[0].paid)}, theo lịch là ${money(partial[0].expected ?? 0)}. Kiểm lại với sao kê ngân hàng.`,
         cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
+      })
+  }
+
+  // Kiểm tra hằng tháng: nhắc khi đã qua một kỳ đến hạn mà chưa kiểm tra từ kỳ đó.
+  if (canSchedule(loan) && isConfirmed(loan, 'disbursedOn') && (s === 'promo' || s === 'floating')) {
+    const due = periodsDue(loan, today)
+    const lastDue = due > 0 ? addMonths(loan.disbursedOn, due) : null
+    if (lastDue && (!loan.lastCheckIn || loan.lastCheckIn < lastDue))
+      add({
+        key: `checkin-${lastDue}`,
+        level: 'info',
+        date: lastDue,
+        title: 'Kiểm tra khoản vay tháng này',
+        reason: `${loan.name}: xem lãi có đổi không, ghi lần trả kỳ ${due} và xem dư nợ ước tính. Mất vài phút.`,
+        cta: { label: 'Bắt đầu kiểm tra', href: `${base}/thang-nay` },
       })
   }
 
