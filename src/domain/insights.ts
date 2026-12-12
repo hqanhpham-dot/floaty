@@ -15,7 +15,7 @@ export interface Insight {
   basis: 'estimate' | 'recorded' | 'missing'
 }
 
-export const BASIS_LABEL: Record<Insight['basis'], string> = { estimate: 'Ước tính theo lịch', recorded: 'Theo số bạn ghi', missing: 'Thiếu dữ liệu' }
+export const BASIS_LABEL: Record<Insight['basis'], string> = { estimate: 'Floaty ước tính', recorded: 'Theo số bạn ghi', missing: 'Còn thiếu số' }
 
 export function insights(loan: Loan, today: string, money: (n: number) => string): { items: Insight[]; unconfirmed: number } {
   const unconfirmed = checklistItems(loan).filter((f) => loan.fields[f.key] !== 'confirmed').length
@@ -26,8 +26,8 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
   const paidEst = loan.principal - n.balance
   items.push({
     key: 'balance',
-    title: 'Dư nợ giảm thế nào',
-    text: `Từ ${money(loan.principal)} còn khoảng ${money(n.balance)}, đã giảm ${Math.round((paidEst / loan.principal) * 100)}%.`,
+    title: 'Bạn đã trả bớt được bao nhiêu nợ',
+    text: `Từ ${money(loan.principal)}, số còn nợ ước tính còn khoảng ${money(n.balance)}, đã giảm ${Math.round((paidEst / loan.principal) * 100)}%.`,
     basis: 'estimate',
   })
   const recP = loan.payments.reduce((t, p) => t + (p.principal ?? 0), 0)
@@ -36,14 +36,14 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
     items.push({
       key: 'principal',
       title: 'Gốc đã trả',
-      text: `Theo biên lai bạn ghi: ${money(recP)} tiền gốc.${missing ? ` ${missing} lần trả chưa tách gốc nên chưa cộng.` : ''} Theo lịch thì khoảng ${money(paidEst)}.`,
+      text: `Theo sao kê bạn ghi: ${money(recP)} tiền gốc.${missing ? ` ${missing} lần trả chưa tách phần gốc nên chưa cộng.` : ''} Theo ước tính thì khoảng ${money(paidEst)}.`,
       basis: 'recorded',
     })
   } else {
     items.push({
       key: 'principal',
       title: 'Gốc đã trả',
-      text: `Khoảng ${money(paidEst)} theo lịch. Ghi các lần trả kèm phần gốc trên biên lai để có số của bạn.`,
+      text: `Khoảng ${money(paidEst)} theo ước tính. Khi ghi lần trả, bạn tách phần gốc theo sao kê để có số của chính bạn.`,
       basis: 'estimate',
     })
   }
@@ -58,20 +58,20 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
         const d = n.next.payment - other.payment
         items.push({
           key: 'rate',
-          title: 'Lãi đổi ảnh hưởng ra sao',
+          title: 'Lãi đổi làm tiền trả đổi thế nào',
           text: `Lãi từ ${pct(prevRate)} ${last.rate >= prevRate ? 'lên' : 'xuống'} ${pct(last.rate)} (áp dụng ${last.effectiveOn.split('-').reverse().join('/')}) làm kỳ tới ${d >= 0 ? 'tăng' : 'giảm'} khoảng ${money(Math.abs(d))}.`,
           basis: 'recorded',
         })
       }
     }
   } else if (s === 'floating' && !last) {
-    items.push({ key: 'rate', title: 'Lãi đổi ảnh hưởng ra sao', text: 'Đã hết ưu đãi nhưng chưa ghi mức lãi ngân hàng báo.', basis: 'missing' })
+    items.push({ key: 'rate', title: 'Lãi đổi làm tiền trả đổi thế nào', text: 'Đã hết ưu đãi nhưng bạn chưa ghi mức lãi ngân hàng báo.', basis: 'missing' })
   }
   if (n.next) {
     const unknown = n.unknown.has(n.next.k)
     items.push({
       key: 'next',
-      title: 'Khoản trả sắp tới',
+      title: 'Kỳ trả tới',
       text: unknown
         ? `Kỳ ${n.next.k} ngày ${n.next.date.split('-').reverse().join('/')}, chưa biết số tiền vì chưa biết lãi sau ưu đãi.`
         : `Kỳ ${n.next.k} ngày ${n.next.date.split('-').reverse().join('/')}: khoảng ${money(n.next.payment)}.`,
