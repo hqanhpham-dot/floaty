@@ -286,7 +286,7 @@ const TERM: Partial<Record<FieldKey, string>> = {
   resetEveryMonths: 'chu-ky',
   prepayFees: 'phi-tra-truoc',
 }
-const SRC_LABEL: Record<Source, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng tư vấn', self: 'Tự nhập' }
+const SRC_LABEL: Record<Source, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng báo', self: 'Tự nhập' }
 
 function Field({
   loan,

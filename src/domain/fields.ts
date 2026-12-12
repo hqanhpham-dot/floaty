@@ -1,6 +1,6 @@
 import { addMonths } from './dates'
 import { promoMonths } from './calc'
-import type { FieldKey, FieldStatus, Loan } from './types'
+import type { Source, FieldKey, FieldStatus, Loan } from './types'
 
 export interface FieldMeta {
   key: FieldKey
@@ -85,3 +85,7 @@ export function loanState(loan: Loan, today: string): LoanState {
 export function checklistItems(loan: Loan) {
   return FIELDS.filter((f) => f.checklist && (f.key !== 'insurance' || loan.kind === 'car' || loan.fields.insurance !== 'empty'))
 }
+
+/** Tên nguồn của một con số, dùng giống nhau trên mọi màn hình. */
+export const SOURCE_NAME: Record<Source, string> = { contract: 'Theo hợp đồng', bank: 'Ngân hàng báo', self: 'Bạn tự nhập' }
+export const ESTIMATE_NAME = 'Floaty ước tính'
