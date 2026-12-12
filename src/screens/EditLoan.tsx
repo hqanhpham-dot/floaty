@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useStore } from '../App'
 import { reanchorOfferRates } from '../domain/offers'
-import { FIELD_BY_KEY } from '../domain/fields'
+import { FIELD_BY_KEY, FIELDS } from '../domain/fields'
 import { isISODate } from '../domain/dates'
 import { dong, parseAmount, parseRate } from '../domain/format'
 import type { FieldKey, FieldStatus, Loan, PrepayFee, PromoTier, Source } from '../domain/types'
@@ -26,6 +26,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
   const upsert = (fn: (l: Loan) => Loan) => patchLoan(loan.id, fn)
   const st = Math.max(0, Math.min(STEPS.length - 1, step))
   const aiCount = Object.values(loan.fields).filter((s) => s === 'ai').length
+  const aiMissed = aiCount > 0 ? FIELDS.filter((f) => f.key !== 'monthlyIncome' && loan.fields[f.key] === 'empty') : []
   const next = st < STEPS.length - 1 ? `#/vay/${loan.id}/nhap/${st + 1}` : `#/vay/${loan.id}`
 
   return (
@@ -48,6 +49,11 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
         <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
           <b>AI đề xuất {aiCount} ô</b>
           <p>AI có thể đọc nhầm, nên bạn đối chiếu từng ô với hợp đồng. Đúng thì bấm “Đúng rồi”, sai thì sửa lại. Ô bạn chưa kiểm sẽ chưa được dùng để tính.</p>
+          {aiMissed.length > 0 && (
+            <p>
+              <b>AI chưa tìm thấy:</b> {aiMissed.map((f) => f.label.toLowerCase()).join(', ')}. Có thể ảnh bị mờ, thiếu trang, hoặc hợp đồng không ghi. Bạn xem lại hợp đồng rồi điền tay, hoặc chọn “Hợp đồng không ghi”.
+            </p>
+          )}
         </div>
       )}
 

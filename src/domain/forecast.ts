@@ -31,9 +31,9 @@ export function currentFloatRate(loan: Loan, today?: string): CurrentRate | null
 }
 
 /** Mức lãi người dùng đã ghi nhưng chưa tới ngày áp dụng. */
-export function upcomingRate(loan: Loan, today: string): { rate: number; effectiveOn: string } | null {
+export function upcomingRate(loan: Loan, today: string): { rate: number; effectiveOn: string; fromOffer: boolean } | null {
   const next = [...loan.rateLog].filter((x) => x.effectiveOn > today).sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))[0]
-  return next ? { rate: next.rate, effectiveOn: next.effectiveOn } : null
+  return next ? { rate: next.rate, effectiveOn: next.effectiveOn, fromOffer: next.origin === 'offer' } : null
 }
 
 /** Khoản vay đang chạy và đủ dữ liệu để lập lịch trả nợ. */
@@ -186,12 +186,12 @@ export function peakDebt12(loans: Loan[], today: string): { peak: number; partia
 }
 
 /** Khoảng tăng tiền trả khi hết ưu đãi, để giải thích trên tổng quan. */
-export function promoJump(loan: Loan, today: string): { date: string; before: number; after: number } | null {
+export function promoJump(loan: Loan, today: string): { date: string; before: number; after: number; afterRate: number; fromLog: boolean } | null {
   if (loanState(loan, today) !== 'promo') return null
   const n = loanNow(loan, today)
   const pm = promoMonths(loan)
   const before = n.rows[pm - 1]
   const after = n.rows[pm]
   if (!before || !after || n.unknown.has(after.k)) return null
-  return { date: addMonths(loan.disbursedOn, pm), before: before.payment, after: after.payment }
+  return { date: addMonths(loan.disbursedOn, pm), before: before.payment, after: after.payment, afterRate: after.rate, fromLog: after.src === 'log' }
 }

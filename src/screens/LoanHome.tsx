@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { addMonths, fmtVN } from '../domain/dates'
 import { periodsDue, promoMonths } from '../domain/calc'
-import { currentFloatRate, loanNow } from '../domain/forecast'
+import { currentFloatRate, loanNow, upcomingRate } from '../domain/forecast'
 import { ACTION_TAG, loanActions } from '../domain/actions'
 import { SAMPLE_NOTE } from '../domain/samples'
 import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY, FIELDS, SOURCE_NAME } from '../domain/fields'
@@ -22,7 +22,9 @@ export function LoanHome({ loan }: { loan: Loan }) {
   const items = checklistItems(loan)
   const clear = items.filter((f) => loan.fields[f.key] === 'confirmed').length
   const gaps = items.filter((f) => loan.fields[f.key] !== 'confirmed')
-  const fr = currentFloatRate(loan, today)
+  const upc = upcomingRate(loan, today)
+  // Lãi dùng để nói về giai đoạn sau ưu đãi: lãi hiện tại, hoặc mức bạn đã ghi cho ngày sắp tới.
+  const fr = currentFloatRate(loan, today) ?? (upc ? { rate: upc.rate, source: 'log' as const, effectiveOn: upc.effectiveOn, fromOffer: upc.fromOffer } : null)
   const ok = canSchedule(loan)
   const now = ok ? loanNow(loan, today) : null
   const rows = now?.rows ?? []
@@ -63,7 +65,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
                   <small>tháng đầu sau ưu đãi, ước tính</small>
                 </p>
                 <p>
-                  Tính với lãi sau ưu đãi {pct(fr.rate)} ({fr.source === 'formula' ? 'tính theo công thức trong hợp đồng' : fr.fromOffer ? 'mức ngân hàng chào khi bạn so gói vay' : 'mức bạn đã ghi'}). Bây giờ bạn trả khoảng{' '}
+                  Tính với lãi sau ưu đãi {pct(fr.rate)} ({fr.source === 'formula' ? 'tính theo công thức trong hợp đồng' : fr.fromOffer ? 'mức ngân hàng chào khi bạn so gói vay' : `mức bạn đã ghi, áp dụng từ ${fmtVN(fr.effectiveOn!)}`}). Bây giờ bạn trả khoảng{' '}
                   {nextRow ? money(nextRow.payment) : '—'} mỗi kỳ.
                 </p>
               </>

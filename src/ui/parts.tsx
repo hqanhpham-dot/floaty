@@ -42,7 +42,7 @@ export function StatusChip({ s }: { s: FieldStatus }) {
 }
 
 export function Estimate() {
-  return <p className="note">Đây là số ước tính từ thông tin bạn đã kiểm, không phải lời khuyên tài chính. Floaty không kết nối với ngân hàng nào.</p>
+  return <p className="note">Đây là số ước tính từ thông tin bạn đã kiểm, không phải lời khuyên tài chính. Floaty không kết nối với ngân hàng nào. <a href="#/ve-floaty">Cách Floaty tính</a></p>
 }
 
 const icons = {
@@ -66,9 +66,10 @@ const icons = {
 }
 
 export function Tabs({ route }: { route: string }) {
-  const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') || route.startsWith('#/moc') : route.startsWith(p))
+  const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') : route.startsWith(p))
   const items: [string, keyof typeof TAB_ICONS, string][] = [
     ['#/', 'home', 'Tổng quan'],
+    ['#/moc', 'cal', 'Lịch'],
     ['#/goi-vay', 'scale', 'So gói vay'],
     ['#/thu-chi', 'wallet', 'Thu chi'],
     ['#/cai-dat', 'gear', 'Dữ liệu'],

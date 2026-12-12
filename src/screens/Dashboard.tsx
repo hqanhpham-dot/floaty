@@ -3,7 +3,7 @@ import { useStore } from '../App'
 import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { addMonths, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
-import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
+import { STATE_LABEL, loanState } from '../domain/fields'
 import { currentFloatRate, forecast, isTrackable, overview, promoJump } from '../domain/forecast'
 import { money, pct } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
@@ -27,7 +27,7 @@ const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high:
 
 /** Đi thử với dữ liệu mẫu: 4 bước, mỗi bước mở một màn có sẵn. Xoá mẫu bằng một nút. */
 function SampleTour() {
-  const { loans, withUndo } = useStore()
+  const { loans, withUndo, resetSamples } = useStore()
   const home = loans.find((l) => l.id === 'mau-nha') ?? loans.find((l) => l.isSample)
   const realCount = loans.filter((l) => !l.isSample).length
   const steps = home
@@ -68,6 +68,9 @@ function SampleTour() {
       >
         {realCount ? 'Xoá dữ liệu mẫu' : 'Xoá mẫu và bắt đầu'}
       </button>
+      <button className="link-btn" onClick={resetSamples}>
+        Đặt lại mẫu như ban đầu
+      </button>
     </section>
   )
 }
@@ -106,7 +109,7 @@ function Empty() {
         Xem thử với dữ liệu mẫu
       </button>
       <p className="note" style={{ textAlign: 'center' }}>
-        Không cần tài khoản. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Floaty không kết nối ngân hàng.
+        Không cần tài khoản. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Floaty không kết nối ngân hàng. <a href="#/ve-floaty">Floaty làm gì và không làm gì</a>
       </p>
     </div>
   )
@@ -130,32 +133,33 @@ export function Dashboard() {
   const hasFc = fc.some((f) => f.base > 0)
   const jumps = active.map((l) => ({ l, j: promoJump(l, today) })).filter((x) => x.j && x.j.date <= addMonths(today, 6))
   const isSample = loans.some((l) => l.isSample)
+  const first = [...ov.nextPayments].sort((a, b) => a.date.localeCompare(b.date))[0]
   const firstGap = active.find((l) => !isTrackable(l, today) && loanState(l, today) === 'draft')
 
   return (
     <>
       <p className="hi">Floaty</p>
       <h1>{headline}</h1>
-      {isSample && <SampleTour />}
 
-      <section className="ov" aria-label="Tổng quan">
-        <small>Tổng dư nợ ước tính</small>
-        <div className="num">{ov.tracked ? money(ov.balance) : '—'}</div>
+      <section className="ov" aria-label="Tháng này bạn cần trả">
+        <small>{first ? `Kỳ trả tới, ${fmtVN(first.date)}` : 'Kỳ trả tới'}</small>
+        <div className="num">{first ? (first.amount == null ? 'Chưa biết' : money(first.amount)) : '—'}</div>
+        <p className="note2" style={{ marginTop: 4 }}>
+          {first ? `${first.name}${first.amount == null ? ', chưa biết lãi sau ưu đãi' : ''}${first.amount != null && first.recorded >= first.amount - 1000 ? ', bạn đã ghi trả' : ''}` : 'Chưa có khoản vay nào đang trả.'}
+        </p>
         <div className="stats">
           <div>
-            <small>Khoản vay đang có</small>
-            <b>{ov.count}</b>
+            <small>30 ngày tới cần trả</small>
+            <b>{ov.tracked ? money(ov.due30) : '—'}{ov.due30Partial ? '*' : ''}</b>
           </div>
           <div>
-            <small>Đủ số để tính</small>
-            <b>{ov.tracked}</b>
+            <small>Dư nợ ước tính</small>
+            <b>{ov.tracked ? money(ov.balance) : '—'}</b>
           </div>
         </div>
-        <p className="note2">Đây là số Floaty ước tính, coi như các kỳ trước bạn đều trả đủ và đúng hạn. Số dư chính xác xem trong ứng dụng ngân hàng.</p>
         <p className="note2">
-          {Object.entries(ov.states)
-            .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)
-            .join(' · ')}
+          Đây là số Floaty ước tính, coi như các kỳ trước bạn đều trả đủ và đúng hạn. Số chính xác xem trong ứng dụng ngân hàng.
+          {ov.due30Partial ? ' * Chưa gồm kỳ chưa biết lãi.' : ''}
         </p>
       </section>
       {ov.tracked < ov.count && (
@@ -169,9 +173,11 @@ export function Dashboard() {
         </p>
       )}
 
+      {isSample && <SampleTour />}
+
       <section className="sec" aria-labelledby="next-h">
         <div className="sec-h">
-          <h2 id="next-h">Sắp tới bạn cần trả</h2>
+          <h2 id="next-h">Các kỳ trả sắp tới</h2>
         </div>
         {ov.nextPayments.length === 0 ? (
           <div className="list">
@@ -203,18 +209,54 @@ export function Dashboard() {
                 </a>
               ))}
             </div>
-            <p className="hint">
-              30 ngày tới bạn cần trả khoảng <b>{money(ov.due30)}</b>
-              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Đây là số ước tính, số chính xác là số ngân hàng báo.
-            </p>
           </>
         )}
       </section>
 
+      {jumps.length > 0 && (
+        <section className="sec" aria-labelledby="rate-h">
+          <div className="sec-h">
+            <h2 id="rate-h">Sắp đổi lãi</h2>
+          </div>
+        {(
+          <div className="list" style={{ marginTop: 12 }}>
+            {jumps.map(({ l, j }) => (
+              <a key={l.id} className="li" href={`#/vay/${l.id}/kich-ban`}>
+                <span style={{ flex: 1 }}>
+                  <b>Hết ưu đãi {fmtVN(j!.date)}</b>
+                  <p>
+                    {l.name}: từ {money(j!.before)} lên khoảng {money(j!.after)} mỗi kỳ
+                    {j!.fromLog ? (
+                      <>, theo mức lãi {pct(j!.afterRate)} bạn đã ghi.</>
+                    ) : (
+                      <>
+                        {' '}theo công thức <Term k="lai-co-so">lãi cơ sở</Term> + <Term k="bien-do">biên độ</Term>.
+                      </>
+                    )}
+                  </p>
+                </span>
+              </a>
+            ))}
+            {hasFc && (
+              <div className="li">
+                <span>
+                  <b>Nếu lãi cơ sở tăng {STRESS} điểm</b>
+                  <p>
+                    Tháng cao nhất có thể thêm khoảng {money(Math.max(...fc.map((f) => f.stress - f.base)))}. Chỉ tính từ lần đổi lãi tới của mỗi khoản
+                    vay.
+                  </p>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+        </section>
+      )}
+
       <section className="sec">
         <div className="sec-h">
           <h2>Việc cần làm</h2>
-          {actions.length > 4 && <span className="hint">{actions.length} việc</span>}
+          {actions.length > 4 && <span className="hint">{actions.length} mục</span>}
         </div>
         {actions.length === 0 ? (
           <div className="list">
@@ -259,7 +301,36 @@ export function Dashboard() {
 
       <section className="sec">
         <div className="sec-h">
-          <h2>Sức khoẻ khoản vay</h2>
+          <h2>Khoản vay</h2>
+          <a href="#/moc">Lịch khoản vay</a>
+        </div>
+        {loans.map((l) => {
+          const s = loanState(l, today)
+          return (
+            <a key={l.id} className="loanrow" href={`#/vay/${l.id}`}>
+              <span className={`blob s-${s}`}>
+                <KindIcon kind={l.kind} />
+              </span>
+              <span style={{ flex: 1 }}>
+                <b>
+                  {l.name}
+                  {l.isSample && <span className="sample-tag">Mẫu</span>}
+                </b>
+                <span>{oneLine(l, today)}</span>
+              </span>
+              <span className="pill" style={{ background: 'var(--bg)' }}>
+                {STATE_LABEL[s]}
+              </span>
+            </a>
+          )
+        })}
+        <a className="btn" href="#/them">
+          Thêm khoản vay
+        </a>
+      </section>
+      <section className="sec">
+        <div className="sec-h">
+          <h2>Khoản vay có đang ổn không</h2>
         </div>
         <div className="list">
           {[afford, cash].map((c) => (
@@ -336,63 +407,8 @@ export function Dashboard() {
             </div>
           </div>
         )}
-        {(jumps.length > 0 || hasFc) && (
-          <div className="list" style={{ marginTop: 12 }}>
-            {jumps.map(({ l, j }) => (
-              <a key={l.id} className="li" href={`#/vay/${l.id}/kich-ban`}>
-                <span style={{ flex: 1 }}>
-                  <b>Hết ưu đãi {fmtVN(j!.date)}</b>
-                  <p>
-                    {l.name}: từ {money(j!.before)} lên khoảng {money(j!.after)} mỗi kỳ theo công thức <Term k="lai-co-so">lãi cơ sở</Term> +{' '}
-                    <Term k="bien-do">biên độ</Term>.
-                  </p>
-                </span>
-              </a>
-            ))}
-            {hasFc && (
-              <div className="li">
-                <span>
-                  <b>Nếu lãi cơ sở tăng {STRESS} điểm</b>
-                  <p>
-                    Tháng cao nhất có thể thêm khoảng {money(Math.max(...fc.map((f) => f.stress - f.base)))}. Chỉ tính từ lần đổi lãi tới của mỗi khoản
-                    vay.
-                  </p>
-                </span>
-              </div>
-            )}
-          </div>
-        )}
       </section>
 
-      <section className="sec">
-        <div className="sec-h">
-          <h2>Khoản vay</h2>
-          <a href="#/moc">Lịch mốc</a>
-        </div>
-        {loans.map((l) => {
-          const s = loanState(l, today)
-          return (
-            <a key={l.id} className="loanrow" href={`#/vay/${l.id}`}>
-              <span className={`blob s-${s}`}>
-                <KindIcon kind={l.kind} />
-              </span>
-              <span style={{ flex: 1 }}>
-                <b>
-                  {l.name}
-                  {l.isSample && <span className="sample-tag">Mẫu</span>}
-                </b>
-                <span>{oneLine(l, today)}</span>
-              </span>
-              <span className="pill" style={{ background: 'var(--bg)' }}>
-                {STATE_LABEL[s]}
-              </span>
-            </a>
-          )
-        })}
-        <a className="btn" href="#/them">
-          Thêm khoản vay
-        </a>
-      </section>
     </>
   )
 }
