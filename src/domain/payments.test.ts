@@ -91,3 +91,22 @@ describe('dữ liệu cũ', () => {
     expect(d.loans[0].payments.length).toBe(1)
   })
 })
+
+describe('việc cần làm từ lần trả', async () => {
+  const { loanActions } = await import('./actions')
+  it('chưa ghi lần nào thì không nhắc quá hạn', () => {
+    expect(loanActions(home, T).some((a) => a.id.includes('pay-'))).toBe(false)
+  })
+  it('đã bắt đầu ghi mà bỏ trống kỳ đã qua thì nhắc gấp', () => {
+    const due = loanNow(home, T).rows[19].payment
+    const l: Loan = { ...home, payments: [rec(20, due)] }
+    const a = loanActions(l, T).find((x) => x.id.endsWith('pay-overdue'))!
+    expect(a.level).toBe('high')
+    expect(a.title).toContain('2 kỳ')
+  })
+  it('ghi thiếu thì nhắc kiểm lại', () => {
+    const due = loanNow(home, T).rows[21].payment
+    const l: Loan = { ...home, payments: [rec(22, Math.round(due / 2))] }
+    expect(loanActions(l, T).some((x) => x.id.endsWith('pay-partial'))).toBe(true)
+  })
+})

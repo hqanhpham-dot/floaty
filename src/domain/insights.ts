@@ -5,6 +5,7 @@
 import { checklistItems, loanState } from './fields'
 import { loanNow } from './forecast'
 import { schedule } from './calc'
+import { pct } from './format'
 import type { Loan } from './types'
 
 export interface Insight {
@@ -58,7 +59,7 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
         items.push({
           key: 'rate',
           title: 'Lãi đổi ảnh hưởng ra sao',
-          text: `Lãi từ ${prevRate}% lên ${last.rate}% (áp dụng ${last.effectiveOn.split('-').reverse().join('/')}) làm kỳ tới ${d >= 0 ? 'tăng' : 'giảm'} khoảng ${money(Math.abs(d))}.`,
+          text: `Lãi từ ${pct(prevRate)} ${last.rate >= prevRate ? 'lên' : 'xuống'} ${pct(last.rate)} (áp dụng ${last.effectiveOn.split('-').reverse().join('/')}) làm kỳ tới ${d >= 0 ? 'tăng' : 'giảm'} khoảng ${money(Math.abs(d))}.`,
           basis: 'recorded',
         })
       }
