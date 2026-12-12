@@ -152,6 +152,13 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <h2 id="g-theo-doi">Theo dõi</h2>
         <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
         <div className="grid2">
+        {(s === 'promo' || s === 'floating') && (
+          <a className="tile" href={`${base}/thang-nay`}>
+            <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>✓</i>
+            <b>Kiểm tra tháng này</b>
+            <span>{loan.lastCheckIn ? `Lần trước ${fmtVN(loan.lastCheckIn)}` : 'Lãi, lần trả, dư nợ'}</span>
+          </a>
+        )}
         <a className="tile" href={`${base}/lich-tra`}>
           <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
           <b>Lịch trả nợ</b>

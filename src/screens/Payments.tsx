@@ -4,7 +4,7 @@ import { canSchedule } from '../domain/fields'
 import { fmtVN } from '../domain/dates'
 import { loanNow } from '../domain/forecast'
 import { dong, money, parseAmount } from '../domain/format'
-import { checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
+import { actualVsEstimate, checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
 import type { Loan, PaymentRecord } from '../domain/types'
 import { useDraft, clearDrafts } from '../ui/draft'
 import { LevelPill, Top } from '../ui/parts'
@@ -61,6 +61,7 @@ function PaymentsBody({
   const n = loanNow(loan, today)
   const pays = periodPays(loan, n.rows, n.unknown, today)
   const sum = paySummary(loan, pays)
+  const ave = actualVsEstimate(pays, n.rows)
   const due = pays.filter((p) => p.date <= today).length
   const firstOpen = pays.find((p) => p.k <= due + 1 && (p.status === 'overdue' || p.status === 'partial' || p.status === 'upcoming'))
   const defK = firstOpen?.k ?? Math.min(due + 1, loan.termMonths)
@@ -157,6 +158,8 @@ function PaymentsBody({
           </>
         )}
       </div>
+
+      {ave.periods > 0 && <ActualVsEstimateCard ave={ave} />}
 
       <section className="card" aria-labelledby="pay-form-h">
         <h2 id="pay-form-h" style={{ margin: '0 0 8px', fontSize: 18 }}>
@@ -273,5 +276,38 @@ function PaymentsBody({
         vẫn là ước tính theo lịch; các lần trả bạn ghi dùng để đối chiếu với sao kê, chưa thay cho số dư ngân hàng báo.
       </p>
     </>
+  )
+}
+
+export function ActualVsEstimateCard({ ave }: { ave: ReturnType<typeof actualVsEstimate> }) {
+  const gap = ave.paid - ave.expected
+  return (
+    <section className="card" aria-labelledby="ave-h">
+      <h2 id="ave-h" style={{ margin: '0 0 6px', fontSize: 18 }}>
+        Bạn trả so với ước tính
+      </h2>
+      <p style={{ margin: 0 }}>
+        {ave.periods} kỳ có ghi: bạn đã trả <b>{money(ave.paid)}</b>, Floaty ước tính <b>{money(ave.expected)}</b>
+        {Math.abs(gap) < 1000 ? ', gần như khớp.' : gap > 0 ? `, bạn trả nhiều hơn ${money(gap)}.` : `, bạn trả ít hơn ${money(-gap)}.`}
+      </p>
+      {ave.flagged.length > 0 && (
+        <ul className="hint" style={{ paddingLeft: 18 }}>
+          {ave.flagged.slice(0, 4).map((x) => (
+            <li key={x.k}>
+              Kỳ {x.k}: {x.diff > 0 ? `trả nhiều hơn ước tính ${money(x.diff)}` : `trả ít hơn ước tính ${money(-x.diff)}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {ave.interestFlagged.length > 0 && (
+        <p className="hint">
+          Ở kỳ {ave.interestFlagged.map((x) => x.k).slice(0, 3).join(', ')}, tiền lãi bạn ghi theo sao kê khác số Floaty tính (ví dụ kỳ {ave.interestFlagged[0].k}: ngân hàng{' '}
+          {money(ave.interestFlagged[0].interestRecorded!)}, Floaty {money(ave.interestFlagged[0].interestEstimated)}). Có thể lãi đã đổi mà bạn chưa ghi. Bạn xem thông báo
+          lãi gần nhất rồi ghi lại ở mục “Lãi mới”.
+        </p>
+      )}
+      {ave.flagged.length === 0 && ave.interestFlagged.length === 0 && <p className="hint">Không kỳ nào lệch từ 50.000 đ hoặc 1% trở lên.</p>}
+      <p className="hint">Số ước tính tính từ thông tin bạn nhập, không phải số ngân hàng xác nhận. Khi có chênh, sao kê của ngân hàng là số đúng.</p>
+    </section>
   )
 }

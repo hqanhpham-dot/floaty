@@ -312,3 +312,10 @@ details.srcs dl > div { display: flex; justify-content: space-between; gap: 12px
 details.srcs dt { color: var(--ink2); }
 details.srcs dd { margin: 0; text-align: right; font-weight: 800; }
 .srcname { display: block; font-size: 12px; font-weight: 700; color: var(--mute); }
+
+ol.checkin { list-style: none; counter-reset: c; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+ol.checkin > li { counter-increment: c; position: relative; background: var(--card); border-radius: 18px; padding: 14px 14px 14px 54px; box-shadow: 0 3px 0 var(--line); }
+ol.checkin > li::before { content: counter(c); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 99px; background: var(--butter-s); display: grid; place-items: center; font-weight: 900; }
+ol.checkin > li.done::before { content: '✓'; background: var(--sage-s); }
+ol.checkin > li p { margin: 4px 0 8px; }
+ol.checkin .acts { display: flex; gap: 8px; flex-wrap: wrap; }

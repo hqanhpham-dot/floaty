@@ -20,6 +20,7 @@ import { RateScreen } from './screens/Rate'
 import { CompareScreen } from './screens/Compare'
 import { PaymentsScreen } from './screens/Payments'
 import { WhatIfScreen } from './screens/WhatIf'
+import { CheckInScreen } from './screens/CheckIn'
 import { ReportScreen } from './screens/Report'
 import { Settings } from './screens/Settings'
 import { HealthScreen } from './screens/Health'
@@ -246,6 +247,7 @@ export default function App() {
     else if (sub === 'da-tra') screen = <PaymentsScreen loan={loan} />
     else if (sub === 'tra-them') screen = <WhatIfScreen loan={loan} />
     else if (sub === 'bao-cao') screen = <ReportScreen loan={loan} />
+    else if (sub === 'thang-nay') screen = <CheckInScreen loan={loan} />
     else screen = <NotFound />
   } else screen = <NotFound />
 

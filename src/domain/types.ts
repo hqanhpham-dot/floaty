@@ -120,6 +120,8 @@ export interface Loan {
   history: HistoryEntry[]
   /** Phí một lần lúc vay (thẩm định, công chứng, đăng ký thế chấp), nếu biết. Dữ liệu cũ không có. */
   upfrontFees?: number | null
+  /** Ngày người dùng làm xong lần kiểm tra hằng tháng gần nhất. */
+  lastCheckIn?: string
   /** Các lần trả thật người dùng đã ghi. Dữ liệu cũ không có trường này được nâng lên []. */
   payments: PaymentRecord[]
 }

@@ -97,3 +97,33 @@ describe('nhập file sao lưu', () => {
     if (!r.ok) expect(r.reason).toBe('values')
   })
 })
+
+import { actualVsEstimate, periodPays } from './payments'
+import { loanActions } from './actions'
+import { loanNow } from './forecast'
+
+describe('so tiền đã trả với ước tính', () => {
+  const loan = testLoans('2026-12-12T00:00:00Z')[0]
+  const today = '2026-12-12'
+  it('chỉ báo các kỳ lệch đáng kể, và báo khi lãi sao kê khác lãi ước tính', () => {
+    const n = loanNow(loan, today)
+    const [r1, r2, r3] = n.rows
+    const l = {
+      ...loan,
+      payments: [
+        { id: 'a', k: 1, paidOn: r1.date, amount: r1.payment, principal: null, interest: null, fees: null, recordedAt: 'x' },
+        { id: 'b', k: 2, paidOn: r2.date, amount: r2.payment + 500, principal: null, interest: null, fees: null, recordedAt: 'x' },
+        { id: 'c', k: 3, paidOn: r3.date, amount: r3.payment + 2_000_000, principal: r3.principal, interest: r3.interest + 2_000_000, fees: null, recordedAt: 'x' },
+      ],
+    }
+    const ave = actualVsEstimate(periodPays(l, n.rows, n.unknown, today), n.rows)
+    expect(ave.periods).toBe(3)
+    expect(ave.flagged.map((x) => x.k)).toEqual([3])
+    expect(ave.interestFlagged.map((x) => x.k)).toEqual([3])
+  })
+  it('nhắc kiểm tra tháng này cho tới khi bạn bấm xong', () => {
+    const a = loanActions(loan, today).filter((x) => x.id.includes('checkin'))
+    expect(a.length).toBe(1)
+    expect(loanActions({ ...loan, lastCheckIn: today }, today).some((x) => x.id.includes('checkin'))).toBe(false)
+  })
+})

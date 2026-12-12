@@ -102,3 +102,59 @@ export function checkPayment(d: PaymentDraft, loan: Pick<Loan, 'termMonths' | 'd
   if (d.amount != null && parts > d.amount + TOLERANCE) e.principal = 'Gốc + lãi + phí lớn hơn số tiền đã trả.'
   return e
 }
+
+/** Chênh lệch đáng để ý: từ 50.000 đ hoặc 1% số ước tính, tuỳ số nào lớn hơn. */
+export const DIFF_MIN = 50_000
+export const meaningful = (diff: number, base: number) => Math.abs(diff) >= Math.max(DIFF_MIN, Math.abs(base) * 0.01)
+
+export interface PeriodDiff {
+  k: number
+  date: string
+  expected: number
+  paid: number
+  diff: number
+  /** Lãi bạn ghi theo sao kê và lãi Floaty ước tính cho kỳ đó (khi bạn có ghi phần lãi). */
+  interestRecorded: number | null
+  interestEstimated: number
+}
+
+export interface ActualVsEstimate {
+  /** Số kỳ so được: có ghi trả và biết số ước tính. */
+  periods: number
+  expected: number
+  paid: number
+  /** Các kỳ chênh đáng để ý, kỳ gần nhất trước. */
+  flagged: PeriodDiff[]
+  /** Các kỳ có ghi phần lãi mà lãi ngân hàng tính khác ước tính đáng kể (gợi ý lãi thật khác lãi Floaty đang dùng). */
+  interestFlagged: PeriodDiff[]
+}
+
+/**
+ * So tiền bạn ghi đã trả với số Floaty ước tính cho từng kỳ.
+ * Chỉ so các kỳ có ghi trả và biết lãi. Không suy ra dư nợ thật: số dư vẫn là ước tính.
+ */
+export function actualVsEstimate(pays: PeriodPay[], rows: Row[]): ActualVsEstimate {
+  const rowByK = new Map(rows.map((r) => [r.k, r]))
+  const list: PeriodDiff[] = []
+  for (const p of pays) {
+    if (p.expected == null || p.paid <= 0) continue
+    const r = rowByK.get(p.k)
+    const withInterest = p.records.filter((x) => x.interest != null)
+    list.push({
+      k: p.k,
+      date: p.date,
+      expected: p.expected,
+      paid: p.paid,
+      diff: p.paid - p.expected,
+      interestRecorded: withInterest.length ? withInterest.reduce((s, x) => s + (x.interest ?? 0), 0) : null,
+      interestEstimated: r?.interest ?? 0,
+    })
+  }
+  return {
+    periods: list.length,
+    expected: list.reduce((s, x) => s + x.expected, 0),
+    paid: list.reduce((s, x) => s + x.paid, 0),
+    flagged: list.filter((x) => meaningful(x.diff, x.expected)).reverse(),
+    interestFlagged: list.filter((x) => x.interestRecorded != null && meaningful(x.interestRecorded - x.interestEstimated, x.interestEstimated)).reverse(),
+  }
+}
