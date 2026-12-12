@@ -63,8 +63,8 @@ await p.screenshot({ path: `${out}/05-cashflow.png`, fullPage: true })
 
 // 5. Tổng quan có dữ liệu
 await go(p, '#/')
-ok(await seen(p, 'text=Tổng dư nợ ước tính'), 'tổng quan: dư nợ ghi là ước tính')
-ok(await seen(p, 'text=30 ngày tới bạn cần trả khoảng'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
+ok(await seen(p, 'text=Dư nợ ước tính'), 'tổng quan: dư nợ ghi là ước tính')
+ok(await seen(p, 'text=30 ngày tới cần trả'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
 ok(await seen(p, 'h2:has-text("Việc cần làm")') && await seen(p, 'h2:has-text("6 tháng tới")'), 'tổng quan: việc cần làm + dự báo')
 await p.screenshot({ path: `${out}/06-dash-own.png`, fullPage: true })
 

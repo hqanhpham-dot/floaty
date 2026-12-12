@@ -116,6 +116,10 @@ export interface PeriodDiff {
   /** Lãi bạn ghi theo sao kê và lãi Floaty ước tính cho kỳ đó (khi bạn có ghi phần lãi). */
   interestRecorded: number | null
   interestEstimated: number
+  /** Ngày trả gần nhất bạn ghi cho kỳ này. */
+  paidOn: string
+  /** Ghi chú của các lần trả trong kỳ. */
+  notes: string[]
 }
 
 export interface ActualVsEstimate {
@@ -123,6 +127,8 @@ export interface ActualVsEstimate {
   periods: number
   expected: number
   paid: number
+  /** Mọi kỳ so được, kỳ gần nhất trước. */
+  list: PeriodDiff[]
   /** Các kỳ chênh đáng để ý, kỳ gần nhất trước. */
   flagged: PeriodDiff[]
   /** Các kỳ có ghi phần lãi mà lãi ngân hàng tính khác ước tính đáng kể (gợi ý lãi thật khác lãi Floaty đang dùng). */
@@ -148,12 +154,15 @@ export function actualVsEstimate(pays: PeriodPay[], rows: Row[]): ActualVsEstima
       diff: p.paid - p.expected,
       interestRecorded: withInterest.length ? withInterest.reduce((s, x) => s + (x.interest ?? 0), 0) : null,
       interestEstimated: r?.interest ?? 0,
+      paidOn: p.records[p.records.length - 1]?.paidOn ?? p.date,
+      notes: p.records.map((x) => x.note?.trim() ?? '').filter(Boolean),
     })
   }
   return {
     periods: list.length,
     expected: list.reduce((s, x) => s + x.expected, 0),
     paid: list.reduce((s, x) => s + x.paid, 0),
+    list: [...list].reverse(),
     flagged: list.filter((x) => meaningful(x.diff, x.expected)).reverse(),
     interestFlagged: list.filter((x) => x.interestRecorded != null && meaningful(x.interestRecorded - x.interestEstimated, x.interestEstimated)).reverse(),
   }

@@ -66,9 +66,10 @@ const icons = {
 }
 
 export function Tabs({ route }: { route: string }) {
-  const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') || route.startsWith('#/moc') : route.startsWith(p))
+  const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') : route.startsWith(p))
   const items: [string, keyof typeof TAB_ICONS, string][] = [
     ['#/', 'home', 'Tổng quan'],
+    ['#/moc', 'cal', 'Lịch'],
     ['#/goi-vay', 'scale', 'So gói vay'],
     ['#/thu-chi', 'wallet', 'Thu chi'],
     ['#/cai-dat', 'gear', 'Dữ liệu'],

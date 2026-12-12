@@ -293,7 +293,7 @@ export function Dashboard() {
       <section className="sec">
         <div className="sec-h">
           <h2>Khoản vay</h2>
-          <a href="#/moc">Lịch mốc</a>
+          <a href="#/moc">Lịch khoản vay</a>
         </div>
         {loans.map((l) => {
           const s = loanState(l, today)
