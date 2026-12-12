@@ -123,7 +123,7 @@ export function CashFlow() {
           <div className="list">
             <div className="li">
               <span>
-                <LevelPill level="unknown">Chưa đủ dữ liệu</LevelPill>
+                <LevelPill level="unknown">Chưa đủ số</LevelPill>
                 <b style={{ marginTop: 6 }}>Cần thêm: {base.missing.join(', ').toLowerCase()}</b>
                 <p>Floaty không đoán thu chi của bạn. Nhập ở dưới là thấy ngay.</p>
               </span>
