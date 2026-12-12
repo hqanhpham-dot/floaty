@@ -55,7 +55,7 @@ export function MilestonesScreen({ loan }: { loan: Loan }) {
         </>
       )}
       {loan.fields.resetEveryMonths !== 'confirmed' && (
-        <p className="note">Chưa có chu kỳ điều chỉnh lãi, nên chưa có các ngày điều chỉnh.</p>
+        <p className="note">Bạn chưa nhập chu kỳ điều chỉnh lãi, nên chưa có các ngày đổi lãi.</p>
       )}
     </>
   )

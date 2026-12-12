@@ -197,7 +197,7 @@ export function OfflineBar() {
   if (online) return null
   return (
     <div className="offline" role="status">
-      Máy đang không có mạng. Bạn vẫn xem và sửa khoản vay bình thường; chỉ có đọc ảnh hợp đồng bằng AI là cần mạng.
+      Máy đang không có mạng. Bạn vẫn xem và sửa khoản vay bình thường. Chỉ có đọc ảnh hợp đồng bằng AI là cần mạng.
     </div>
   )
 }
@@ -207,7 +207,7 @@ export function NeedBasics({ loanId, why }: { loanId: string; why: string }) {
   return (
     <>
       <p className="lead">
-        Để {why}, Floaty cần số tiền vay, thời hạn vay, cách trả nợ và lãi ưu đãi. Bạn nhập và kiểm các ô này với hợp đồng trước nhé.
+        Để {why}, Floaty cần số tiền vay, thời hạn vay, cách trả nợ và lãi ưu đãi. Bạn nhập và kiểm các ô này với hợp đồng trước.
       </p>
       <a className="btn" href={`#/vay/${loanId}/nhap/0`}>
         Nhập thông tin khoản vay

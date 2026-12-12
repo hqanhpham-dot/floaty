@@ -13,7 +13,7 @@ export function HistoryScreen({ loan }: { loan: Loan }) {
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>Lịch sử sửa</h1>
-      <p className="lead">Mỗi lần một ô đổi giá trị hoặc trạng thái. Sửa liên tiếp trong 2 phút được gộp thành một dòng.</p>
+      <p className="lead">Mỗi dòng là một lần bạn đổi số hoặc kiểm một ô. Các lần sửa liên tiếp trong 2 phút được gộp thành một dòng.</p>
       {items.length === 0 ? (
         <div className="list">
           <div className="li">

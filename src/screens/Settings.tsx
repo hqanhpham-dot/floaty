@@ -21,7 +21,7 @@ export function Settings() {
       download(`floaty-sao-luu-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json')
       say('Đã tạo file sao lưu')
     } catch {
-      say('Trình duyệt này chặn tải file')
+      say('Trình duyệt này chưa cho tải file. Bạn thử trình duyệt khác.')
     }
   }
 
@@ -35,7 +35,7 @@ export function Settings() {
         <ul className="tips">
           <li>Khoản vay, gói vay và thu chi lưu trong bộ nhớ của trình duyệt này, trên máy này. Floaty không có tài khoản và không có máy chủ lưu các số này.</li>
           <li>Bộ nhớ trình duyệt không được mã hoá. Ai dùng chung máy và trình duyệt này đều có thể mở Floaty và xem.</li>
-          <li>Xoá dữ liệu trình duyệt hoặc dùng chế độ ẩn danh là mất. Xuất file sao lưu nếu muốn giữ hoặc chuyển sang máy khác.</li>
+          <li>Nếu bạn xoá dữ liệu trình duyệt hoặc dùng chế độ ẩn danh, dữ liệu sẽ mất. Hãy xuất file sao lưu để giữ lại hoặc chuyển sang máy khác.</li>
         </ul>
       </div>
       <div className="card">
@@ -142,7 +142,7 @@ export function Settings() {
             </div>
           </div>
         )}
-        <p className="hint">Muốn xoá một khoản vay: mở khoản vay đó, kéo xuống cuối trang.</p>
+        <p className="hint">Muốn xoá một khoản vay, bạn mở khoản vay đó và kéo xuống cuối trang.</p>
       </section>
 
       <InstallHelp />
@@ -218,7 +218,7 @@ function InstallHelp() {
         Sau khi cài, Floaty mở được cả khi không có mạng. Đọc ảnh hợp đồng bằng AI vẫn cần mạng. Floaty không gửi thông báo đẩy và không kết nối ngân hàng.
       </p>
       <p className="hint">
-        Trên iPhone, Floaty cài trên màn hình chính có bộ nhớ riêng, tách khỏi Safari. Nếu bạn đã nhập khoản vay trong Safari, hãy tải file sao lưu ở trên rồi nhập
+        Trên iPhone, Floaty cài trên màn hình chính có bộ nhớ riêng, tách khỏi Safari. Nếu bạn đã nhập khoản vay trong Safari, hãy xuất file sao lưu ở trên rồi nhập
         lại trong Floaty vừa cài.
       </p>
     </section>

@@ -289,7 +289,7 @@ function NotFound() {
   return (
     <div className="hero">
       <h1>Không tìm thấy trang này</h1>
-      <p className="lead">Có thể mục này đã bị xoá trên máy này.</p>
+      <p className="lead">Có thể khoản vay hoặc gói vay này đã bị xoá, hoặc đường dẫn được mở trên máy khác. Dữ liệu Floaty chỉ nằm trên máy bạn đã nhập.</p>
       <a className="btn" href="#/">
         Về tổng quan
       </a>

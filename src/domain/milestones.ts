@@ -45,7 +45,7 @@ export function milestones(loan: Loan, maxResets = 4, from?: string): Milestone[
       })
     }
   }
-  out.push({ date: end, kind: 'end', title: 'Hết kỳ hạn vay', detail: `Kỳ trả cuối cùng, ${fmtVN(end)}.` })
+  out.push({ date: end, kind: 'end', title: 'Hết thời hạn vay', detail: `Kỳ trả cuối cùng, ${fmtVN(end)}.` })
   return out
     .filter((m) => !from || m.date >= from || m.kind === 'end')
     .sort((a, b) => a.date.localeCompare(b.date))
