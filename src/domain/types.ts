@@ -55,6 +55,8 @@ export interface RateRecord {
   recordedAt: string
   /** Tiền trả mỗi kỳ ngân hàng báo kèm, nếu có. */
   payment?: number | null
+  /** Mức này từ đâu: thông báo của ngân hàng (mặc định) hay gói vay ngân hàng chào trước khi ký. */
+  origin?: 'notice' | 'offer'
 }
 
 /**
@@ -116,6 +118,8 @@ export interface Loan {
   sources: Partial<Record<FieldKey, Source>>
   /** Lịch sử sửa, mới nhất ở cuối, tối đa 120 dòng. */
   history: HistoryEntry[]
+  /** Phí một lần lúc vay (thẩm định, công chứng, đăng ký thế chấp), nếu biết. Dữ liệu cũ không có. */
+  upfrontFees?: number | null
   /** Các lần trả thật người dùng đã ghi. Dữ liệu cũ không có trường này được nâng lên []. */
   payments: PaymentRecord[]
 }

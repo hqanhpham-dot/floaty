@@ -160,6 +160,7 @@ function RateHistory({ loan, onDelete }: { loan: Loan; onDelete: (i: number) => 
                     {pct(x.rate)} từ {fmtVN(x.effectiveOn)}
                   </b>
                   <p>
+                    {x.origin === 'offer' ? 'Con số ngân hàng chào khi bạn so gói vay, chưa phải thông báo lãi thật. Khi nhận thông báo, bạn ghi lại mức mới. ' : ''}
                     {x.payment ? `Ngân hàng báo trả ${money(x.payment)}/kỳ. ` : ''}
                     {x.baseRate != null ? `Lãi cơ sở ${pct(x.baseRate)}. ` : ''}
                     {chk ? (chk.match ? 'Khớp công thức.' : `Công thức cho ${pct(chk.expected)}, lệch ${chk.diff > 0 ? '+' : ''}${pct(chk.diff)}.`) : 'Chưa đủ ô để so với công thức.'}
