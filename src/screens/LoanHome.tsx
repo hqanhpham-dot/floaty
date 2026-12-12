@@ -5,7 +5,8 @@ import { periodsDue, promoMonths } from '../domain/calc'
 import { currentFloatRate, loanNow } from '../domain/forecast'
 import { loanActions } from '../domain/actions'
 import { SAMPLE_NOTE } from '../domain/samples'
-import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY } from '../domain/fields'
+import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY, FIELDS, SOURCE_NAME } from '../domain/fields'
+import { valueText } from '../domain/history'
 import { milestones } from '../domain/milestones'
 import { money, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
@@ -62,7 +63,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
                   <small>kỳ đầu sau ưu đãi</small>
                 </p>
                 <p>
-                  Nếu lãi sau ưu đãi là {pct(fr.rate)} ({fr.source === 'formula' ? 'theo công thức trong hợp đồng' : 'mức bạn đã ghi'}). Hiện tại:{' '}
+                  Nếu lãi sau ưu đãi là {pct(fr.rate)} ({fr.source === 'formula' ? 'tính theo công thức trong hợp đồng' : fr.fromOffer ? 'mức ngân hàng chào khi bạn so gói vay' : 'mức bạn đã ghi'}). Hiện tại:{' '}
                   {nextRow ? money(nextRow.payment) : '—'} mỗi kỳ.
                 </p>
               </>
@@ -80,7 +81,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
                 <small>kỳ tới, {fmtVN(nextRow.date)}</small>
               </p>
             )}
-            <p>{fr?.source === 'log' ? 'Theo mức lãi bạn ghi gần nhất.' : fr ? 'Theo công thức trong hợp đồng. Khi ngân hàng báo lãi mới, ghi lại để so nhé.' : 'Ngân hàng báo lãi mới thì ghi lại để Floaty tính tiếp.'}</p>
+            <p>{fr?.source === 'log' ? (fr.fromOffer ? 'Đây là mức ngân hàng chào lúc bạn chọn gói vay. Khi nhận thông báo lãi thật, bạn ghi lại để Floaty tính đúng hơn.' : 'Theo mức lãi bạn ghi gần nhất.') : fr ? 'Theo công thức trong hợp đồng. Khi ngân hàng báo lãi mới, ghi lại để so nhé.' : 'Ngân hàng báo lãi mới thì ghi lại để Floaty tính tiếp.'}</p>
           </>
         )}
         {s === 'settled' && <h3>Khoản vay đã tất toán</h3>}
@@ -199,6 +200,30 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
         </div>
       </section>
+
+      {s !== 'draft' && (
+        <details className="card srcs">
+          <summary>Các con số này lấy từ đâu?</summary>
+          <dl>
+            {FIELDS.filter((f) => f.group !== 'you' && loan.fields[f.key] === 'confirmed').map((f) => (
+              <div key={f.key}>
+                <dt>{f.label}</dt>
+                <dd>
+                  {valueText(loan, f.key)} <span className="srcname">{loan.sources[f.key] ? SOURCE_NAME[loan.sources[f.key]!] : 'Bạn tự nhập'}</span>
+                </dd>
+              </div>
+            ))}
+            {loan.upfrontFees != null && (
+              <div>
+                <dt>Chi phí một lần</dt>
+                <dd>{money(loan.upfrontFees)}</dd>
+              </div>
+            )}
+          </dl>
+          {gaps.length > 0 && <p className="hint">Bạn chưa kiểm: {gaps.map((f) => f.label.toLowerCase()).join(', ')}. Hãy đối chiếu với hợp đồng trước khi dựa vào kết quả.</p>}
+          <p className="hint">Tiền trả mỗi kỳ, dư nợ và tổng lãi trong app là số Floaty ước tính từ các ô trên, không phải số ngân hàng xác nhận.</p>
+        </details>
+      )}
 
       <a className="btn sec" href={`${base}/nhap/0`}>
         Sửa thông tin khoản vay

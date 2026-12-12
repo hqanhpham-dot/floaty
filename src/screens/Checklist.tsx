@@ -16,7 +16,7 @@ const STEP_OF: Record<string, number> = {
   insurance: 4,
 }
 
-const SRC: Record<string, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng tư vấn', self: 'Tự nhập' }
+const SRC: Record<string, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng báo', self: 'Tự nhập' }
 const GROUP_LV: Record<ClauseGroup, 'good' | 'watch' | 'unknown' | 'info'> = { key: 'info', watch: 'watch', unclear: 'unknown', missing: 'unknown' }
 
 function ClauseRow({ c, loanId }: { c: Clause; loanId: string }) {

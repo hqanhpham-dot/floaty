@@ -9,7 +9,7 @@ import { LevelPill, Term, Top } from '../ui/parts'
 
 const SOURCE_LABEL: Record<OfferSource, string> = {
   contract: 'Hợp đồng',
-  bank: 'Ngân hàng tư vấn',
+  bank: 'Ngân hàng báo',
   self: 'Tự nhập',
   unknown: 'Chưa rõ',
 }
@@ -355,7 +355,7 @@ export function OffersCompare() {
           </tbody>
         </table>
       </div>
-      <p className="hint">Nguồn: HĐ = hợp đồng, NH = ngân hàng tư vấn, Tự = tự nhập, ? = chưa rõ.</p>
+      <p className="hint">Nguồn: HĐ = hợp đồng, NH = ngân hàng báo (lời tư vấn, tờ chào gói, thông báo), Tự = tự nhập, ? = chưa rõ.</p>
 
       <section className="sec">
         <h2>Sự đánh đổi</h2>
