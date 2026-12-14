@@ -8,7 +8,7 @@ Live: https://floaty-ibow.vercel.app
 
 Floaty is **not** a bank or a broker. It does not lend, refer loans, connect to bank accounts, or give personal financial advice. Every result is an estimate.
 
-The interface is in English. Amounts are in Vietnamese dong (₫). Quotes the AI reads from a contract stay in their original Vietnamese. URL paths keep their original Vietnamese slugs (for example `#/vay/:id/lich-tra`) so existing links keep working.
+The interface is in English, including the sample contracts and sample data. Amounts are in Vietnamese dong (₫). When the AI reads a user's own contract, it quotes the exact line from the document so the user can check it, so a Vietnamese contract produces Vietnamese quotes. URL paths keep their original slugs (for example `#/vay/:id/lich-tra`) so existing links and saved data keep working.
 
 ## Users
 

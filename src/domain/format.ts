@@ -80,3 +80,8 @@ export const BANNED_PHRASES = [
   'here for you',
   'congratulations',
 ]
+
+/** "1 question", "3 questions". Pass the plural when it isn't just +s. */
+export function plural(n: number, one: string, many = one + 's'): string {
+  return `${n} ${n === 1 ? one : many}`
+}

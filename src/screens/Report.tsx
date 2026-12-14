@@ -87,7 +87,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
           <dd>{c('method') ? METHOD[loan.method] : 'not checked'}</dd>
           <dt>Promo</dt>
           <dd>{c('promo') ? loan.promo.map((p) => `${pct(p.rate)} for ${p.months} months`).join(', ') : 'not checked'}</dd>
-          <dt>Rate after promo</dt>
+          <dt>Post-promo rate</dt>
           <dd>
             {canFormula(loan)
               ? `base rate ${pct(loan.baseRate)} + margin ${pct(loan.margin)}`
@@ -110,7 +110,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
               <tr>
                 <th>From</th>
                 <th>Rate</th>
-                <th>Payment the bank said</th>
+                <th>Payment quoted by the bank</th>
               </tr>
             </thead>
             <tbody>
@@ -187,15 +187,15 @@ export function ReportScreen({ loan }: { loan: Loan }) {
           </table>
         )}
 
-        <h3>Rate scenarios after promo</h3>
+        <h3>Post-promo rate scenarios</h3>
         {scen.length === 0 ? (
-          <p className="hint">The rate after promo is unknown, so there are no scenarios.</p>
+          <p className="hint">The post-promo rate is unknown, so there are no scenarios.</p>
         ) : (
           <table className="sch">
             <thead>
               <tr>
                 <th>Rate</th>
-                <th>First payment after promo</th>
+                <th>First post-promo payment</th>
                 <th>Total interest over the term</th>
               </tr>
             </thead>

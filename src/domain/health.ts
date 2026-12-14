@@ -5,7 +5,7 @@
 import { feePct, periodsDue, promoMonths, schedule } from './calc'
 import { fmtVN } from './dates'
 import { canSchedule, checklistItems, FIELD_BY_KEY, isConfirmed, loanState } from './fields'
-import { money, pct } from './format'
+import { money, pct, plural } from './format'
 import { peakDebt12, planningFloatRate } from './forecast'
 import type { Loan, Profile } from './types'
 
@@ -137,7 +137,7 @@ export function rateRisk(loan: Loan, today: string): Criterion {
     title: 'If rates rise',
     level: 'unknown',
     reason: '',
-    basis: `Compares your next payment with the payment after the next rate change, if the rate is ${STRESS} points above today. In 2026 post-promo rates rose 2–3 points (Báo Đầu Tư, 29 Nov 2026). Under 10% is OK, 10–25% is watch, 25% or more is look closely. These marks are Floaty\'s own.`,
+    basis: `Compares your next payment with the payment after the next rate change, if the rate is ${STRESS} points above today. In 2026 post-promo rates rose 2–3 points (Báo Đầu Tư, 29 Nov 2026). Under 10% is rated OK, 10–25% Watch, and 25% or more Look closely. These marks are Floaty\'s own.`,
     actions: [],
   }
   if (!canSchedule(loan)) {
@@ -186,12 +186,12 @@ export function feeRisk(loan: Loan, today: string): Criterion {
   const base = `#/vay/${loan.id}`
   const c: Criterion = {
     key: 'fees',
-    why: 'Prepayment fees decide a lot of whether prepaying or refinancing is worth it. They usually fall each year.',
+    why: 'Prepayment fees largely decide whether prepaying or refinancing is worth it. They usually fall each year.',
     title: 'Fees for paying early',
     level: 'unknown',
     reason: '',
     basis: 'Based on the current prepayment fee and other payoff fees. 2% or more is Floaty\'s own mark to flag that prepaying or refinancing now costs a lot.',
-    actions: [{ label: 'Compare keep, prepay, refinance', href: `${base}/so-sanh` }],
+    actions: [{ label: 'Compare: keep, prepay or refinance', href: `${base}/so-sanh` }],
   }
   if (!isConfirmed(loan, 'prepayFees')) {
     c.reason = 'Floaty doesn\'t know what paying early would cost in fees.'
@@ -236,19 +236,19 @@ export function dataQuality(loan: Loan): Criterion {
   }
   if (ai) {
     c.level = worse(c.level, 'watch')
-    notes.push(`${ai} AI-suggested fields not checked yet.`)
+    notes.push(`${plural(ai, 'AI-suggested field')} not checked yet.`)
     c.actions.push({ label: 'Check AI fields', href: `${base}/nhap/0` })
   }
   if (gaps.length) {
     c.level = worse(c.level, 'watch')
-    notes.push(`${gaps.length} terms still unclear: ${gaps.map((g) => g.label.toLowerCase()).join(', ')}.`)
+    notes.push(`${plural(gaps.length, 'term')} still unclear: ${gaps.map((g) => g.label.toLowerCase()).join(', ')}.`)
     c.actions.push({ label: 'See questions', href: `${base}/kiem` })
   }
   if (notContract.length) {
     c.level = worse(c.level, 'watch')
-    notes.push(`${notContract.length} fields not matched to the contract (${notContract.map((f) => FIELD_BY_KEY[f.key].label.toLowerCase()).join(', ')}).`)
+    notes.push(`${plural(notContract.length, 'field')} not matched to the contract (${notContract.map((f) => FIELD_BY_KEY[f.key].label.toLowerCase()).join(', ')}).`)
   }
-  if (!notes.length) notes.push(`All ${items.length} terms in, ${fromContract} taken from the contract.`)
+  if (!notes.length) notes.push(`All ${items.length} terms entered; ${fromContract} taken from the contract.`)
   c.reason = notes.join(' ')
   return c
 }

@@ -8,7 +8,7 @@ import { SAMPLE_NOTE } from '../domain/samples'
 import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY, FIELDS, SOURCE_NAME } from '../domain/fields'
 import { valueText } from '../domain/history'
 import { milestones } from '../domain/milestones'
-import { money, pct } from '../domain/format'
+import { money, pct, plural } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, LevelPill, Mascot, Top } from '../ui/parts'
 
@@ -210,7 +210,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <a className="tile" href={`${base}/lich-su`}>
           <i aria-hidden="true" style={{ background: 'var(--unk-s)' }}>↺</i>
           <b>Edit history</b>
-          <span>{loan.history.length ? `${loan.history.length} changes` : 'No changes yet'}</span>
+          <span>{loan.history.length ? plural(loan.history.length, 'change') : 'No changes yet'}</span>
         </a>
         </div>
       </section>
