@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../App'
-import { compareOffers, hasFormula, missingFor, OFFER_LABEL, offerToLoan } from '../domain/offers'
+import { compareOffers, hasFormula, missingFor, needsFloat, OFFER_LABEL, offerToLoan } from '../domain/offers'
 import { dong, money, parseAmount, parseRate, pct } from '../domain/format'
 import { blankOffer } from '../domain/store'
 import { STRESS } from '../domain/health'
@@ -323,8 +323,8 @@ export function OffersCompare() {
   const nm = (o: Offer) => o.bank.trim() || 'Unnamed offer'
   const src = (o: Offer, k: OfferKey) => <sup className="srcmark" title={SOURCE_LABEL[o.sources[k]]}>{SOURCE_SHORT[o.sources[k]]}</sup>
   const rows: [string, (i: number) => ReactNode][] = [
-    ['Promo rate', (i) => <>{pct(R[i].offer.promo[0].rate)} · {R[i].offer.promo[0].months} mo{src(R[i].offer, 'promo')}</>],
-    ['Post-promo rate', (i) => <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</>],
+    ['Promo rate', (i) => <>{R[i].offer.promo.map((t) => `${pct(t.rate)} · ${t.months} mo`).join(', then ')}{src(R[i].offer, 'promo')}</>],
+    ['Post-promo rate', (i) => (needsFloat(R[i].offer) ? <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</> : 'None: promo covers the full term')],
     ['First monthly payment', (i) => money(R[i].firstPayment)],
     ['First post-promo payment', (i) => (R[i].firstFloatPayment == null ? '—' : money(R[i].firstFloatPayment!))],
     ['Interest during promo', (i) => money(R[i].promoInterest)],

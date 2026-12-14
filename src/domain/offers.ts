@@ -28,7 +28,7 @@ export const OFFER_REQUIRED: OfferKey[] = ['principal', 'termMonths', 'method', 
 const known = (o: Offer, k: OfferKey) => o.sources[k] !== 'unknown'
 /** Gói có dùng công thức lãi cơ sở + biên độ không (nếu không thì dùng con số ngân hàng báo). */
 export const hasFormula = (o: Offer) => known(o, 'baseRate') && known(o, 'margin')
-const needsFloat = (o: Offer) => o.promo.reduce((s, t) => s + t.months, 0) < o.termMonths
+export const needsFloat = (o: Offer) => o.promo.reduce((s, t) => s + t.months, 0) < o.termMonths
 
 export interface OfferResult {
   offer: Offer
@@ -129,8 +129,9 @@ export function compareOffers(offers: Offer[], delta = 2): OfferCompare {
   const hi = byFirst[byFirst.length - 1]
   if (hi.firstPayment - lo.firstPayment >= 100_000)
     t.push(`First month: ${name(lo.offer)} costs about ${money(hi.firstPayment - lo.firstPayment)} less than ${name(hi.offer)}.`)
-  const byFloat = [...results].sort((a, b) => a.floatRate - b.floatRate)
-  if (byFloat[byFloat.length - 1].floatRate - byFloat[0].floatRate >= 0.1)
+  const byFloat = results.filter((r) => needsFloat(r.offer)).sort((a, b) => a.floatRate - b.floatRate)
+  for (const r of results) if (!needsFloat(r.offer)) t.push(`${name(r.offer)} has no floating period: its promo rates cover the whole term.`)
+  if (byFloat.length >= 2 && byFloat[byFloat.length - 1].floatRate - byFloat[0].floatRate >= 0.1)
     t.push(
       `After the promo: ${byFloat.map((r) => `${name(r.offer)} ${pct(r.floatRate)}${hasFormula(r.offer) ? '' : ' (bank quote)'}`).join(', ')}.${results.some((r) => hasFormula(r.offer)) ? ` Margin: ${results.map((r) => `${name(r.offer)} ${hasFormula(r.offer) ? pct(r.offer.margin) : 'unknown'}`).join(', ')}.` : ''}`,
     )
