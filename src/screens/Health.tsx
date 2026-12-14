@@ -32,7 +32,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
       <div className="status-strip" role="status">
         {first.length > 0 ? (
           <p style={{ margin: 0 }}>
-            <b>Look at first:</b> {first.map((c) => c.title.toLowerCase()).join(', ')}. Items are sorted from most to least urgent.
+            <b>Look at first:</b> {first.map((c) => `“${c.title}”`).join(', ')}. Items are sorted from most to least urgent.
           </p>
         ) : (
           <p style={{ margin: 0 }}>

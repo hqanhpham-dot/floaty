@@ -76,7 +76,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
         <div className="seg" role="group" aria-label="Rate rise">
           {[0, 1, 2, 4].map((d) => (
             <button key={d} type="button" className={delta === d ? 'on' : ''} aria-pressed={delta === d} onClick={() => setDelta(d)}>
-              {d === 0 ? 'No change' : `+${d} pts`}
+              {d === 0 ? '0 pts' : `+${d} pts`}
             </button>
           ))}
         </div>
