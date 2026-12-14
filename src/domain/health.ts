@@ -6,7 +6,7 @@ import { feePct, periodsDue, promoMonths, schedule } from './calc'
 import { fmtVN } from './dates'
 import { canSchedule, checklistItems, FIELD_BY_KEY, isConfirmed, loanState } from './fields'
 import { money, pct } from './format'
-import { currentFloatRate, peakDebt12 } from './forecast'
+import { peakDebt12, planningFloatRate } from './forecast'
 import type { Loan, Profile } from './types'
 
 export type Level = 'good' | 'watch' | 'high' | 'unknown'
@@ -146,7 +146,7 @@ export function rateRisk(loan: Loan, today: string): Criterion {
     return c
   }
   const s = loanState(loan, today)
-  const cr = currentFloatRate(loan, today)
+  const cr = planningFloatRate(loan, today)
   if (!cr) {
     c.reason = 'Floaty chưa biết lãi sau ưu đãi vì còn thiếu lãi cơ sở hoặc biên độ.'
     c.actions = [
@@ -173,7 +173,7 @@ export function rateRisk(loan: Loan, today: string): Criterion {
   }
   const inc = (later.payment - now.payment) / now.payment
   c.level = inc < 0.1 ? 'good' : inc < 0.25 ? 'watch' : 'high'
-  const when = idx === pm && due < pm ? `sau khi hết ưu đãi (${fmtVN(later.date)})` : `ở kỳ ${fmtVN(later.date)}`
+  const when = idx === pm && due < pm ? `ở kỳ đầu sau ưu đãi (${fmtVN(later.date)})` : `ở kỳ ${fmtVN(later.date)}`
   c.reason = `Nếu lãi lên ${pct(cr.rate + STRESS)}, tiền trả ${when} khoảng ${money(later.payment)}, ${inc >= 0 ? 'cao hơn' : 'thấp hơn'} kỳ tới ${money(Math.abs(later.payment - now.payment))} (${Math.round(Math.abs(inc) * 100)}%).`
   if (cr.source === 'formula' && loan.fields.floorRate === 'not_in_contract') c.reason += ' Hợp đồng không ghi lãi sàn.'
   c.actions = [{ label: 'Thử lãi lên xuống', href: `${base}/kich-ban` }]

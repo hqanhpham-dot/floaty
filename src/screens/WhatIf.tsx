@@ -2,7 +2,7 @@ import { useStore } from '../App'
 import { periodsDue } from '../domain/calc'
 import { canSchedule, isConfirmed } from '../domain/fields'
 import { addMonths, fmtVN } from '../domain/dates'
-import { currentFloatRate } from '../domain/forecast'
+import { planningFloatRate } from '../domain/forecast'
 import { money, parseAmount, parseRate, pct } from '../domain/format'
 import { whatIf } from '../domain/whatif'
 import type { Loan } from '../domain/types'
@@ -14,7 +14,7 @@ const num = (s: string) => (s.trim() === '' ? 0 : s.trim() === '0' ? 0 : (parseA
 /** Mô phỏng trả thêm gốc: hằng tháng, một lần, thời điểm, giảm tiền mỗi kỳ hay rút ngắn kỳ hạn, cộng lãi tăng. */
 export function WhatIfScreen({ loan }: { loan: Loan }) {
   const { today } = useStore()
-  const fr = currentFloatRate(loan, today)
+  const fr = planningFloatRate(loan, today)
   const k = `wi-${loan.id}-`
   const [rate, setRate] = useDraft(`${k}rate`, fr ? String(fr.rate).replace('.', ',') : '')
   const [delta, setDelta] = useDraft(`${k}delta`, 0)

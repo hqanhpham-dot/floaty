@@ -3,7 +3,7 @@ import { useStore } from '../App'
 import { scenario } from '../domain/calc'
 import { canFormula, canSchedule, isConfirmed } from '../domain/fields'
 import { fmtVN } from '../domain/dates'
-import { currentFloatRate, loanNow } from '../domain/forecast'
+import { planningFloatRate, loanNow } from '../domain/forecast'
 import { money, pct } from '../domain/format'
 import { BASIS_LABEL, insights } from '../domain/insights'
 import { PAY_LABEL, periodPays } from '../domain/payments'
@@ -22,7 +22,7 @@ export function ReportScreen({ loan }: { loan: Loan }) {
   const n = ready ? loanNow(loan, today) : null
   const pays = n ? periodPays(loan, n.rows, n.unknown, today) : []
   const recorded = pays.filter((p) => p.records.length)
-  const fr = currentFloatRate(loan, today)
+  const fr = planningFloatRate(loan, today)
   const base = fr?.rate
   const scen = ready && base != null ? [0, 2, 4].map((d) => ({ d, s: scenario({ ...loan }, base + d) })) : []
   const due = n ? n.rows.findIndex((r) => r.date > today) : -1
@@ -88,7 +88,13 @@ export function ReportScreen({ loan }: { loan: Loan }) {
           <dt>Ưu đãi</dt>
           <dd>{c('promo') ? loan.promo.map((p) => `${pct(p.rate)} trong ${p.months} tháng`).join(', ') : 'chưa kiểm'}</dd>
           <dt>Lãi sau ưu đãi</dt>
-          <dd>{canFormula(loan) ? `lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}` : 'chưa có công thức (lãi cơ sở + biên độ) đã kiểm'}</dd>
+          <dd>
+            {canFormula(loan)
+              ? `lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}`
+              : fr?.source === 'log'
+                ? `${pct(fr.rate)} (mức bạn ghi, từ ${fmtVN(fr.effectiveOn!)}); chưa có công thức lãi cơ sở + biên độ`
+                : 'chưa có công thức (lãi cơ sở + biên độ) đã kiểm'}
+          </dd>
           <dt>Phí trả trước hạn</dt>
           <dd>{c('prepayFees') ? loan.prepayFees.map((f) => `từ năm ${f.fromYear}: ${pct(f.pct)}`).join('; ') || 'không có' : 'chưa kiểm'}</dd>
           <dt>Bảo hiểm bắt buộc</dt>

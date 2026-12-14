@@ -1,6 +1,6 @@
 # Floaty: tiến độ chuẩn bị ra mắt
 
-Cập nhật: 12/12/2026. File này để tiếp tục công việc mà không làm lại phần đã xong.
+Cập nhật: 14/12/2026. File này để tiếp tục công việc mà không làm lại phần đã xong.
 
 ## Đã xong (trước brief "Autonomous end-to-end", đã lên production)
 - Sprint 1–3 (PR 1–3): sửa các lỗi tính P0, CI, ghi lần trả, thử trả thêm, tóm tắt/in PDF.
@@ -38,9 +38,14 @@ Cập nhật: 12/12/2026. File này để tiếp tục công việc mà không l
 - Giữ phong cách giao diện đã được duyệt (kem, đỏ cà chua, phao), chỉ sửa bố cục/thứ bậc chỗ yếu.
 - Không thêm thông báo đẩy, không kết nối ngân hàng, không tài khoản.
 
+## PM review 14/12/2026 (nhánh `floaty-portfolio-ready`)
+- Xem `docs/pm-review-2026-12-14.md`. P0: `planningFloatRate` cho mọi màn khi còn ưu đãi mà đã ghi lãi mới; model Gemini mặc định `gemini-3.6-flash` + dự phòng `gemini-3.5-flash-lite`; bảng tóm tắt trên điện thoại; câu "kỳ đầu sau ưu đãi".
+- Case study: `docs/case-study.md`.
+
 ## Còn lại / vấn đề đã biết
 - Chưa thử trên điện thoại thật (cần người dùng).
-- `GEMINI_API_KEY` trên Vercel chưa rõ đã đặt.
+- `GEMINI_API_KEY` đã có trên Vercel (`floaty-ibow`, 14/12/2026). Chưa thử chụp hợp đồng trên bản live sau khi đổi model.
+- Repo nối vào hai project Vercel (`floaty`, `floaty-ibow`); chủ tài khoản nên gỡ `floaty`.
 
 ## Việc tiếp theo
 - Merge PR của nhánh `polish` khi CI xanh, kiểm trạng thái Vercel, tạo lại file zip.

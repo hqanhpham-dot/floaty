@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { hit, LIMIT, POST, resetHits, sameOrigin, WINDOW_MS } from '../api/read'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FALLBACK_MODELS, hit, LIMIT, POST, resetHits, sameOrigin, WINDOW_MS } from '../api/read'
 
 // Sprint 1 (P0-8): giới hạn mềm cho chỗ đọc ảnh bằng AI.
 function req(headers: Record<string, string>, body = '{}') {
@@ -46,5 +46,49 @@ describe('đọc ảnh bằng AI: chống lạm dụng', () => {
     const h = { origin: 'https://floaty.example', host: 'floaty.example', 'x-real-ip': '8.8.8.8' }
     const r = await POST(req(h, JSON.stringify({ image: 'không phải base64', mime: 'image/png' })))
     expect(r.status).toBe(400)
+  })
+})
+
+describe('đọc ảnh bằng AI: chọn model', () => {
+  const h = { origin: 'https://floaty.example', host: 'floaty.example', 'x-real-ip': '7.7.7.7' }
+  const body = JSON.stringify({ image: 'aGVsbG8=', mime: 'image/png' })
+  beforeEach(() => {
+    resetHits()
+    process.env.GEMINI_API_KEY = 'test-key'
+  })
+  afterEach(() => {
+    delete process.env.GEMINI_API_KEY
+    delete process.env.GEMINI_MODEL
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  const ok = () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"termMonths":{"value":240,"quote":"240 tháng"}}' }] } }] }), { status: 200 })
+
+  it('model mặc định là model có trong tài liệu Gemini API', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), ok()))
+    const r = await POST(req(h, body))
+    expect(r.status).toBe(200)
+    expect(calls[0]).toContain(`/models/${FALLBACK_MODELS[0]}:generateContent`)
+  })
+
+  it('model đặt trong biến môi trường bị gỡ (404) thì thử model dự phòng', async () => {
+    process.env.GEMINI_MODEL = 'gemini-da-go'
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), calls.length === 1 ? new Response('{}', { status: 404 }) : ok()))
+    const r = await POST(req(h, body))
+    expect(r.status).toBe(200)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]).toContain(FALLBACK_MODELS[0])
+  })
+
+  it('lỗi khác 404 (ví dụ hết lượt 429) thì dừng, không thử model khác', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), new Response('{}', { status: 429 })))
+    const r = await POST(req(h, body))
+    expect(r.status).toBe(502)
+    expect(calls).toHaveLength(1)
   })
 })
