@@ -110,7 +110,8 @@ export async function POST(request: Request): Promise<Response> {
   // Model không tồn tại hoặc bị gỡ (404) thì thử model kế tiếp, để một lần đổi tên của Google không làm hỏng tính năng.
   const models = [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter((m): m is string => !!m))]
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), 25_000)
+  // Ảnh hợp đồng thật có lúc mất 15–30 giây (đo trên bản live 14/12/2026, lần gọi đầu chậm hơn); hàm được chạy tối đa 60 giây (vercel.json).
+  const timer = setTimeout(() => ctrl.abort(), 45_000)
   try {
     let res: Response | null = null
     for (const model of models) {
@@ -142,6 +143,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     return json(200, { fields })
   } catch {
+    console.warn('floaty-ai: hết thời gian chờ Gemini')
     return json(504, { error: 'ai_timeout' })
   } finally {
     clearTimeout(timer)
