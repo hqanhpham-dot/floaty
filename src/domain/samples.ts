@@ -12,7 +12,7 @@ export const SAMPLE_NOTE: Record<string, string> = {
   'mau-xe':
     'Mr N.T.K. in Ho Chi Minh City, as told to CafeF and Tiền Phong (8 Oct 2026): borrowed ₫353M for a car over 7 years, fixed at 8.2% for the first year, then 18%. Floaty assumes: equal principal, disbursed 8 Sep 2025. The articles don\'t give the margin, fees or insurance.',
   'mau-vcb':
-    'Vietcombank\'s “Mua nhà an cư” home loan, per Dân Trí (4 Dec 2026): 9% fixed for 12 months, then about 11.5% per the bank\'s notice at that time; only for projects with a title deed. Amount, term and method: Floaty uses the same as the other offer so they compare. The article doesn\'t give fees.',
+    'Vietcombank\'s home-buyer loan, per Dân Trí (4 Dec 2026): 9% fixed for 12 months, then about 11.5% per the bank\'s notice at that time; only for projects with a title deed. Amount, term and method: Floaty uses the same as the other offer so they compare. The article doesn\'t give fees.',
   'mau-agri':
     'Agribank\'s under-35 home loan, per Thương gia (7 Dec 2026): 6.5% for the first 5 years, 7.5% for the next 10. Floaty sets a 15-year term to match. The article doesn\'t give fees or the rate after 15 years.',
 }
@@ -51,7 +51,7 @@ export function sampleOffers(nowISO: string): Offer[] {
     blankOffer(nowISO, {
       ...base,
       id: 'mau-vcb',
-      bank: 'Vietcombank · Mua nhà an cư (sample)',
+      bank: 'Vietcombank · home-buyer loan (sample)',
       promo: [{ months: 12, rate: 9 }],
       afterRate: 11.5,
       sources: src({ afterRate: 'bank' }),

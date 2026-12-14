@@ -68,6 +68,10 @@ P1, trải nghiệm:
 - `parseAmount` nhận cả `1.5b`, `700m`, `500k`, `₫950,000` và `1,5 tỷ`, `700 triệu`. Danh sách câu cấm viết lại bằng tiếng Anh.
 - Công thức tính không đổi. Kiểm: vitest 180, smoke, pwa-check, axe 0 lỗi.
 
+## Rà soát tiếng Anh lần 2, 14/12/2026
+- Hợp đồng mẫu (ảnh và câu trích) vẽ lại bằng tiếng Anh; prompt Gemini viết bằng tiếng Anh, vẫn trích nguyên văn theo ngôn ngữ của hợp đồng.
+- Thống nhất thuật ngữ: "post-promo rate", nguồn "From the contract / From the bank / Entered by you", "Keep, prepay or refinance?". Số nhiều đúng khi bằng 1 (`plural`). Tên file tải về: floaty-backup-*.json, floaty-*-loan-reminders.ics.
+
 ## Còn lại / vấn đề đã biết
 - Chưa thử với người dùng thật trên điện thoại thật; nhân vật lấy từ báo chí.
 - Dư nợ vẫn là "theo lịch"; dư nợ ngân hàng báo chỉ để đối chiếu (thiếu quy tắc trừ nợ của từng ngân hàng để tính lại).

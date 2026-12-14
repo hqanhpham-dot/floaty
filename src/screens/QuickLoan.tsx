@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { clearDrafts, useDraft } from '../ui/draft'
 import { useStore } from '../App'
 import { isISODate } from '../domain/dates'
-import { dong, parseAmount, parseRate } from '../domain/format'
+import { dong, parseAmount, parseRate, plural } from '../domain/format'
 import { blankLoan } from '../domain/store'
 import type { LoanKind, Method } from '../domain/types'
 import { Term, Top } from '../ui/parts'
@@ -138,7 +138,7 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       <button className="btn" onClick={create}>
         Create loan
       </button>
-      {tried && !ok && <p className="err" role="alert">{Object.values(errs).filter(Boolean).length} fields above need fixing.</p>}
+      {tried && !ok && <p className="err" role="alert">{plural(Object.values(errs).filter(Boolean).length, 'field above needs', 'fields above need')} fixing.</p>}
       <p className="note">These numbers are marked “You entered”. When you have the contract, check them under Contract check.</p>
     </>
   )

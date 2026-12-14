@@ -1,3 +1,4 @@
+import { plural } from '../domain/format'
 import { useStore } from '../App'
 import { clauses, GROUP_LABEL, type Clause, type ClauseGroup } from '../domain/contract'
 import { STATUS_LABEL } from '../domain/fields'
@@ -16,7 +17,7 @@ const STEP_OF: Record<string, number> = {
   insurance: 4,
 }
 
-const SRC: Record<string, string> = { contract: 'from contract', bank: 'bank told you', self: 'you entered' }
+const SRC: Record<string, string> = { contract: 'from the contract', bank: 'from the bank', self: 'entered by you' }
 const GROUP_LV: Record<ClauseGroup, 'good' | 'watch' | 'unknown' | 'info'> = { key: 'info', watch: 'watch', unclear: 'unknown', missing: 'unknown' }
 
 function ClauseRow({ c, loanId, sample }: { c: Clause; loanId: string; sample?: boolean }) {
@@ -102,7 +103,7 @@ export function Checklist({ loan }: { loan: Loan }) {
       })}
       {ask.length > 0 && (
         <button className="btn" onClick={copy}>
-          Copy {ask.length} questions for your bank
+          Copy {plural(ask.length, 'question')} for your bank
         </button>
       )}
       <p className="note">

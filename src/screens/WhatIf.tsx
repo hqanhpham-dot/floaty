@@ -48,7 +48,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
     startAfter: due + Number(startIn),
     mode,
   })
-  const rateErr = rate.trim() === '' ? 'Enter the rate after promo you want to try.' : r == null || r < 0 || r > 40 ? 'Enter a rate from 0 to 40% a year.' : null
+  const rateErr = rate.trim() === '' ? 'Enter the post-promo rate you want to try.' : r == null || r < 0 || r > 40 ? 'Enter a rate from 0 to 40% a year.' : null
   const offsets = [0, 3, 6, 12, 24].filter((o) => first + o < loan.termMonths)
 
   return (
@@ -59,7 +59,7 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
 
       <div className="fld">
         <label className="lbl" htmlFor="wi-rate">
-          Rate after promo to try
+          Post-promo rate to try
         </label>
         <div className="inrow">
           <input id="wi-rate" className="in sm" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} aria-invalid={rateErr != null} aria-describedby={rateErr ? 'wi-rate-err' : undefined} />

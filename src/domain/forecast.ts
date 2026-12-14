@@ -3,7 +3,7 @@
  * Chỉ dùng ô đã xác nhận. Khoản vay chưa biết lãi sau ưu đãi thì phần đó được đánh dấu "chưa biết", không đoán.
  */
 import { addDays, addMonths, fmtVN } from './dates'
-import { money } from './format'
+import { money, plural } from './format'
 import { floatingRate, periodsDue, promoMonths, schedule, type Row } from './calc'
 import { canFormula, canSchedule, isConfirmed, loanState } from './fields'
 import { milestones } from './milestones'
@@ -280,7 +280,7 @@ export function householdPaidNote(loans: Loan[], today: string): { text: string;
   let text: string
   if (withDue.length === 0) text = 'The first payment isn\'t due yet, so the balance equals the loan amount.'
   else if (untracked.length === withDue.length) text = 'Scheduled balance, assuming every payment due so far was paid in full. You haven\'t logged any payments, so Floaty can\'t check this yet.'
-  else if (untracked.length) text = `Scheduled balance. ${untracked.length} loan(s) have no logged payments; Floaty assumes they were paid in full.`
+  else if (untracked.length) text = `Scheduled balance. ${plural(untracked.length, 'loan has', 'loans have')} no logged payments; Floaty assumes ${untracked.length === 1 ? 'it was' : 'they were'} paid in full.`
   else text = 'Scheduled balance, checked against the payments you logged.'
   return { text, issues }
 }

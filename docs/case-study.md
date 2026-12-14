@@ -50,7 +50,7 @@ The calculation engine (`src/domain/calc.ts`) is deterministic and never goes th
 | Sprint 2–3 | Plainer copy, payment tracking, extra-principal simulator, printable report | Move from one-off calculator to something used monthly |
 | Audit 2 + launch | Overdue reminders, data import checks, PWA, monthly check-in | Make it safe to rely on |
 | PM review (14/12) | Every screen now uses the rate the user recorded for the promo end date; AI model name fixed with a fallback | Two screens disagreed at the exact moment users need Floaty most, and photo reading had likely stopped working on the live site |
-| English UI (14/12) | Whole interface, amounts (₫18.5M), dates (15 Jan 2027), report and calendar reminders moved to English; amount entry accepts both `1.5b` and `1,5 tỷ`; contract quotes stay in Vietnamese | Make the product readable for reviewers outside Vietnam without losing the original contract wording |
+| English UI (14/12) | Whole interface, amounts (₫18.5M), dates (15 Jan 2027), report and calendar reminders moved to English; amount entry accepts both `1.5b` and `1,5 tỷ`; sample contracts redrawn in English; a user's own contract is still quoted word for word | Make the product readable for reviewers outside Vietnam without losing the exact contract wording users check against |
 
 The 14/12 review is a good example of the PM work: a user who has already written down the bank's new rate opened "Keep, prepay or refinance?" and got an empty field with a red error, while the loan page showed the correct post-promo payment. The fix was one shared rule (`planningFloatRate`) applied to seven screens, plus a regression test on the sample data.
 
