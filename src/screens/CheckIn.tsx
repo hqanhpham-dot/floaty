@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { fmtVN } from '../domain/dates'
 import { periodsDue } from '../domain/calc'
-import { planningFloatRate, loanNow, paidAssumption, paidStatus } from '../domain/forecast'
+import { bankBalanceCheck, bankBalanceNote, planningFloatRate, loanNow, paidAssumption, paidStatus } from '../domain/forecast'
 import { actualVsEstimate, PAY_LABEL, periodPays } from '../domain/payments'
 import { canSchedule, isConfirmed, loanState } from '../domain/fields'
 import { money, pct } from '../domain/format'
@@ -88,7 +88,11 @@ export function CheckInScreen({ loan }: { loan: Loan }) {
         <li>
           <b>Tình hình khoản vay</b>
           <p>
-            Dư nợ theo lịch khoảng <b>{money(n.balance)}</b>. {paidAssumption(paidStatus(loan, today))} Số dư thật xem trong ứng dụng ngân hàng.
+            Dư nợ theo lịch khoảng <b>{money(n.balance)}</b>. {paidAssumption(paidStatus(loan, today))}{' '}
+            {(() => {
+              const bb = bankBalanceCheck(loan, today)
+              return bb ? bankBalanceNote(bb) : 'Số dư thật xem trong ứng dụng ngân hàng, rồi ghi ở “Các lần trả” để Floaty so với lịch.'
+            })()}
             {next && (next.expected != null ? ` Kỳ tới ${fmtVN(next.date)}: khoảng ${money(next.expected)}.` : ` Kỳ tới ${fmtVN(next.date)}: chưa biết số tiền vì chưa có lãi.`)}
           </p>
           <a className="chip" href={`${base}/bao-cao`}>

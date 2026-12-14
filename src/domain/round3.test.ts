@@ -140,3 +140,45 @@ describe('giả định về lãi thả nổi được nói rõ', () => {
     expect(floatAssumptions(l, { rate: 12, source: 'input' }).join(' ')).toContain('bạn chưa kiểm')
   })
 })
+
+describe('kịch bản dùng mức lãi đã ghi cho kỳ đã qua', () => {
+  it('kỳ thả nổi đã qua giữ mức đã ghi, kỳ từ hôm nay dùng mức thử', async () => {
+    const { scenario } = await import('./calc')
+    const loan: Loan = {
+      ...home,
+      disbursedOn: '2024-01-10',
+      termMonths: 60,
+      promo: [{ months: 6, rate: 7 }],
+      rateLog: [{ effectiveOn: '2024-07-10', rate: 11, baseRate: null, recordedAt: '2024-07-01', payment: null }],
+    }
+    const today = '2026-12-14'
+    const withPast = scenario(loan, 15, { rateLog: loan.rateLog, today })
+    const plain = scenario(loan, 15)
+    // Có kỳ đã qua với 11% thay vì 15%, nên tổng lãi thấp hơn
+    expect(withPast.totalInterest).toBeLessThan(plain.totalInterest)
+    const rows = schedule(loan, { floatRate: 15, rateLog: loan.rateLog, logBefore: today })
+    expect(rows[6].rate).toBe(11)
+    const i = rows.findIndex((r) => r.date > today)
+    // Kỳ đang chạy bắt đầu trước hôm nay nên vẫn là mức đã ghi; kỳ sau bắt đầu từ hôm nay trở đi mới dùng mức thử.
+    expect(rows[i].rate).toBe(11)
+    expect(rows[i + 1].rate).toBe(15)
+    // Không có lần ghi nào thì như cũ
+    expect(scenario({ ...loan, rateLog: [] }, 15, { rateLog: [], today }).totalInterest).toBe(plain.totalInterest)
+  })
+})
+
+describe('dư nợ ngân hàng báo', () => {
+  it('so với dư nợ theo lịch cùng ngày, chỉ báo lệch, không đổi lịch', async () => {
+    const { bankBalanceCheck, bankBalanceNote } = await import('./forecast')
+    expect(bankBalanceCheck(home, T)).toBeNull()
+    const sched = loanNow(home, '2026-12-01').balance
+    const near = bankBalanceCheck({ ...home, bankBalance: { amount: sched + 100_000, asOf: '2026-12-01' } }, T)!
+    expect(near.scheduled).toBe(sched)
+    expect(near.off).toBe(false)
+    const far = bankBalanceCheck({ ...home, bankBalance: { amount: sched + 30_000_000, asOf: '2026-12-01' } }, T)!
+    expect(far.off).toBe(true)
+    expect(bankBalanceNote(far)).toMatch(/cao hơn dư nợ theo lịch/)
+    // Lịch không đổi
+    expect(loanNow({ ...home, bankBalance: { amount: 1, asOf: '2026-12-01' } }, T).balance).toBe(loanNow(home, T).balance)
+  })
+})

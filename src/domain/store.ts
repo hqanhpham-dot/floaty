@@ -47,6 +47,10 @@ function upgradeLoan(l: Loan): Loan {
     sources,
     history: Array.isArray(l.history) ? l.history : [],
     payments: Array.isArray(l.payments) ? l.payments.filter(validPayment) : [],
+    bankBalance:
+      l.bankBalance && typeof l.bankBalance.amount === 'number' && l.bankBalance.amount >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(l.bankBalance.asOf ?? '')
+        ? l.bankBalance
+        : null,
   }
 }
 

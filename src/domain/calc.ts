@@ -241,8 +241,12 @@ export interface ScenarioResult {
   insuranceTotal: number
 }
 
-export function scenario(loan: CalcLoan, rate: number): ScenarioResult {
-  const s = summarize(schedule(loan, { floatRate: rate }))
+/**
+ * Kịch bản lãi sau ưu đãi. Có `rateLog` và `today` thì các kỳ đã qua dùng mức lãi đã ghi,
+ * mức thử chỉ áp dụng từ hôm nay trở đi.
+ */
+export function scenario(loan: CalcLoan, rate: number, past?: { rateLog?: { effectiveOn: string; rate: number }[]; today?: string }): ScenarioResult {
+  const s = summarize(schedule(loan, { floatRate: rate, rateLog: past?.rateLog, logBefore: past?.rateLog?.length ? past.today : undefined }))
   return {
     rate,
     firstFloat: s.firstFloat,

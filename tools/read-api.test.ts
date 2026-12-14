@@ -88,6 +88,17 @@ describe('đọc ảnh bằng AI: chọn model', () => {
     const calls: string[] = []
     vi.stubGlobal('fetch', async (u: string) => (calls.push(u), new Response('{}', { status: 429 })))
     const r = await POST(req(h, body))
+    // Hết hạn mức miễn phí của Gemini: báo 503 ai_quota để người dùng biết là tạm thời
+    expect(r.status).toBe(503)
+    expect(((await r.json()) as { error: string }).error).toBe('ai_quota')
+    expect(calls).toHaveLength(1)
+  })
+
+  it('lỗi máy chủ Gemini (500) trả 502, không thử model khác', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), new Response('{}', { status: 500 })))
+    const r = await POST(req(h, body))
     expect(r.status).toBe(502)
     expect(calls).toHaveLength(1)
   })

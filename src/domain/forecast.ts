@@ -2,7 +2,8 @@
  * Dự báo tiền trả theo tháng cho cả hộ, và các số liệu chung (dư nợ, tiền trả kỳ tới).
  * Chỉ dùng ô đã xác nhận. Khoản vay chưa biết lãi sau ưu đãi thì phần đó được đánh dấu "chưa biết", không đoán.
  */
-import { addDays, addMonths } from './dates'
+import { addDays, addMonths, fmtVN } from './dates'
+import { money } from './format'
 import { floatingRate, periodsDue, promoMonths, schedule, type Row } from './calc'
 import { canFormula, canSchedule, isConfirmed, loanState } from './fields'
 import { milestones } from './milestones'
@@ -282,4 +283,34 @@ export function householdPaidNote(loans: Loan[], today: string): { text: string;
   else if (untracked.length) text = `Dư nợ theo lịch. ${untracked.length} khoản vay chưa ghi lần trả nào, Floaty đang giả định đã trả đủ.`
   else text = 'Dư nợ theo lịch, đối chiếu với các lần trả bạn đã ghi.'
   return { text, issues }
+}
+
+export interface BankBalanceCheck {
+  amount: number
+  asOf: string
+  /** Dư nợ theo lịch vào cùng ngày (sau các kỳ đã tới hạn tới ngày đó). */
+  scheduled: number
+  diff: number
+  /** Lệch quá 0,5% hoặc 500.000 đ (mốc Floaty tự đặt để nhắc, không phải quy định). */
+  off: boolean
+}
+
+/** So dư nợ ngân hàng báo với dư nợ theo lịch cùng ngày. Không sửa lịch: chỉ báo chênh lệch. */
+export function bankBalanceCheck(loan: Loan, today: string): BankBalanceCheck | null {
+  const b = loan.bankBalance
+  if (!b) return null
+  const n = loanNow(loan, b.asOf <= today ? b.asOf : today)
+  const diff = b.amount - n.balance
+  return { amount: b.amount, asOf: b.asOf, scheduled: n.balance, diff, off: Math.abs(diff) > Math.max(500_000, n.balance * 0.005) }
+}
+
+export function bankBalanceNote(c: BankBalanceCheck): string {
+  const d = money(Math.abs(c.diff))
+  if (!c.off)
+    return `Ngân hàng báo dư nợ ${money(c.amount)} ngày ${fmtVN(c.asOf)}, gần khớp với dư nợ theo lịch (${c.diff >= 0 ? 'cao hơn' : 'thấp hơn'} ${d}).`
+  return `Ngân hàng báo dư nợ ${money(c.amount)} ngày ${fmtVN(c.asOf)}, ${c.diff > 0 ? 'cao hơn' : 'thấp hơn'} dư nợ theo lịch ${d}. ${
+    c.diff > 0
+      ? 'Có thể có kỳ trả thiếu, trả trễ hay lãi đã đổi mà bạn chưa ghi.'
+      : 'Có thể bạn đã trả bớt gốc hoặc ngân hàng tính khác.'
+  } Các số so sánh và mô phỏng vẫn dựa trên lịch, nên lệch theo khoảng này.`
 }
