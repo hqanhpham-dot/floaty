@@ -1,12 +1,16 @@
 import { useEffect } from 'react'
 import { useStore } from '../App'
-import { LEVEL_LABEL, loanHealth } from '../domain/health'
+import { paidAssumption, paidStatus } from '../domain/forecast'
+import { LEVEL_LABEL, loanHealth, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
 import { LevelPill, Top } from '../ui/parts'
 
 export function HealthScreen({ loan }: { loan: Loan }) {
   const { loans, profile, today, track } = useStore()
-  const cs = loanHealth(loan, loans, profile, today)
+  const ORDER: Record<Level, number> = { high: 0, watch: 1, unknown: 2, good: 3 }
+  const cs = [...loanHealth(loan, loans, profile, today)].sort((a, b) => ORDER[a.level] - ORDER[b.level])
+  const first = cs.filter((c) => c.level === 'high' || c.level === 'watch')
+  const missing = cs.filter((c) => c.level === 'unknown')
   useEffect(() => {
     track('health_viewed', { loanId: loan.id })
   }, [track, loan.id])
@@ -25,10 +29,31 @@ export function HealthScreen({ loan }: { loan: Loan }) {
           .map((l) => `${counts[l]} ${LEVEL_LABEL[l].toLowerCase()}`)
           .join(' · ')}
       </p>
+      <div className="status-strip" role="status">
+        {first.length > 0 ? (
+          <p style={{ margin: 0 }}>
+            <b>Nên xem trước:</b> {first.map((c) => c.title.toLowerCase()).join(', ')}. Các mục được xếp từ cần chú ý nhất xuống.
+          </p>
+        ) : (
+          <p style={{ margin: 0 }}>
+            <b>Chưa có mục nào cần chú ý</b> theo các mốc Floaty đặt.
+          </p>
+        )}
+        {missing.length > 0 && (
+          <p className="hint" style={{ margin: '6px 0 0' }}>
+            Thiếu số để đánh giá: {missing.map((c) => c.title.toLowerCase()).join(', ')}.
+          </p>
+        )}
+        <p className="hint" style={{ margin: '6px 0 0' }}>
+          {paidAssumption(paidStatus(loan, today))}
+        </p>
+      </div>
       {cs.map((c) => (
-        <section key={c.key} className="card">
+        <section key={c.key} className="card" aria-labelledby={`h-${c.key}`}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: 18 }}>{c.title}</h2>
+            <h2 id={`h-${c.key}`} style={{ margin: 0, fontSize: 18 }}>
+              {c.title}
+            </h2>
             <LevelPill level={c.level}>{LEVEL_LABEL[c.level]}</LevelPill>
           </div>
           <p className="h-lbl">Hiện tại</p>

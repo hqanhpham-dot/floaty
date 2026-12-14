@@ -4,7 +4,7 @@ import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { addMonths, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
 import { STATE_LABEL, loanState } from '../domain/fields'
-import { currentFloatRate, forecast, isTrackable, overview, promoJump } from '../domain/forecast'
+import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, promoJump } from '../domain/forecast'
 import { money, pct } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
@@ -134,6 +134,7 @@ export function Dashboard() {
   const jumps = active.map((l) => ({ l, j: promoJump(l, today) })).filter((x) => x.j && x.j.date <= addMonths(today, 6))
   const isSample = loans.some((l) => l.isSample)
   const first = [...ov.nextPayments].sort((a, b) => a.date.localeCompare(b.date))[0]
+  const paidNote = householdPaidNote(loans, today)
   const firstGap = active.find((l) => !isTrackable(l, today) && loanState(l, today) === 'draft')
 
   return (
@@ -153,14 +154,19 @@ export function Dashboard() {
             <b>{ov.tracked ? money(ov.due30) : '—'}{ov.due30Partial ? '*' : ''}</b>
           </div>
           <div>
-            <small>Dư nợ ước tính</small>
+            <small>Dư nợ theo lịch</small>
             <b>{ov.tracked ? money(ov.balance) : '—'}</b>
           </div>
         </div>
         <p className="note2">
-          Đây là số Floaty ước tính, coi như các kỳ trước bạn đều trả đủ và đúng hạn. Số chính xác xem trong ứng dụng ngân hàng.
+          {paidNote.text} Số chính xác xem trong ứng dụng ngân hàng.
           {ov.due30Partial ? ' * Chưa gồm kỳ chưa biết lãi.' : ''}
         </p>
+        {paidNote.issues.map((i) => (
+          <a key={i.loanId} className="note2 ov-warn" href={`#/vay/${i.loanId}/da-tra`}>
+            {i.name}: {i.text}. Dư nợ thật có thể cao hơn. Xem các lần trả →
+          </a>
+        ))}
       </section>
       {ov.tracked < ov.count && (
         <p className="hint" role="status">
@@ -174,6 +180,52 @@ export function Dashboard() {
       )}
 
       {isSample && <SampleTour />}
+
+      <section className="sec" aria-labelledby="todo-h">
+        <div className="sec-h">
+          <h2 id="todo-h">Việc cần làm</h2>
+          {actions.length > 3 && <span className="hint">{actions.length} mục</span>}
+        </div>
+        {actions.length === 0 ? (
+          <div className="list">
+            <div className="li">
+              <span>
+                <b>3 tháng tới chưa có mốc nào</b>
+                <p>Khi gần hết ưu đãi, sắp tới kỳ đổi lãi hoặc phí trả trước sắp giảm, việc cần làm sẽ hiện ở đây.</p>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="list">
+            {actions.slice(0, 3).map((a) => (
+              <a key={a.id} className="li" href={a.cta.href}>
+                <span style={{ flex: 1 }}>
+                  <LevelPill level={ACTION_LEVEL[a.level]}>{ACTION_TAG[a.level]}</LevelPill>
+                  <b style={{ marginTop: 6 }}>{a.title}</b>
+                  <p>{a.reason}</p>
+                  <span className="go">{a.cta.label} →</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
+        {actions.length > 3 && (
+          <details className="more">
+            <summary>Xem thêm {actions.length - 3} việc</summary>
+            <div className="list" style={{ marginTop: 10 }}>
+              {actions.slice(3).map((a) => (
+                <a key={a.id} className="li" href={a.cta.href}>
+                  <span style={{ flex: 1 }}>
+                    <b>{a.title}</b>
+                    <p>{a.reason}</p>
+                    <span className="go">{a.cta.label} →</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
 
       <section className="sec" aria-labelledby="next-h">
         <div className="sec-h">
@@ -255,52 +307,6 @@ export function Dashboard() {
 
       <section className="sec">
         <div className="sec-h">
-          <h2>Việc cần làm</h2>
-          {actions.length > 4 && <span className="hint">{actions.length} mục</span>}
-        </div>
-        {actions.length === 0 ? (
-          <div className="list">
-            <div className="li">
-              <span>
-                <b>3 tháng tới chưa có mốc nào</b>
-                <p>Khi gần hết ưu đãi, sắp tới kỳ đổi lãi hoặc phí trả trước sắp giảm, việc cần làm sẽ hiện ở đây.</p>
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="list">
-            {actions.slice(0, 4).map((a) => (
-              <a key={a.id} className="li" href={a.cta.href}>
-                <span style={{ flex: 1 }}>
-                  <LevelPill level={ACTION_LEVEL[a.level]}>{ACTION_TAG[a.level]}</LevelPill>
-                  <b style={{ marginTop: 6 }}>{a.title}</b>
-                  <p>{a.reason}</p>
-                  <span className="go">{a.cta.label} →</span>
-                </span>
-              </a>
-            ))}
-          </div>
-        )}
-        {actions.length > 4 && (
-          <details className="more">
-            <summary>Xem thêm {actions.length - 4} việc</summary>
-            <div className="list" style={{ marginTop: 10 }}>
-              {actions.slice(4).map((a) => (
-                <a key={a.id} className="li" href={a.cta.href}>
-                  <span style={{ flex: 1 }}>
-                    <b>{a.title}</b>
-                    <p>{a.reason}</p>
-                    <span className="go">{a.cta.label} →</span>
-                  </span>
-                </a>
-              ))}
-            </div>
-          </details>
-        )}
-      </section>
-
-      <section className="sec">
-        <div className="sec-h">
           <h2>Khoản vay</h2>
           <a href="#/moc">Lịch khoản vay</a>
         </div>
@@ -375,7 +381,7 @@ export function Dashboard() {
             {fc.map((f) => (
               <div className="rowm" key={f.ym}>
                 <span>T{Number(f.ym.slice(5))}</span>
-                <div className="track" aria-label={`Tháng ${f.ym}: ${money(f.base)}${f.stress > f.base ? `, nếu lãi tăng ${STRESS} điểm ${money(f.stress)}` : ''}`}>
+                <div className="track" role="img" aria-label={`Tháng ${f.ym}: ${money(f.base)}${f.stress > f.base ? `, nếu lãi tăng ${STRESS} điểm ${money(f.stress)}` : ''}`}>
                   <i className="s" style={{ width: `${(f.stress / fcMax) * 100}%` }} />
                   <i className="b" style={{ width: `${(f.base / fcMax) * 100}%` }} />
                 </div>

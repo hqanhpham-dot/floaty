@@ -343,7 +343,7 @@ export function compare(
   ]
   for (const [k, label] of need) if (loan.fields[k] !== 'confirmed') missing.push(label)
   if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('Mức lãi sau ưu đãi bạn muốn thử (0–40%/năm)')
-  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so (khoản vay đã hết thời hạn)')
+  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so: khoản vay chỉ còn kỳ cuối hoặc đã hết hạn, không còn gì để so')
   if (input.newLoan) {
     const nl = input.newLoan
     if (!(nl.termMonths > 0) || !(nl.floatRate > 0) || nl.promo.some((t) => !(t.months > 0) || !(t.rate >= 0)))

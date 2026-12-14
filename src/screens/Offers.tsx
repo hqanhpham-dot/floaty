@@ -16,7 +16,8 @@ const SOURCE_LABEL: Record<OfferSource, string> = {
 const SOURCE_SHORT: Record<OfferSource, string> = { contract: 'HĐ', bank: 'NH', self: 'Tự', unknown: '?' }
 
 export function OffersList() {
-  const { offers, today, upsertOffer, loadSamples, removeOffer } = useStore()
+  const { offers, today, upsertOffer, loadSamples, removeOffer, loans } = useStore()
+  const loansActive = loans.filter((l) => !l.settled)
   const add = () => {
     const o = blankOffer(today)
     upsertOffer(o)
@@ -25,11 +26,30 @@ export function OffersList() {
   return (
     <>
       <p className="hi">Trước khi ký</p>
-      <h1>So các gói vay</h1>
+      <h1>So các gói vay mới</h1>
       <p className="lead">
-        Nhập các gói ngân hàng chào, Floaty tính tất cả theo cùng một cách. Floaty không chấm gói nào tốt hơn, chỉ cho bạn thấy mỗi gói lợi ở đâu,
-        tốn ở đâu.
+        Dành cho lúc bạn chưa ký, hoặc muốn xem các gói ngân hàng đang chào. Floaty tính tất cả theo cùng một cách, không chấm gói nào tốt hơn, chỉ cho bạn thấy mỗi gói lợi
+        ở đâu, tốn ở đâu.
       </p>
+      <div className="mode-note" role="note">
+        <b>Đã có khoản vay và muốn giảm chi phí?</b>
+        <p>
+          Phần này không tính dư nợ hiện tại hay phí trả nợ trước hạn của khoản đang vay. Để so giữ nguyên, trả bớt gốc hay chuyển ngân hàng, mở khoản vay của bạn rồi chọn
+          “Giữ, trả bớt hay chuyển”.
+        </p>
+        {loansActive.length > 0 && (
+          <p>
+            {loansActive.map((l, i) => (
+              <span key={l.id}>
+                {i > 0 ? ' · ' : ''}
+                <a className="link" href={`#/vay/${l.id}/so-sanh`}>
+                  {l.name}
+                </a>
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
       {offers.length === 0 ? (
         <div className="list">
           <div className="li">

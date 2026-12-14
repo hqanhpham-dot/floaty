@@ -6,6 +6,7 @@ import { addDays, addMonths } from './dates'
 import { floatingRate, periodsDue, promoMonths, schedule, type Row } from './calc'
 import { canFormula, canSchedule, isConfirmed, loanState } from './fields'
 import { milestones } from './milestones'
+import { periodPays } from './payments'
 import type { Loan } from './types'
 
 export interface CurrentRate {
@@ -205,4 +206,80 @@ export function promoJump(loan: Loan, today: string): { date: string; before: nu
   const after = n.rows[pm]
   if (!before || !after || n.unknown.has(after.k)) return null
   return { date: addMonths(loan.disbursedOn, pm), before: before.payment, after: after.payment, afterRate: after.rate, fromLog: after.src === 'log' }
+}
+
+/**
+ * Kỳ sớm nhất mà sau đó việc trả bớt gốc hay chuyển ngân hàng có thể diễn ra: ngay sau kỳ trả tới.
+ * Không lùi về kỳ đã qua (kể cả khi chưa tới kỳ trả đầu tiên), vì lãi đã chạy từ kỳ trước tới hôm nay vẫn phải trả.
+ * Giới hạn ở kỳ cuối; bằng termMonths nghĩa là không còn gì để so.
+ */
+export function nextActionPeriod(loan: Pick<Loan, 'disbursedOn' | 'termMonths'>, today: string): number {
+  return Math.min(periodsDue(loan, today) + 1, loan.termMonths)
+}
+
+export interface PaidStatus {
+  /** Số kỳ đã tới hạn tính tới hôm nay. */
+  due: number
+  /** Trong các kỳ đã tới hạn: số kỳ người dùng đã ghi trả đủ, trả một phần, qua hạn chưa ghi, và chưa theo dõi. */
+  paid: number
+  partial: number
+  overdue: number
+  notTracked: number
+  /** Người dùng đã ghi ít nhất một lần trả. */
+  tracking: boolean
+}
+
+/**
+ * Tách "số kỳ đã tới hạn" với "số kỳ đã ghi trả". Dư nợ Floaty hiện là dư nợ theo lịch (giả định trả đủ mọi kỳ tới hạn);
+ * trạng thái này cho biết giả định đó đã được người dùng xác nhận tới đâu.
+ */
+export function paidStatus(loan: Loan, today: string): PaidStatus {
+  const n = loanNow(loan, today)
+  const due = periodsDue(loan, today)
+  const pays = periodPays(loan, n.rows, n.unknown, today).filter((p) => p.k <= due)
+  const c = (st: string) => pays.filter((p) => p.status === st).length
+  return {
+    due,
+    paid: c('paid') + c('recorded'),
+    partial: c('partial'),
+    overdue: c('overdue'),
+    notTracked: c('not_tracked'),
+    tracking: loan.payments.length > 0,
+  }
+}
+
+/** Một câu nói rõ dư nợ theo lịch dựa trên giả định nào, theo những gì người dùng đã ghi. */
+export function paidAssumption(s: PaidStatus): string {
+  if (s.due === 0) return 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.'
+  if (!s.tracking) return `Đã tới hạn ${s.due} kỳ. Bạn chưa ghi lần trả nào, nên Floaty đang giả định cả ${s.due} kỳ đều đã trả đủ, đúng hạn.`
+  const parts = [`Đã tới hạn ${s.due} kỳ, bạn ghi trả đủ ${s.paid} kỳ`]
+  if (s.partial) parts.push(`${s.partial} kỳ trả một phần`)
+  if (s.overdue) parts.push(`${s.overdue} kỳ qua hạn chưa ghi`)
+  if (s.notTracked) parts.push(`${s.notTracked} kỳ trước khi bắt đầu ghi`)
+  const tail = s.partial || s.overdue ? ' Dư nợ thật có thể cao hơn số theo lịch, cộng thêm lãi phạt nếu hợp đồng có.' : ''
+  return parts.join(', ') + '.' + tail
+}
+
+/**
+ * Câu tóm tắt cho tổng quan: dư nợ đang hiện dựa trên giả định trả đủ tới đâu.
+ * Trả về một câu chung và danh sách khoản vay có kỳ qua hạn hoặc trả thiếu theo những gì người dùng ghi.
+ */
+export function householdPaidNote(loans: Loan[], today: string): { text: string; issues: { loanId: string; name: string; text: string }[] } {
+  const tracked = loans.filter((l) => !l.settled && isTrackable(l, today))
+  const st = tracked.map((l) => ({ l, s: paidStatus(l, today) }))
+  const withDue = st.filter((x) => x.s.due > 0)
+  const untracked = withDue.filter((x) => !x.s.tracking)
+  const issues = st
+    .filter((x) => x.s.overdue + x.s.partial > 0)
+    .map((x) => ({
+      loanId: x.l.id,
+      name: x.l.name,
+      text: [x.s.overdue ? `${x.s.overdue} kỳ qua hạn chưa ghi trả` : '', x.s.partial ? `${x.s.partial} kỳ trả một phần` : ''].filter(Boolean).join(', '),
+    }))
+  let text: string
+  if (withDue.length === 0) text = 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.'
+  else if (untracked.length === withDue.length) text = 'Dư nợ theo lịch, giả định bạn đã trả đủ mọi kỳ tới hạn. Bạn chưa ghi lần trả nào nên Floaty chưa kiểm được điều này.'
+  else if (untracked.length) text = `Dư nợ theo lịch. ${untracked.length} khoản vay chưa ghi lần trả nào, Floaty đang giả định đã trả đủ.`
+  else text = 'Dư nợ theo lịch, đối chiếu với các lần trả bạn đã ghi.'
+  return { text, issues }
 }
