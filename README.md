@@ -19,7 +19,7 @@ Hai nhân vật mẫu dựng từ chuyện người vay kể trên báo (CafeF, 
 1. Mở app, đọc Floaty làm gì, xem thử với dữ liệu mẫu (có hướng dẫn 4 bước, xoá hoặc đặt lại mẫu bằng một nút).
 2. Thêm khoản vay: nhập nhanh 6 con số, nhập đủ theo 6 bước, hoặc chụp hợp đồng cho AI đọc.
 3. Kiểm từng ô. Ô AI đọc có nhãn riêng, không được dùng để tính cho tới khi bạn kiểm. Ô AI không tìm thấy được liệt kê để bạn điền tay.
-4. Tổng quan: kỳ trả tới, tiền trả 30 ngày tới, dư nợ ước tính, khoản nào sắp đổi lãi, việc cần làm.
+4. Tổng quan: kỳ trả tới, tiền trả 30 ngày tới, dư nợ theo lịch, khoản nào sắp đổi lãi, việc cần làm.
 5. Chuẩn bị khi lãi đổi: thử lãi lên xuống, ghi lãi mới ngân hàng báo, xem lịch trả có gốc, lãi, còn nợ từng kỳ.
 6. Thử lựa chọn: trả thêm, giữ / trả bớt / chuyển ngân hàng (có phí), so các gói vay.
 7. Mỗi tháng: kiểm tra tháng này, ghi lần trả thật, so đã trả với ước tính từng kỳ.
