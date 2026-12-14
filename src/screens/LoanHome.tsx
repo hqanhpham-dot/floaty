@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { addMonths, fmtVN } from '../domain/dates'
 import { periodsDue, promoMonths } from '../domain/calc'
-import { loanNow, planningFloatRate } from '../domain/forecast'
+import { loanNow, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 import { ACTION_TAG, loanActions } from '../domain/actions'
 import { SAMPLE_NOTE } from '../domain/samples'
 import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY, FIELDS, SOURCE_NAME } from '../domain/fields'
@@ -93,6 +93,27 @@ export function LoanHome({ loan }: { loan: Loan }) {
         )}
       </section>
 
+      {now && (s === 'promo' || s === 'floating') && (
+        <section className="card status-strip" aria-label="Tình hình khoản vay">
+          <div className="kv2">
+            <span>
+              <small>Dư nợ theo lịch</small>
+              <b>{money(now.balance)}</b>
+            </span>
+            <span>
+              <small>Kỳ trả tới{nextRow ? `, ${fmtVN(nextRow.date)}` : ''}</small>
+              <b>{nextRow ? money(nextRow.payment) : 'Chưa biết'}</b>
+            </span>
+          </div>
+          <p className="hint" style={{ margin: '8px 0 0' }}>
+            {paidAssumption(paidStatus(loan, today))}{' '}
+            <a className="link" href={`${base}/da-tra`}>
+              {loan.payments.length ? 'Xem các lần trả' : 'Ghi lần trả'}
+            </a>
+          </p>
+        </section>
+      )}
+
       {s === 'draft' && (
         <a className="btn" href={`${base}/nhap/0`}>
           Nhập tiếp
@@ -127,7 +148,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
       )}
 
       <section className="grp" aria-labelledby="g-hieu">
-        <h2 id="g-hieu">Hiểu khoản vay</h2>
+        <h2 id="g-hieu">1. Hiểu khoản vay</h2>
         <p className="hint">Hợp đồng nói gì, khoản vay đang ổn tới đâu.</p>
         <div className="grid2">
         <a className="tile" href={`${base}/bao-cao`}>
@@ -150,7 +171,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </div>
       </section>
       <section className="grp" aria-labelledby="g-theo-doi">
-        <h2 id="g-theo-doi">Theo dõi</h2>
+        <h2 id="g-theo-doi">2. Theo dõi hằng tháng</h2>
         <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
         <div className="grid2">
         {(s === 'promo' || s === 'floating') && (
@@ -160,15 +181,15 @@ export function LoanHome({ loan }: { loan: Loan }) {
             <span>{loan.lastCheckIn ? `Lần trước ${fmtVN(loan.lastCheckIn)}` : 'Lãi, lần trả, dư nợ'}</span>
           </a>
         )}
-        <a className="tile" href={`${base}/lich-tra`}>
-          <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
-          <b>Lịch trả nợ</b>
-          <span>Từng kỳ, từng đồng</span>
-        </a>
         <a className="tile" href={`${base}/da-tra`}>
           <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>₫</i>
           <b>Các lần trả</b>
           <span>{loan.payments.length ? `${loan.payments.length} lần đã ghi` : 'Ghi lại sau mỗi lần trả'}</span>
+        </a>
+        <a className="tile" href={`${base}/lich-tra`}>
+          <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
+          <b>Lịch trả nợ</b>
+          <span>Từng kỳ, từng đồng</span>
         </a>
         <a className="tile" href={`${base}/moc`}>
           <i aria-hidden="true" style={{ background: 'var(--lilac-s)' }}>◷</i>
@@ -188,7 +209,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </div>
       </section>
       <section className="grp" aria-labelledby="g-quyet-dinh">
-        <h2 id="g-quyet-dinh">Thử trước khi quyết</h2>
+        <h2 id="g-quyet-dinh">3. Thử trước khi quyết</h2>
         <p className="hint">Xem trước kết quả. Không có gì thay đổi thật cho tới khi bạn làm với ngân hàng.</p>
         <div className="grid2">
         <a className="tile" href={`${base}/kich-ban`}>

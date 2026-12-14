@@ -3,11 +3,13 @@ import { periodsDue } from '../domain/calc'
 import { canSchedule, isConfirmed } from '../domain/fields'
 import { addMonths, fmtVN } from '../domain/dates'
 import { planningFloatRate } from '../domain/forecast'
-import { money, parseAmount, parseRate, pct } from '../domain/format'
+import { money, parseAmount, parseRate } from '../domain/format'
 import { whatIf } from '../domain/whatif'
 import type { Loan } from '../domain/types'
 import { useDraft } from '../ui/draft'
 import { Estimate, Top, NeedBasics } from '../ui/parts'
+import { floatAssumptions, rateSourceOf } from '../domain/assumptions'
+import { paidAssumption, paidStatus } from '../domain/forecast'
 
 const num = (s: string) => (s.trim() === '' ? 0 : s.trim() === '0' ? 0 : (parseAmount(s) ?? Number.NaN))
 
@@ -35,7 +37,8 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
 
   const r = parseRate(rate)
   const due = periodsDue(loan, today)
-  const first = Math.max(1, due)
+  // Kỳ sớm nhất có thể trả thêm: ngay sau kỳ trả tới.
+  const first = due + 1
   const res = whatIf(loan, today, {
     floatRate: r ?? Number.NaN,
     rateDelta: delta,
@@ -181,11 +184,11 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
           <details className="card" style={{ boxShadow: 'none' }}>
             <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì</summary>
             <ul className="hint">
-              <li>
-                Lãi sau ưu đãi {pct(r ?? 0)}
-                {delta ? ` + ${delta} điểm` : ''} giữ nguyên tới hết hạn. Kỳ nào bạn đã ghi lãi thì dùng mức đó{delta ? ' cộng thêm' : ''}.
-              </li>
-              <li>{due} kỳ đã tới hạn được coi như đã trả đủ, đúng hạn. Floaty tính từ kỳ {res.from + 1}.</li>
+              {(() => {
+                const u = rateSourceOf(r, fr)
+                return u ? floatAssumptions(loan, { ...u, delta }, { usesLog: true }).map((t) => <li key={t}>{t}</li>) : null
+              })()}
+              <li>Floaty tính từ kỳ {res.from + 1}. {paidAssumption(paidStatus(loan, today))}</li>
               <li>Phí trả trước hạn theo bậc phí bạn đã nhập, tính theo năm vay của kỳ ngay sau lần trả thêm.</li>
               <li>Floaty chưa tính tiền lời bạn có thể có nếu dùng số tiền đó vào việc khác, như gửi tiết kiệm.</li>
             <li>Tiền lãi bớt được là ước tính, không phải con số ngân hàng cam kết.</li>
