@@ -66,6 +66,7 @@ There is no usage data yet. Floaty records a few events (rate recorded, comparis
 
 - **No real users yet.** Next step is 5 moderated sessions with borrowers whose promo ends in the next 6 months, on their own phones.
 - **Base rates are entered by hand.** There is no free, stable public source to pull them from, and I chose not to scrape or guess.
+- **Photo reading is off on the live demo** until a free Gemini API key is added in Vercel. The app falls back to manual entry and says so.
 - **AI rate limit is soft** (in-memory per function instance). A shared free store would make it firm.
 
 ## What I learned

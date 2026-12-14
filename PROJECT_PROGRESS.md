@@ -44,7 +44,7 @@ Cập nhật: 14/12/2026. File này để tiếp tục công việc mà không l
 
 ## Còn lại / vấn đề đã biết
 - Chưa thử trên điện thoại thật (cần người dùng).
-- `GEMINI_API_KEY` đã có trên Vercel (`floaty-ibow`, 14/12/2026). Chưa thử chụp hợp đồng trên bản live sau khi đổi model.
+- `GEMINI_API_KEY` có tên trên Vercel (`floaty-ibow`) nhưng giá trị trống: thử trên bản live 14/12/2026 trả 503 `not_configured`. Chủ tài khoản cần tạo khoá miễn phí ở Google AI Studio và dán vào Vercel; app vẫn chạy đủ, phần AI mời nhập tay.
 - Repo nối vào hai project Vercel (`floaty`, `floaty-ibow`); chủ tài khoản nên gỡ `floaty`.
 
 ## Việc tiếp theo
