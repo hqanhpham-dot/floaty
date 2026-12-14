@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useDraft } from '../ui/draft'
 import { useStore } from '../App'
-import { compare, periodsDue, promoMonths } from '../domain/calc'
+import { compare, promoMonths } from '../domain/calc'
 import { loanState } from '../domain/fields'
 import { addMonths, fmtVN } from '../domain/dates'
-import { money, parseAmount, parseRate, pct } from '../domain/format'
+import { money, parseAmount, parseRate } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Mascot, Top } from '../ui/parts'
-import { planningFloatRate } from '../domain/forecast'
+import { belowFloor, floatAssumptions, rateSourceOf } from '../domain/assumptions'
+import { nextActionPeriod, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 
 function Diff({ v, keep }: { v: number; keep: number }) {
   const d = v - keep
@@ -22,15 +23,16 @@ function Diff({ v, keep }: { v: number; keep: number }) {
 export function CompareScreen({ loan }: { loan: Loan }) {
   const { today, track } = useStore()
   const st = loanState(loan, today)
-  const due = periodsDue(loan, today)
+  const nap = nextActionPeriod(loan, today)
   const pm = promoMonths(loan)
   const [when, setWhen] = useState<'now' | 'promo'>(st === 'promo' ? 'promo' : 'now')
   const fr = planningFloatRate(loan, today)
   const [rate, setRate] = useDraft(`cmp-${loan.id}-rate`, fr ? String(fr.rate).replace('.', ',') : '')
   const [part, setPart] = useDraft(`cmp-${loan.id}-part`, '')
   const [hasNew, setHasNew] = useDraft(`cmp-${loan.id}-hasNew`, false)
-  // Số kỳ coi như đã trả: chưa tới kỳ đầu thì 0, so bắt đầu từ kỳ 1.
-  const at = when === 'promo' ? Math.max(pm, due) : due
+  // So từ ngay sau kỳ trả tới (không lùi về kỳ đã qua, kể cả khi chưa tới kỳ đầu), hoặc từ lúc hết ưu đãi.
+  const at = when === 'promo' ? Math.max(pm, nap) : nap
+  const ps = paidStatus(loan, today)
   const remaining = loan.termMonths - at
   const [nl, setNl] = useDraft(`cmp-${loan.id}-nl`, { months: '12', prate: '', frate: '', fees: '', term: String(remaining), ins: '' })
 
@@ -48,6 +50,8 @@ export function CompareScreen({ loan }: { loan: Loan }) {
     : null
   const res = compare(loan, { atPeriod: at, floatRate: r ?? Number.NaN, partialAmount: parseAmount(part) ?? 0, newLoan })
   const resOk = res.ok && !rateErr
+  const used = rateSourceOf(r, fr)
+  const floorWarn = r != null ? belowFloor(loan, r) : null
   useEffect(() => {
     if (resOk) track('compare_used', { loanId: loan.id })
   }, [resOk, track, loan.id])
@@ -56,13 +60,17 @@ export function CompareScreen({ loan }: { loan: Loan }) {
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
       <h1>Giữ, trả bớt hay chuyển ngân hàng?</h1>
-      <p className="hint" style={{ marginTop: -4 }}>
-        Floaty đặt ba cách cạnh nhau: giữ nguyên, trả bớt gốc, hoặc chuyển sang ngân hàng khác. Nếu bạn chưa vay và muốn so các gói mới, dùng tab{' '}
-        <a className="link" href="#/goi-vay">
-          So gói vay
-        </a>
-        .
-      </p>
+      <div className="mode-note" role="note">
+        <b>Tối ưu khoản vay bạn đang trả</b>
+        <p>
+          Floaty đặt ba cách cạnh nhau: giữ nguyên, trả bớt gốc, hoặc chuyển sang ngân hàng khác, tính từ dư nợ hiện tại và có phí trả nợ trước hạn. Nếu bạn chưa vay và chỉ muốn so
+          các gói mới, dùng{' '}
+          <a className="link" href="#/goi-vay">
+            So gói vay mới
+          </a>
+          .
+        </p>
+      </div>
       <p className="lead">
         Tổng tiền bạn sẽ chi ra từ kỳ {at + 1} ({fmtVN(addMonths(loan.disbursedOn, at + 1))}) tới khi trả hết nợ, gồm gốc, lãi, bảo
         hiểm và các khoản phí bạn đã nhập.
@@ -74,7 +82,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
             <span className="lbl" style={{ marginBottom: 6 }}>Tính từ</span>
             <div className="seg" style={{ marginBottom: 12 }}>
               <button className={when === 'now' ? 'on' : ''} onClick={() => setWhen('now')}>
-                Kỳ tới
+                Sau kỳ trả tới
               </button>
               <button className={when === 'promo' ? 'on' : ''} onClick={() => setWhen('promo')}>
                 Khi hết ưu đãi
@@ -109,6 +117,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
                 ? 'Đang điền sẵn mức theo công thức trong hợp đồng. '
                 : ''}
             Floaty giữ mức này cố định tới hết hạn để dễ so. Thực tế lãi có thể đổi.
+            {floorWarn && <b style={{ display: 'block', color: 'var(--tomato)' }}>{floorWarn}</b>}
           </p>
         )}
         <span className="lbl" style={{ marginTop: 12 }}>Số tiền bạn có thể trả bớt (không bắt buộc)</span>
@@ -169,9 +178,10 @@ export function CompareScreen({ loan }: { loan: Loan }) {
         </div>
       ) : (
         <>
-          <p className="hi">Dư nợ ước tính lúc bắt đầu: {money(res.balance)}</p>
+          <p className="hi">Dư nợ theo lịch lúc bắt đầu so: {money(res.balance)}</p>
           <p className="hint" style={{ marginTop: 0 }}>
-            {at === 0 ? 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.' : `Floaty coi như ${at} kỳ trước bạn đã trả đủ và đúng hạn.`}
+            Floaty giả định bạn trả bớt hoặc chuyển ngân hàng ngay sau khi trả kỳ {at} ({fmtVN(addMonths(loan.disbursedOn, at))}). Các kỳ tới lúc đó giống nhau ở cả ba cách nên
+            không cộng vào. {paidAssumption(ps)}
           </p>
           <div className="cmp">
             <h3>Giữ nguyên</h3>
@@ -245,10 +255,10 @@ export function CompareScreen({ loan }: { loan: Loan }) {
             </div>
           )}
 <details className="card" style={{ boxShadow: 'none' }}>
-            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì</summary>
+            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì về lãi và các kỳ đã qua</summary>
             <ul className="hint">
-              <li>Lãi sau ưu đãi giữ ở {pct(r ?? 0)}/năm tới hết hạn. Thực tế lãi có thể đổi mỗi kỳ điều chỉnh.</li>
-              <li>{at === 0 ? 'Chưa tới kỳ trả đầu tiên.' : `${at} kỳ trước đã trả đủ và đúng hạn.`}</li>
+              {used && floatAssumptions(loan, used, { usesLog: true }).map((t) => <li key={t}>{t}</li>)}
+              <li>Mọi cách đều bắt đầu ngay sau kỳ {at}. {paidAssumption(ps)}</li>
               <li>Trả bớt gốc: ngân hàng giữ thời hạn vay, giảm tiền trả mỗi kỳ. Có ngân hàng rút ngắn thời hạn thay vào đó.</li>
               <li>Phí trả trước hạn tính theo năm vay của kỳ tới.</li>
               <li>Floaty chỉ cộng các khoản tiền, chưa tính chuyện tiền hôm nay đáng giá hơn tiền vài năm sau.</li>
