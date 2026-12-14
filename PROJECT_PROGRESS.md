@@ -42,9 +42,25 @@ Cập nhật: 14/12/2026. File này để tiếp tục công việc mà không l
 - Xem `docs/pm-review-2026-12-14.md`. P0: `planningFloatRate` cho mọi màn khi còn ưu đãi mà đã ghi lãi mới; model Gemini mặc định `gemini-3.6-flash` + dự phòng `gemini-3.5-flash-lite`; bảng tóm tắt trên điện thoại; câu "kỳ đầu sau ưu đãi".
 - Case study: `docs/case-study.md`.
 
+## Vòng 3, 14/12/2026 (nhánh `floaty-round-3`)
+P0, độ chính xác:
+- So giữ/trả bớt/chuyển và trả thêm một lần bắt đầu sớm nhất **ngay sau kỳ trả tới** (`nextActionPeriod`), không còn đặt hành động vào một kỳ đã qua. Trước kỳ trả đầu tiên thì so từ sau kỳ 1. Trước đây trả thêm một lần có thể rơi vào kỳ đã qua: tiền trả thêm không vào tổng chi nhưng phần lãi tiết kiệm vẫn được tính.
+- `paidStatus`/`paidAssumption`: tách số kỳ đã tới hạn với số kỳ người dùng đã ghi trả (đủ, thiếu, quá hạn, chưa ghi). Mọi màn nói "dư nợ theo lịch" và nói rõ đang giả định trả đủ, đúng hạn khi chưa ghi.
+- `src/domain/assumptions.ts`: mỗi mô phỏng ghi lãi dùng là bao nhiêu, lấy từ đâu (lãi đã ghi, công thức, người dùng nhập), giữ nguyên tới hết hạn, chu kỳ điều chỉnh, lãi sàn; cảnh báo khi mức thử thấp hơn lãi sàn đã kiểm. Kịch bản không còn số 13/14/16% cứng.
+- Không đổi công thức tính. `src/domain/round3.test.ts` (19 ca) khoá các trường hợp biên của tổng chi phí: tất toán có phí, chuyển ngân hàng, bảo hiểm chưa kiểm vào mục "chưa tính".
+P1, trải nghiệm:
+- Tổng quan: "Việc cần làm" lên trước lịch trả; cảnh báo từng khoản có kỳ trả thiếu/quá hạn.
+- Màn khoản vay: dải trạng thái (dư nợ theo lịch, kỳ trả tới, giả định đã trả) và ba nhóm Hiểu / Theo dõi / Thử trước khi quyết.
+- Nhập: tiến độ "đã kiểm X/Y ô AI đọc", link tới bước còn ô chờ kiểm.
+- "So các gói vay mới" và "So giữ, trả bớt, chuyển" ghi rõ khác nhau và trỏ sang nhau.
+- Sức khoẻ khoản vay: xếp mục cần chú ý lên trước, tóm tắt nên xem gì trước, thiếu số gì.
+- Trợ năng: màu chữ phụ, đỏ cà chua và xanh "đã kiểm" đạt tương phản 4,5:1; ô nhập có nhãn; axe-core (WCAG 2 A/AA) 0 lỗi trên 21 màn ở 390px và 1280px. Màn từ 1280px rộng 860px.
+
 ## Còn lại / vấn đề đã biết
 - Chưa thử trên điện thoại thật (cần người dùng).
 - `GEMINI_API_KEY` đã đặt trên Vercel (14/12/2026). Thử trên bản live: hợp đồng mẫu nhà đọc đúng 10 ô trong 14 giây, hợp đồng mẫu xe 10 ô trong 29 giây; lần gọi đầu có thể chậm hơn, nên chờ tối đa 45 giây.
+- Dư nợ vẫn là "theo lịch": các lần trả ghi lại chỉ dùng để cảnh báo, chưa tính lại dư nợ (cần quy tắc phạt/thứ tự trừ nợ của từng ngân hàng).
+- Thẻ kịch bản giữ một mức lãi tới hết hạn, chưa dùng từng mức lãi đã ghi theo kỳ.
 - Repo nối vào hai project Vercel (`floaty`, `floaty-ibow`); chủ tài khoản nên gỡ `floaty`.
 
 ## Việc tiếp theo

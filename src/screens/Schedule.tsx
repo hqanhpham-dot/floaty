@@ -130,7 +130,7 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
         hoặc mức bạn nhập để thử), chưa phải mức ngân hàng báo cho kỳ đó. Lãi tính theo số ngày thực tế của từng kỳ, năm 365 ngày.
       </p>
       <p className="note">
-        Cột "Còn nợ" là dư nợ ước tính, coi như mọi kỳ trước bạn đều trả đủ và đúng hạn. Nếu bạn trả trễ, trả thiếu hay đã trả bớt gốc, số ngân hàng
+        Cột "Còn nợ" là dư nợ theo lịch, coi như mọi kỳ trước bạn đều trả đủ và đúng hạn; các lần trả bạn ghi không làm đổi cột này. Nếu bạn trả trễ, trả thiếu hay đã trả bớt gốc, số ngân hàng
         báo sẽ khác.
       </p>
       <Estimate />

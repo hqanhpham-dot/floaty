@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useStore } from '../App'
 import { reanchorOfferRates } from '../domain/offers'
 import { FIELD_BY_KEY, FIELDS } from '../domain/fields'
@@ -8,6 +8,10 @@ import type { FieldKey, FieldStatus, Loan, PrepayFee, PromoTier, Source } from '
 import { StatusChip, Term, Top } from '../ui/parts'
 
 const STEPS = ['Cơ bản', 'Ưu đãi', 'Sau ưu đãi', 'Phí', 'Bảo hiểm', 'Về bạn']
+
+const FieldLabel = createContext('')
+
+const GROUP_STEP: Record<string, number> = { basic: 0, promo: 1, float: 2, fees: 3, insurance: 4, you: 5 }
 
 const numStr = (n: number) => (n ? n.toLocaleString('vi-VN') : '')
 const rateStr = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','))
@@ -26,6 +30,13 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
   const upsert = (fn: (l: Loan) => Loan) => patchLoan(loan.id, fn)
   const st = Math.max(0, Math.min(STEPS.length - 1, step))
   const aiCount = Object.values(loan.fields).filter((s) => s === 'ai').length
+  const aiRead = FIELDS.filter((f) => loan.ai[f.key] || loan.fields[f.key] === 'ai')
+  const aiChecked = aiRead.filter((f) => loan.fields[f.key] !== 'ai').length
+  const aiPendingSteps = STEPS.map((name, i) => ({
+    name,
+    i,
+    n: FIELDS.filter((f) => GROUP_STEP[f.group] === i && loan.fields[f.key] === 'ai').length,
+  })).filter((x) => x.n > 0)
   const aiMissed = aiCount > 0 ? FIELDS.filter((f) => f.key !== 'monthlyIncome' && loan.fields[f.key] === 'empty') : []
   const next = st < STEPS.length - 1 ? `#/vay/${loan.id}/nhap/${st + 1}` : `#/vay/${loan.id}`
 
@@ -46,9 +57,35 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
         </details>
       )}
       {aiCount > 0 && (
-        <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
-          <b>AI đề xuất {aiCount} ô</b>
-          <p>AI có thể đọc nhầm, nên bạn đối chiếu từng ô với hợp đồng. Đúng thì bấm “Đúng rồi”, sai thì sửa lại. Ô bạn chưa kiểm sẽ chưa được dùng để tính.</p>
+        <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }} role="status">
+          <b>
+            Bạn đã kiểm {aiChecked}/{aiRead.length} ô AI đọc · còn {aiCount} ô chờ kiểm
+          </b>
+          <progress className="ai-prog" max={aiRead.length} value={aiChecked} aria-label="Tiến độ kiểm các ô AI đọc" />
+          <p>
+            AI có thể đọc nhầm. Với mỗi ô có nhãn “AI đề xuất”: so với câu AI trích từ hợp đồng, đúng thì bấm “Đúng rồi”, sai thì sửa lại. Ô chưa kiểm
+            chưa được dùng để tính.
+          </p>
+          {aiPendingSteps.length > 0 && (
+            <p>
+              Còn ô chờ kiểm ở:{' '}
+              {aiPendingSteps.map((x, j) => (
+                <span key={x.i}>
+                  {j > 0 && ', '}
+                  {x.i === st ? (
+                    <b>
+                      bước này ({x.n})
+                    </b>
+                  ) : (
+                    <a href={`#/vay/${loan.id}/nhap/${x.i}`}>
+                      {x.name} ({x.n})
+                    </a>
+                  )}
+                </span>
+              ))}
+              .
+            </p>
+          )}
           {aiMissed.length > 0 && (
             <p>
               <b>AI chưa tìm thấy:</b> {aiMissed.map((f) => f.label.toLowerCase()).join(', ')}. Có thể ảnh bị mờ, thiếu trang, hoặc hợp đồng không ghi. Bạn xem lại hợp đồng rồi điền tay, hoặc chọn “Hợp đồng không ghi”.
@@ -75,6 +112,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
             <input
               className="in"
               type="date"
+              aria-label="Ngày giải ngân"
               defaultValue={loan.fields.disbursedOn === 'empty' ? '' : loan.disbursedOn}
               onChange={(e) => {
                 const v = e.target.value
@@ -144,6 +182,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
             <input
               className="in sm"
               placeholder="Tên, ví dụ: lãi cơ sở cho vay mua nhà"
+              aria-label="Tên lãi cơ sở"
               defaultValue={loan.baseName}
               onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, baseName: v })) }}
               style={{ marginBottom: 8 }}
@@ -162,6 +201,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
               <input
                 className="in sm"
                 type="date"
+                aria-label="Lãi cơ sở là mức của ngày"
                 defaultValue={loan.baseAsOf}
                 onChange={(e) => { const v = e.target.value; if (isISODate(v)) upsert((l) => ({ ...l, baseAsOf: v })) }}
               />
@@ -246,7 +286,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
             <div className="fld-h">
               <b>Đặt tên cho khoản vay</b>
             </div>
-            <input className="in" defaultValue={loan.name} maxLength={40} onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, name: v || 'Khoản vay' })) }} />
+            <input className="in" aria-label="Tên khoản vay" defaultValue={loan.name} maxLength={40} onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, name: v || 'Khoản vay' })) }} />
           </div>
           <div className="fld">
             <div className="fld-h">
@@ -324,7 +364,7 @@ function Field({
           Bạn đã đánh dấu hợp đồng không ghi điều này. Bạn có thể hỏi ngân hàng: “{meta.question}”
         </p>
       ) : (
-        children
+        <FieldLabel.Provider value={meta.label}>{children}</FieldLabel.Provider>
       )}
       {s === 'ai' && quote && (
         <div className="quote">
@@ -382,6 +422,7 @@ function TextNum({
   onValue: (v: number | null) => void
   preview?: (v: number) => string
 }) {
+  const label = useContext(FieldLabel)
   const [s, setS] = useState(init)
   const v = parse(s)
   const bad = s.trim() !== '' && v == null
@@ -391,6 +432,8 @@ function TextNum({
         <input
           className="in"
           inputMode="decimal"
+          aria-label={unit ? `${label} (${unit})` : label || undefined}
+          aria-invalid={bad || undefined}
           value={s}
           onChange={(e) => {
             setS(e.target.value)
