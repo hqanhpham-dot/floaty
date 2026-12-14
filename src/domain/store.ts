@@ -38,7 +38,8 @@ function validPayment(p: unknown): boolean {
 const OLD_SAMPLE_NAME: Record<string, string> = {
   'Căn hộ của chị Hà (mẫu)': "Ms Hà's apartment (sample)",
   'Xe của anh N.T.K. (mẫu)': "Mr N.T.K.'s car (sample)",
-  'Vietcombank · Mua nhà an cư (mẫu)': 'Vietcombank · Mua nhà an cư (sample)',
+  'Vietcombank · Mua nhà an cư (mẫu)': 'Vietcombank · home-buyer loan (sample)',
+  'Vietcombank · Mua nhà an cư (sample)': 'Vietcombank · home-buyer loan (sample)',
   'Agribank · dưới 35 tuổi (mẫu)': 'Agribank · under 35 (sample)',
 }
 

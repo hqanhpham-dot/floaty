@@ -5,7 +5,7 @@ import { MON, addMonths, fmtMonth, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
 import { STATE_LABEL, loanState } from '../domain/fields'
 import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, promoJump } from '../domain/forecast'
-import { money, pct } from '../domain/format'
+import { money, pct, plural } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
 import { LevelPill, Mascot, Term } from '../ui/parts'
@@ -170,7 +170,7 @@ export function Dashboard() {
       </section>
       {ov.tracked < ov.count && (
         <p className="hint" role="status">
-          {ov.count - ov.tracked} loan(s) not included because numbers are missing or they aren't disbursed.{' '}
+          {plural(ov.count - ov.tracked, 'loan')} not included because numbers are missing or the loan isn't disbursed yet.{' '}
           {firstGap && (
             <a className="link" href={`#/vay/${firstGap.id}`}>
               Complete {firstGap.name}

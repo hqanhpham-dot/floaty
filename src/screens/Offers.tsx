@@ -9,8 +9,8 @@ import { LevelPill, Term, Top } from '../ui/parts'
 
 const SOURCE_LABEL: Record<OfferSource, string> = {
   contract: 'Contract',
-  bank: 'Bank said',
-  self: 'My own entry',
+  bank: 'Bank',
+  self: 'Me',
   unknown: 'Not sure',
 }
 const SOURCE_SHORT: Record<OfferSource, string> = { contract: 'C', bank: 'B', self: 'Me', unknown: '?' }
@@ -35,7 +35,7 @@ export function OffersList() {
         <b>Already have a loan and want to pay less?</b>
         <p>
           This page does not count the balance or prepayment fee of a loan you already have. To compare keeping it, paying some off, or switching banks, open your loan and choose
-          “Keep, prepay or switch”.
+          “Keep, prepay or refinance?”.
         </p>
         {loansActive.length > 0 && (
           <p>
@@ -211,7 +211,7 @@ export function OfferEdit({ offer }: { offer: Offer }) {
         <NumIn label="Margin" init={rs(o.margin || null)} parse={rate} onValue={(v) => v != null && set({ margin: v }, 'margin')} unit="pts" />
       </>, 'bien-do')}
       {row('afterRate', <>
-        <NumIn label="Rate after promo, as the bank said" init={rs(o.afterRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ afterRate: v }, 'afterRate', v == null ? 'unknown' : undefined)} unit="%" placeholder="e.g. 11.5" />
+        <NumIn label="Post-promo rate quoted by the bank" init={rs(o.afterRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ afterRate: v }, 'afterRate', v == null ? 'unknown' : undefined)} unit="%" placeholder="e.g. 11.5" />
         <p className="hint">Fill this in if the bank only said “about 11.5% after the promo” without splitting base rate and margin. If you have both base rate and margin, Floaty uses the formula instead.</p>
       </>)}
       {row('floorRate', <>
@@ -265,7 +265,7 @@ export function OfferEdit({ offer }: { offer: Offer }) {
       </a>
       <details className="card" style={{ marginTop: 16 }}>
         <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Chose this offer? Turn it into a loan to keep tracking it</summary>
-        <p className="hint">Known fields, including the rate after promo, insurance and one-off costs, are copied with their sources. The loan stays “Not disbursed” until you enter the disbursement date.</p>
+        <p className="hint">Known fields, including the post-promo rate, insurance and one-off costs, are copied with their sources. The loan stays “Not disbursed” until you enter the disbursement date.</p>
         <div className="acts">
           <button className="chip" onClick={() => toLoan('home')}>
             Home loan
@@ -324,16 +324,16 @@ export function OffersCompare() {
   const src = (o: Offer, k: OfferKey) => <sup className="srcmark" title={SOURCE_LABEL[o.sources[k]]}>{SOURCE_SHORT[o.sources[k]]}</sup>
   const rows: [string, (i: number) => ReactNode][] = [
     ['Promo rate', (i) => <>{pct(R[i].offer.promo[0].rate)} · {R[i].offer.promo[0].months} mo{src(R[i].offer, 'promo')}</>],
-    ['Rate after promo', (i) => <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</>],
+    ['Post-promo rate', (i) => <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</>],
     ['First monthly payment', (i) => money(R[i].firstPayment)],
-    ['First payment after promo', (i) => (R[i].firstFloatPayment == null ? '—' : money(R[i].firstFloatPayment!))],
+    ['First post-promo payment', (i) => (R[i].firstFloatPayment == null ? '—' : money(R[i].firstFloatPayment!))],
     ['Interest during promo', (i) => money(R[i].promoInterest)],
-    ['Interest after promo', (i) => money(R[i].afterInterest)],
+    ['Interest after the promo', (i) => money(R[i].afterInterest)],
     ['Total interest', (i) => money(R[i].totalInterest)],
     ['Total fees', (i) => <>{money(R[i].fees)}{src(R[i].offer, 'upfrontFees')}</>],
     ['Total cost of the loan (estimate)', (i) => <b>{money(R[i].totalCost)}</b>],
-    [`If rates rise ${STRESS} pts: first payment after promo`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
-    [`If rates rise ${STRESS} pts: total cost`, (i) => money(R[i].stress.totalCost)],
+    [`If rates rise ${STRESS} points: first post-promo payment`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
+    [`If rates rise ${STRESS} points: total cost`, (i) => money(R[i].stress.totalCost)],
   ]
 
   return (
@@ -375,7 +375,7 @@ export function OffersCompare() {
           </tbody>
         </table>
       </div>
-      <p className="hint">Source: C = contract, B = bank said (advice, offer sheet, notice), Me = my own entry, ? = not sure.</p>
+      <p className="hint">Source: C = contract, B = bank (advice, offer sheet, notice), Me = entered by you, ? = not sure.</p>
 
       <section className="sec">
         <h2>How they differ</h2>
@@ -392,9 +392,9 @@ export function OffersCompare() {
       <details className="card" style={{ marginTop: 16 }}>
         <summary style={{ fontWeight: 900, cursor: 'pointer' }}>How Floaty works it out</summary>
         <p className="hint">
-          Rate after promo = base rate + margin, never below the floor rate if there is one, held fixed for the whole term so offers compare fairly. Interest uses actual days / 365 on the
+          Post-promo rate = base rate + margin, never below the floor rate if there is one, held fixed for the whole term so offers compare fairly. Interest uses actual days / 365 on the
           balance. Total fees = insurance per year × years + one-off costs. Prepayment fees only apply if you prepay, so they are not added.
-          In reality the base rate changes over time. The “rise {STRESS} pts” rows only show how much more you would pay if rates went up. They are not a forecast.
+          In reality the base rate changes over time. The “rates rise {STRESS} points” rows only show how much more you would pay if rates went up. They are not a forecast.
         </p>
       </details>
       <p className="note">Floaty does not rank banks and takes no referral fees from any bank.</p>

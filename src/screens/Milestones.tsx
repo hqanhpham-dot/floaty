@@ -49,7 +49,7 @@ export function MilestonesScreen({ loan }: { loan: Loan }) {
         <>
           <List items={ms.map((m) => ({ m }))} />
           <button className="btn" onClick={() => {
-            download(`floaty-${loan.id}.ics`, toICS(loan, ms), 'text/calendar')
+            download(`floaty-${loan.kind}-loan-reminders.ics`, toICS(loan, ms), 'text/calendar')
             track('ics_downloaded', { loanId: loan.id })
           }}>
             Add to calendar (.ics)
