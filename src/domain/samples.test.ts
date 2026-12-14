@@ -18,3 +18,16 @@ describe('số mẫu lấy từ báo', () => {
     expect(compareOffers(sampleOffers('2026-12-10')).ok).toBe(true)
   })
 })
+
+describe('sample data saved before the English switch', () => {
+  it('old Vietnamese sample names are renamed, other names are kept', async () => {
+    const { migrate } = await import('./store')
+    const [nha] = sampleLoans('2026-12-10')
+    const [vcb] = sampleOffers('2026-12-10')
+    const mine = { ...nha, id: 'x', isSample: false, name: 'Căn hộ của chị Hà (mẫu)' }
+    const d = migrate({ version: 2, loans: [{ ...nha, name: 'Căn hộ của chị Hà (mẫu)' }, mine], offers: [{ ...vcb, bank: 'Vietcombank · Mua nhà an cư (mẫu)' }], events: [] })!
+    expect(d.loans[0].name).toBe(nha.name)
+    expect(d.loans[1].name).toBe('Căn hộ của chị Hà (mẫu)')
+    expect(d.offers[0].bank).toBe(vcb.bank)
+  })
+})

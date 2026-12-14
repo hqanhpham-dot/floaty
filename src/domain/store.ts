@@ -34,6 +34,14 @@ function validPayment(p: unknown): boolean {
   return !!x && typeof x.id === 'string' && Number.isInteger(x.k) && x.k >= 1 && typeof x.paidOn === 'string' && Number.isFinite(x.amount) && x.amount >= 0 && (x.note == null || (typeof x.note === 'string' && x.note.length <= 200))
 }
 
+/** Sample names saved before the app moved to English (Dec 2026). Only exact old names are renamed. */
+const OLD_SAMPLE_NAME: Record<string, string> = {
+  'Căn hộ của chị Hà (mẫu)': "Ms Hà's apartment (sample)",
+  'Xe của anh N.T.K. (mẫu)': "Mr N.T.K.'s car (sample)",
+  'Vietcombank · Mua nhà an cư (mẫu)': 'Vietcombank · Mua nhà an cư (sample)',
+  'Agribank · dưới 35 tuổi (mẫu)': 'Agribank · under 35 (sample)',
+}
+
 function upgradeLoan(l: Loan): Loan {
   const sources = { ...(l.sources ?? {}) }
   for (const [k, st] of Object.entries(l.fields ?? {})) {
@@ -42,6 +50,7 @@ function upgradeLoan(l: Loan): Loan {
   }
   return {
     ...l,
+    name: l.isSample ? (OLD_SAMPLE_NAME[l.name] ?? l.name) : l.name,
     ai: l.ai ?? {},
     rateLog: l.rateLog ?? [],
     sources,
@@ -72,7 +81,7 @@ export function migrate(raw: unknown): Saved | null {
     return {
       version: 2,
       loans: d.loans.map(upgradeLoan),
-      offers: Array.isArray(d.offers) ? d.offers.map((o) => ({ ...o, afterRate: o.afterRate ?? null, sources: { ...o.sources, afterRate: o.sources?.afterRate ?? 'unknown' } })) : [],
+      offers: Array.isArray(d.offers) ? d.offers.map((o) => ({ ...o, bank: o.isSample ? (OLD_SAMPLE_NAME[o.bank] ?? o.bank) : o.bank, afterRate: o.afterRate ?? null, sources: { ...o.sources, afterRate: o.sources?.afterRate ?? 'unknown' } })) : [],
       profile: { ...blankProfile(), ...(d.profile ?? {}) },
       events: Array.isArray(d.events) ? d.events.slice(-500) : [],
     }
