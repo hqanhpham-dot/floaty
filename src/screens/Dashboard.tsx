@@ -246,7 +246,7 @@ export function Dashboard() {
               {ov.nextPayments.map((p) => (
                 <a key={p.loanId} className="li" href={`#/vay/${p.loanId}/da-tra`}>
                   <span className="date-chip" aria-hidden="true">
-                    <b>{p.date.slice(8)}</b>
+                    <b>{Number(p.date.slice(8))}</b>
                     <span>{MON[Number(p.date.slice(5, 7)) - 1]}</span>
                   </span>
                   <span style={{ flex: 1 }}>

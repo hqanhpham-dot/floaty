@@ -143,7 +143,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
       {nextMs && s !== 'draft' && (
         <a className="row" href={`${base}/moc`} style={{ textDecoration: 'none' }}>
           <span className="date" style={{ background: 'var(--butter-s)' }}>
-            <b>{nextMs.date.slice(8)}</b>
+            <b>{Number(nextMs.date.slice(8))}</b>
             <span>{MON[Number(nextMs.date.slice(5, 7)) - 1]}</span>
           </span>
           <span>

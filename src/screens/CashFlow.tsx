@@ -172,7 +172,7 @@ export function CashFlow() {
             <span className="lbl" style={{ marginTop: 12 }}>Living costs rise</span>
             {chips('livingUp', [0, 10, 20], (n) => (n ? `+${n}%` : 'Same'))}
             <span className="lbl" style={{ marginTop: 12 }}>Base rate rises</span>
-            {chips('rateUp', [0, 1, 2, 3], (n) => (n ? `+${n} pts` : 'No change'))}
+            {chips('rateUp', [0, 1, 2, 3], (n) => (n ? `+${n} pts` : '0 pts'))}
             {stressed ? (
               <p className="hint">
                 Left over goes from {money(base.left)} to {money(cur.left)} ({cur.left - base.left >= 0 ? '+' : '−'}

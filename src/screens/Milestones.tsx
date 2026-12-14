@@ -19,9 +19,9 @@ function List({ items }: { items: { m: Milestone; loan?: Loan }[] }) {
       {items.map(({ m, loan }, i) => (
         <div className="row" key={i}>
           <span className="date" style={{ background: BG[m.kind] }}>
-            <b>{m.date.slice(8)}</b>
+            <b>{Number(m.date.slice(8))}</b>
             <span>
-              th {Number(m.date.slice(5, 7))}/{m.date.slice(2, 4)}
+              {MON[Number(m.date.slice(5, 7)) - 1]} ’{m.date.slice(2, 4)}
             </span>
           </span>
           <span>
@@ -114,7 +114,7 @@ export function AllMilestones() {
                 .map((x, i) => (
                   <a className="row" key={i} href={x.href} style={{ textDecoration: 'none', color: 'inherit' }}>
                     <span className="date" style={{ background: x.bg }}>
-                      <b>{x.date.slice(8)}</b>
+                      <b>{Number(x.date.slice(8))}</b>
                       <span>{MON[Number(x.date.slice(5, 7)) - 1]}</span>
                     </span>
                     <span>

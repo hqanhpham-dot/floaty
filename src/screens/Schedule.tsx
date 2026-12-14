@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { periodsDue, schedule } from '../domain/calc'
 import { canSchedule } from '../domain/fields'
-import { fmtVN } from '../domain/dates'
+import { fmtVN, MON } from '../domain/dates'
 import { dong, money, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Top, NeedBasics } from '../ui/parts'
@@ -99,9 +99,11 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
                 <td>
                   {r.k}
                   <small className="sub">
-                    {fmtVN(r.date).slice(0, 5) + '/' + r.date.slice(2, 4)}
-                    {!unknown.has(r.k) && <> · {r.src === 'log' ? pct(r.rate) : r.phase === 'float' ? <em>{pct(r.rate)}*</em> : pct(r.rate)}</>}
+                    {Number(r.date.slice(8))} {MON[Number(r.date.slice(5, 7)) - 1]} ’{r.date.slice(2, 4)}
                   </small>
+                  {!unknown.has(r.k) && (
+                    <small className="sub">{r.src === 'log' ? pct(r.rate) : r.phase === 'float' ? <em>{pct(r.rate)}*</em> : pct(r.rate)}</small>
+                  )}
                 </td>
                 {unknown.has(r.k) ? (
                   <td colSpan={4}>Rate unknown</td>
