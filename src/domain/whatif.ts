@@ -61,15 +61,15 @@ function outcome(rows: Row[], from: number): Outcome {
 
 export function whatIf(loan: Loan, today: string, inp: WhatIfInput): WhatIfCheck {
   const errors: string[] = []
-  if (!(inp.floatRate >= 0 && inp.floatRate <= 40)) errors.push('Lãi giả định sau ưu đãi phải từ 0 tới 40%/năm.')
-  if (!(inp.floatRate + inp.rateDelta >= 0 && inp.floatRate + inp.rateDelta <= 40)) errors.push('Lãi sau khi cộng thêm phải từ 0 tới 40%/năm.')
-  if (!(inp.monthly >= 0) || !(inp.once >= 0)) errors.push('Số tiền trả thêm không được âm.')
+  if (!(inp.floatRate >= 0 && inp.floatRate <= 40)) errors.push('The assumed post-promo rate must be 0–40% a year.')
+  if (!(inp.floatRate + inp.rateDelta >= 0 && inp.floatRate + inp.rateDelta <= 40)) errors.push('The rate after adding the increase must be 0–40% a year.')
+  if (!(inp.monthly >= 0) || !(inp.once >= 0)) errors.push('Extra payments can\'t be negative.')
   const from = Math.min(periodsDue(loan, today), loan.termMonths)
-  if (from >= loan.termMonths) errors.push('Khoản vay đã tới hạn cuối.')
+  if (from >= loan.termMonths) errors.push('The loan has reached its final payment.')
   // Trả thêm sớm nhất là ngay sau kỳ trả tới; kỳ đã qua không trả thêm được nữa.
   const first = from + 1
-  if (!(inp.startAfter >= from) || inp.startAfter >= loan.termMonths - 1) errors.push('Thời điểm bắt đầu trả thêm hằng tháng phải sau kỳ đã tới hạn và trước kỳ cuối.')
-  if (inp.once > 0 && (!(inp.onceAfter >= first) || inp.onceAfter >= loan.termMonths)) errors.push('Kỳ trả thêm một lần phải từ kỳ ' + first + ' và trước kỳ cuối.')
+  if (!(inp.startAfter >= from) || inp.startAfter >= loan.termMonths - 1) errors.push('Monthly extra payments must start after the last payment due and before the final one.')
+  if (inp.once > 0 && (!(inp.onceAfter >= first) || inp.onceAfter >= loan.termMonths)) errors.push('A one-off extra payment must be from payment ' + first + ' and before the final one.')
   if (errors.length) return { ok: false, errors }
 
   const common = { floatRate: inp.floatRate, rateLog: loan.rateLog, floatDelta: inp.rateDelta }

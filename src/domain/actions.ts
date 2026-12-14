@@ -10,7 +10,7 @@ import type { Loan } from './types'
 
 export type ActionLevel = 'high' | 'watch' | 'info'
 /** Nhãn mức độ, dùng chung mọi màn. Tránh chữ gây hoảng. */
-export const ACTION_TAG: Record<ActionLevel, string> = { high: 'Làm sớm', watch: 'Cần làm', info: 'Để ý' }
+export const ACTION_TAG: Record<ActionLevel, string> = { high: 'Do soon', watch: 'To do', info: 'Note' }
 
 export interface Action {
   id: string
@@ -47,10 +47,10 @@ export function loanActions(loan: Loan, today: string): Action[] {
 
   const aiPending = Object.values(loan.fields).filter((x) => x === 'ai').length
   if (aiPending > 0)
-    add({ key: 'ai', level: 'watch', date: null, title: `Kiểm lại ${aiPending} con số AI đã đọc`, reason: `${loan.name}: AI có thể đọc nhầm. Số nào bạn chưa kiểm thì Floaty chưa dùng để tính.`, cta: { label: 'Kiểm từng ô', href: `${base}/nhap/0` } })
+    add({ key: 'ai', level: 'watch', date: null, title: `Check ${aiPending} numbers the AI read`, reason: `${loan.name}: the AI can misread. Floaty does not use a number until you have checked it.`, cta: { label: 'Check each field', href: `${base}/nhap/0` } })
 
   if (s === 'draft') {
-    add({ key: 'draft', level: 'watch', date: null, title: 'Nhập nốt vài con số cơ bản', reason: `${loan.name}: Floaty cần số tiền vay, kỳ hạn và lãi ưu đãi để bắt đầu tính.`, cta: { label: 'Nhập tiếp', href: `${base}/nhap/0` } })
+    add({ key: 'draft', level: 'watch', date: null, title: 'Finish the basic numbers', reason: `${loan.name}: Floaty needs the loan amount, term and promo rate to start.`, cta: { label: 'Continue', href: `${base}/nhap/0` } })
     return out
   }
 
@@ -63,11 +63,11 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: 'promo',
         level: days <= 30 ? 'high' : 'watch',
         date: pe,
-        title: `Sắp hết ưu đãi (${fmtVN(pe)})`,
+        title: `Promo rate ends soon (${fmtVN(pe)})`,
         reason: jump
-          ? `${loan.name}: theo ước tính, mỗi kỳ sẽ trả khoảng ${money(jump.after)} thay vì ${money(jump.before)} như bây giờ.`
-          : `${loan.name}: chưa tính được tiền trả sau ưu đãi vì còn thiếu lãi cơ sở hoặc biên độ.`,
-        cta: jump ? { label: 'Thử lãi lên xuống', href: `${base}/kich-ban` } : { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
+          ? `${loan.name}: estimated payment becomes about ${money(jump.after)} per month instead of ${money(jump.before)} now.`
+          : `${loan.name}: Floaty can't estimate the payment after the promo yet because the base rate or margin is missing.`,
+        cta: jump ? { label: 'Try rate changes', href: `${base}/kich-ban` } : { label: 'Add the post-promo rate', href: `${base}/nhap/2` },
       })
   }
 
@@ -79,25 +79,25 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: 'confirm-rate',
         level: 'watch',
         date: last,
-        title: 'Ghi lại lãi ngân hàng đang tính',
-        reason: `${loan.name}: lãi có thể đã đổi từ ${fmtVN(last)}. Bạn xem tin nhắn hoặc ứng dụng ngân hàng rồi ghi lại mức mới.`,
-        cta: { label: 'Ghi lãi mới', href: `${base}/lai-moi` },
+        title: 'Log the rate your bank is charging',
+        reason: `${loan.name}: the rate may have changed since ${fmtVN(last)}. Check your bank's message or app and log the new rate.`,
+        cta: { label: 'Log new rate', href: `${base}/lai-moi` },
       })
   }
 
   for (const m of milestones(loan, 2, today)) {
     const days = daysBetween(today, m.date)
     if (m.kind === 'reset' && days >= 0 && days <= 30)
-      add({ key: `reset-${m.date}`, level: 'info', date: m.date, title: `Sắp đến kỳ đổi lãi (${fmtVN(m.date)})`, reason: `${loan.name}: ngân hàng có thể đổi lãi theo lãi cơ sở mới.`, cta: { label: 'Thử lãi lên xuống', href: `${base}/kich-ban` } })
+      add({ key: `reset-${m.date}`, level: 'info', date: m.date, title: `Rate reset coming (${fmtVN(m.date)})`, reason: `${loan.name}: the bank may change your rate based on the new base rate.`, cta: { label: 'Try rate changes', href: `${base}/kich-ban` } })
     if (m.kind === 'fee_step' && days >= 0 && days <= 60) {
       const k = Math.round(daysBetween(loan.disbursedOn, m.date) / 365.25) * 12
       add({
         key: `fee-${m.date}`,
         level: 'info',
         date: m.date,
-        title: `Phí trả trước sắp giảm (${fmtVN(m.date)})`,
-        reason: `${loan.name}: từ ${pct(feePct(loan, k))} xuống ${pct(feePct(loan, k + 1))}. Nếu bạn định trả bớt, đợi qua ngày này thì phí thấp hơn.`,
-        cta: { label: 'So giữ, trả bớt, chuyển', href: `${base}/so-sanh` },
+        title: `Prepayment fee drops soon (${fmtVN(m.date)})`,
+        reason: `${loan.name}: from ${pct(feePct(loan, k))} to ${pct(feePct(loan, k + 1))}. If you plan to prepay, the fee is lower after this date.`,
+        cta: { label: 'Compare keep, prepay, refinance', href: `${base}/so-sanh` },
       })
     }
   }
@@ -113,18 +113,18 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: 'pay-overdue',
         level: 'high',
         date: overdue[0].date,
-        title: overdue.length === 1 ? `Kỳ ${overdue[0].k} chưa ghi trả (${fmtVN(overdue[0].date)})` : `${overdue.length} kỳ đã qua hạn chưa ghi trả`,
-        reason: `${loan.name}: nếu bạn đã trả, ghi lại để Floaty theo dõi đúng. Nếu chưa, bạn liên hệ ngân hàng sớm để biết cách xử lý và có phí trả chậm không.`,
-        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
+        title: overdue.length === 1 ? `Payment ${overdue[0].k} not logged (${fmtVN(overdue[0].date)})` : `${overdue.length} past-due payments not logged`,
+        reason: `${loan.name}: if you paid, log it so Floaty tracks it correctly. If not, contact your bank soon to ask what happens next and whether there is a late fee.`,
+        cta: { label: 'Open payments', href: `${base}/da-tra` },
       })
     if (partial.length)
       add({
         key: 'pay-partial',
         level: 'watch',
         date: partial[0].date,
-        title: `Kỳ ${partial[0].k} mới ghi trả một phần`,
-        reason: `${loan.name}: đã ghi ${money(partial[0].paid)}, theo lịch là ${money(partial[0].expected ?? 0)}. Bạn kiểm lại với sao kê ngân hàng.`,
-        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
+        title: `Payment ${partial[0].k} logged as partial`,
+        reason: `${loan.name}: you logged ${money(partial[0].paid)}, the schedule says ${money(partial[0].expected ?? 0)}. Check it against your bank statement.`,
+        cta: { label: 'Open payments', href: `${base}/da-tra` },
       })
   }
 
@@ -137,9 +137,9 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: `checkin-${lastDue}`,
         level: 'info',
         date: lastDue,
-        title: 'Kiểm tra khoản vay tháng này',
-        reason: `${loan.name}: xem lãi có đổi không, ghi lần trả kỳ ${due} và xem dư nợ ước tính. Mất vài phút.`,
-        cta: { label: 'Bắt đầu kiểm tra', href: `${base}/thang-nay` },
+        title: 'This month\'s loan check-in',
+        reason: `${loan.name}: see whether the rate changed, log payment ${due} and review the scheduled balance. Takes a few minutes.`,
+        cta: { label: 'Start check-in', href: `${base}/thang-nay` },
       })
   }
 
@@ -149,9 +149,9 @@ export function loanActions(loan: Loan, today: string): Action[] {
       key: 'gaps',
       level: s === 'unsigned' ? 'watch' : 'info',
       date: null,
-      title: `Hỏi ngân hàng ${gaps.length} điều còn thiếu`,
+      title: `Ask your bank ${gaps.length} missing things`,
       reason: `${loan.name}: ${gaps.map((g) => g.label.toLowerCase()).slice(0, 3).join(', ')}${gaps.length > 3 ? '…' : '.'}`,
-      cta: { label: 'Xem câu hỏi', href: `${base}/kiem` },
+      cta: { label: 'See questions', href: `${base}/kiem` },
     })
   return out
 }

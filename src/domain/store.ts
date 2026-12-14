@@ -114,7 +114,7 @@ export function newId(): string {
 export function blankLoan(kind: LoanKind, today: string): Loan {
   return {
     id: newId(),
-    name: kind === 'home' ? 'Khoản vay mua nhà' : 'Khoản vay mua xe',
+    name: kind === 'home' ? 'Home loan' : 'Car loan',
     kind,
     isSample: false,
     principal: 0,
@@ -192,35 +192,35 @@ const MAX_MONEY = 1e12 // 1.000 tỷ đồng
 export function importProblems(d: Saved): string[] {
   const out: string[] = []
   d.loans.forEach((l, i) => {
-    const who = `Khoản vay ${i + 1}${l.name ? ` (${l.name})` : ''}`
+    const who = `Loan ${i + 1}${l.name ? ` (${l.name})` : ''}`
     const bad: string[] = []
-    if (!num(l.principal, 0, MAX_MONEY)) bad.push('số tiền vay')
-    if (!(Number.isInteger(l.termMonths) && l.termMonths >= 0 && l.termMonths <= 600)) bad.push('thời hạn')
-    if (!isDate(l.disbursedOn)) bad.push('ngày giải ngân')
-    if (l.method !== 'equal_principal' && l.method !== 'annuity') bad.push('cách trả nợ')
-    if (!Array.isArray(l.promo) || !l.promo.every((t) => Number.isInteger(t?.months) && t.months >= 0 && t.months <= 600 && rate(t.rate))) bad.push('lãi ưu đãi')
-    if (!rate(l.baseRate)) bad.push('lãi cơ sở')
-    if (!num(l.margin, -10, 40)) bad.push('biên độ')
-    if (l.floorRate != null && !rate(l.floorRate)) bad.push('lãi sàn')
-    if (!Array.isArray(l.prepayFees) || !l.prepayFees.every((f) => Number.isInteger(f?.fromYear) && f.fromYear >= 1 && num(f.pct, 0, 100))) bad.push('phí trả trước')
-    if (l.upfrontFees != null && !num(l.upfrontFees, 0, MAX_MONEY)) bad.push('chi phí một lần')
-    if (l.insurance && !(num(l.insurance.annualPremium, 0, MAX_MONEY) && num(l.insurance.annualPremiumOutside ?? 0, 0, MAX_MONEY) && num(l.insurance.extraMarginIfOutside ?? 0, 0, 40))) bad.push('bảo hiểm')
-    if (!Array.isArray(l.rateLog) || !l.rateLog.every((r) => rate(r?.rate) && isDate(r.effectiveOn) && (r.baseRate == null || rate(r.baseRate)) && (r.payment == null || num(r.payment, 0, MAX_MONEY)))) bad.push('lịch sử lãi')
-    if (bad.length) out.push(`${who}: ${bad.join(', ')} không hợp lệ`)
+    if (!num(l.principal, 0, MAX_MONEY)) bad.push('loan amount')
+    if (!(Number.isInteger(l.termMonths) && l.termMonths >= 0 && l.termMonths <= 600)) bad.push('term')
+    if (!isDate(l.disbursedOn)) bad.push('disbursement date')
+    if (l.method !== 'equal_principal' && l.method !== 'annuity') bad.push('repayment method')
+    if (!Array.isArray(l.promo) || !l.promo.every((t) => Number.isInteger(t?.months) && t.months >= 0 && t.months <= 600 && rate(t.rate))) bad.push('promo rate')
+    if (!rate(l.baseRate)) bad.push('base rate')
+    if (!num(l.margin, -10, 40)) bad.push('margin')
+    if (l.floorRate != null && !rate(l.floorRate)) bad.push('floor rate')
+    if (!Array.isArray(l.prepayFees) || !l.prepayFees.every((f) => Number.isInteger(f?.fromYear) && f.fromYear >= 1 && num(f.pct, 0, 100))) bad.push('prepayment fees')
+    if (l.upfrontFees != null && !num(l.upfrontFees, 0, MAX_MONEY)) bad.push('one-off costs')
+    if (l.insurance && !(num(l.insurance.annualPremium, 0, MAX_MONEY) && num(l.insurance.annualPremiumOutside ?? 0, 0, MAX_MONEY) && num(l.insurance.extraMarginIfOutside ?? 0, 0, 40))) bad.push('insurance')
+    if (!Array.isArray(l.rateLog) || !l.rateLog.every((r) => rate(r?.rate) && isDate(r.effectiveOn) && (r.baseRate == null || rate(r.baseRate)) && (r.payment == null || num(r.payment, 0, MAX_MONEY)))) bad.push('rate history')
+    if (bad.length) out.push(`${who}: invalid ${bad.join(', ')}`)
   })
   d.offers.forEach((o, i) => {
     const bad: string[] = []
-    if (!num(o.principal, 0, MAX_MONEY)) bad.push('số tiền vay')
-    if (!(Number.isInteger(o.termMonths) && o.termMonths >= 0 && o.termMonths <= 600)) bad.push('thời hạn')
-    if (!Array.isArray(o.promo) || !o.promo.every((t) => Number.isInteger(t?.months) && t.months >= 0 && rate(t.rate))) bad.push('lãi ưu đãi')
-    if (!rate(o.baseRate) || !num(o.margin, -10, 40) || (o.afterRate != null && !rate(o.afterRate))) bad.push('lãi sau ưu đãi')
-    if (!num(o.insurancePerYear, 0, MAX_MONEY) || !num(o.upfrontFees, 0, MAX_MONEY)) bad.push('phí')
-    if (bad.length) out.push(`Gói vay ${i + 1}${o.bank ? ` (${o.bank})` : ''}: ${bad.join(', ')} không hợp lệ`)
+    if (!num(o.principal, 0, MAX_MONEY)) bad.push('loan amount')
+    if (!(Number.isInteger(o.termMonths) && o.termMonths >= 0 && o.termMonths <= 600)) bad.push('term')
+    if (!Array.isArray(o.promo) || !o.promo.every((t) => Number.isInteger(t?.months) && t.months >= 0 && rate(t.rate))) bad.push('promo rate')
+    if (!rate(o.baseRate) || !num(o.margin, -10, 40) || (o.afterRate != null && !rate(o.afterRate))) bad.push('post-promo rate')
+    if (!num(o.insurancePerYear, 0, MAX_MONEY) || !num(o.upfrontFees, 0, MAX_MONEY)) bad.push('fees')
+    if (bad.length) out.push(`Offer ${i + 1}${o.bank ? ` (${o.bank})` : ''}: invalid ${bad.join(', ')}`)
   })
   const p = d.profile
   for (const k of ['monthlyIncome', 'livingCosts', 'otherDebtPayments', 'otherFixedCosts', 'savings', 'emergencyFund'] as const) {
     const v = (p as unknown as Record<string, unknown>)[k]
-    if (v != null && !num(v, 0, MAX_MONEY)) out.push('Thu chi: có số âm hoặc không phải số')
+    if (v != null && !num(v, 0, MAX_MONEY)) out.push('Budget: a value is negative or not a number')
   }
   return [...new Set(out)]
 }

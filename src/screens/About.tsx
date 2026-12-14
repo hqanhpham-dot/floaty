@@ -4,60 +4,60 @@ import { Top } from '../ui/parts'
 export function About() {
   return (
     <>
-      <Top where="Về Floaty" />
-      <h1>Floaty làm gì và không làm gì</h1>
+      <Top where="About Floaty" />
+      <h1>What Floaty does and doesn't do</h1>
       <p className="lead">
-        Floaty giúp bạn hiểu khoản vay mua nhà hoặc mua xe của mình: tháng tới trả bao nhiêu, hết ưu đãi thì tăng bao nhiêu, trả bớt hay chuyển ngân hàng có đáng không.
+        Floaty helps you understand your home or car loan: what you pay next month, how much it rises when the promo ends, and whether prepaying or refinancing is worth it.
       </p>
 
       <section className="sec">
-        <h2>Floaty không phải ngân hàng</h2>
+        <h2>Floaty is not a bank</h2>
         <ul className="tips">
-          <li>Floaty không cho vay, không duyệt hồ sơ, không giới thiệu ngân hàng và không nhận tiền từ ngân hàng nào.</li>
-          <li>Floaty không kết nối với tài khoản ngân hàng của bạn. Mọi con số do bạn nhập, hoặc AI đọc từ ảnh rồi bạn kiểm lại.</li>
-          <li>Kết quả là số ước tính để bạn hiểu và chuẩn bị, không phải sao kê chính thức và không phải lời khuyên tài chính cho riêng bạn. Trước khi quyết định trả bớt hay chuyển khoản vay, bạn hỏi lại ngân hàng con số chính xác.</li>
+          <li>Floaty doesn't lend, assess applications, refer you to banks or take money from any bank.</li>
+          <li>Floaty doesn't connect to your bank account. Every number is entered by you, or read from a photo by AI and then checked by you.</li>
+          <li>Results are estimates to help you understand and prepare. They are not an official statement and not personal financial advice. Before you prepay or move your loan, ask your bank for the exact figures.</li>
         </ul>
       </section>
 
       <section className="sec">
-        <h2>Dữ liệu của bạn nằm ở đâu</h2>
+        <h2>Where your data lives</h2>
         <ul className="tips">
-          <li>Mọi thứ bạn nhập nằm trong bộ nhớ trình duyệt trên máy này. Floaty không có tài khoản, không đồng bộ giữa các máy, và không có máy chủ lưu khoản vay của bạn.</li>
-          <li>Xoá dữ liệu trình duyệt hay dùng chế độ ẩn danh thì dữ liệu mất. Muốn giữ lại hoặc chuyển máy, bạn xuất file sao lưu ở mục Dữ liệu.</li>
-          <li>Floaty không hỏi tên, số điện thoại, số tài khoản hay số hợp đồng. Bạn cũng không cần nhập những thông tin đó.</li>
-          <li>Floaty đếm vài số đo sử dụng (ví dụ đã thêm mấy khoản vay) ngay trên máy này để tự cải thiện. Các số này không gửi đi đâu, bạn xem và xoá được ở mục Dữ liệu.</li>
+          <li>Everything you enter stays in this browser on this device. Floaty has no accounts, no sync between devices and no server that stores your loans.</li>
+          <li>Clearing browser data or using private mode loses it. To keep it or move devices, export a backup file under Data.</li>
+          <li>Floaty doesn't ask for your name, phone number, account number or contract number, and you never need to enter them.</li>
+          <li>Floaty counts a few usage measures (for example, how many loans were added) on this device to improve itself. They are never sent anywhere; you can view and delete them under Data.</li>
         </ul>
       </section>
 
       <section className="sec">
-        <h2>Khi bạn dùng AI đọc hợp đồng</h2>
+        <h2>When you use AI to read a contract</h2>
         <ul className="tips">
-          <li>Chỉ khi bạn chọn ảnh và bấm đọc, ảnh đó mới được gửi qua máy chủ của Floaty tới Gemini API của Google, đặt ở nước ngoài.</li>
-          <li>Floaty không lưu ảnh và không ghi nội dung ảnh vào nhật ký. Google xử lý ảnh theo điều khoản của Gemini API.</li>
-          <li>Trước khi chụp, bạn có thể che số CCCD, số tài khoản và chữ ký. Floaty chỉ cần các con số về khoản vay.</li>
-          <li>Ô nào do AI đọc đều có nhãn riêng và chưa được dùng để tính cho tới khi bạn kiểm. Không dùng AI thì bạn vẫn nhập tay được mọi thứ.</li>
+          <li>Only when you choose a photo and tap read is it sent through Floaty's server to Google's Gemini API, hosted outside Vietnam.</li>
+          <li>Floaty doesn't store the photo or write its contents to logs. Google processes it under the Gemini API terms.</li>
+          <li>Before taking the photo, you can cover your ID number, account number and signature. Floaty only needs the loan figures.</li>
+          <li>Every field the AI reads is labelled and isn't used until you check it. Without AI, you can still enter everything by hand.</li>
         </ul>
       </section>
 
       <section className="sec">
-        <h2>Con số được tính thế nào</h2>
+        <h2>How the numbers are calculated</h2>
         <ul className="tips">
-          <li>Lãi mỗi kỳ = dư nợ đầu kỳ × lãi năm × số ngày thực tế của kỳ ÷ 365. Tháng 31 ngày lãi nhiều hơn tháng 28 ngày.</li>
-          <li>Kỳ trả thứ k rơi vào ngày giải ngân cộng k tháng. Ngày đó không có trong tháng (ví dụ 31/2) thì lấy ngày cuối tháng.</li>
-          <li>Trả gốc đều: gốc mỗi kỳ bằng nhau, lãi giảm dần. Trả đều mỗi kỳ: tiền trả tính theo công thức niên kim với lãi tháng = lãi năm ÷ 12, tính lại khi lãi đổi. Vì lãi thật tính theo ngày, phần gốc mỗi kỳ hơi lên xuống và kỳ cuối có thể chênh vài trăm nghìn đến khoảng một triệu.</li>
-          <li>Sau ưu đãi, Floaty dùng mức lãi bạn đã ghi. Chưa ghi thì dùng lãi cơ sở + biên độ trong hợp đồng, không thấp hơn lãi sàn nếu có. Lãi cơ sở thay đổi theo ngân hàng, nên số sau ưu đãi luôn là giả định.</li>
-          <li>Ngân hàng có thể làm tròn khác, tính ngày khác hoặc đổi cách tính khi lãi đổi. Vì vậy số của Floaty có thể lệch vài nghìn đến vài trăm nghìn đồng mỗi kỳ so với lịch của ngân hàng.</li>
+          <li>Interest each period = opening balance × annual rate × actual days in the period ÷ 365. A 31-day month has more interest than a 28-day month.</li>
+          <li>Payment k falls on the disbursement date plus k months. If that day doesn't exist in the month (e.g. 31 Feb), the last day of the month is used.</li>
+          <li>Equal principal: the same principal each period, with falling interest. Annuity: the payment comes from the annuity formula with monthly rate = annual rate ÷ 12, recalculated when the rate changes. Because real interest is charged by the day, the principal part moves a little each period and the final payment can differ by a few hundred thousand to about one million dong.</li>
+          <li>After the promo, Floaty uses the rate you logged. If none, it uses the contract's base rate + margin, not below the floor rate if there is one. Base rates change at the bank's discretion, so post-promo figures are always assumptions.</li>
+          <li>Banks may round differently, count days differently or change the method when the rate changes. So Floaty's figures can differ from your bank's schedule by a few thousand to a few hundred thousand dong per period.</li>
         </ul>
       </section>
 
       <section className="sec">
-        <h2>Nhắc lịch</h2>
+        <h2>Reminders</h2>
         <p className="hint">
-          Floaty không tự gửi thông báo. Muốn được nhắc, bạn mở “Mốc và nhắc” trong một khoản vay và thêm các mốc vào lịch trên điện thoại.
+          Floaty doesn't send notifications. To get reminders, open “Dates and reminders” in a loan and add the dates to your phone's calendar.
         </p>
       </section>
 
-      <p className="note">Floaty là sản phẩm cá nhân để giới thiệu cách làm sản phẩm. Số liệu mẫu dựng từ các câu chuyện người vay đã kể trên báo và bảng lãi ngân hàng công bố, có ghi nguồn.</p>
+      <p className="note">Floaty is a personal project that shows how I build products. The sample data is built from borrowers' stories in the Vietnamese press and banks' published rates, with sources noted.</p>
     </>
   )
 }

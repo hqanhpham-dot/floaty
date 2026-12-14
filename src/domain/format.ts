@@ -1,41 +1,58 @@
-/** 18.500.000 -> "18,5 triệu"; 1.480.000.000 -> "1,48 tỷ". */
+/** 18,500,000 -> "₫18.5M"; 1,480,000,000 -> "₫1.48B"; 950,000 -> "₫950,000". */
 export function money(n: number): string {
   const a = Math.abs(n)
   const sign = n < 0 ? '−' : ''
-  if (a >= 1e9) return `${sign}${(a / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`
-  if (a >= 1e6) return `${sign}${(a / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu`
-  return `${sign}${Math.round(a).toLocaleString('vi-VN')} đ`
+  if (a >= 1e9) return `${sign}₫${(a / 1e9).toLocaleString('en-US', { maximumFractionDigits: 2 })}B`
+  if (a >= 1e6) return `${sign}₫${(a / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 })}M`
+  return `${sign}₫${Math.round(a).toLocaleString('en-US')}`
 }
 
-/** Số đầy đủ: 18.516.438 đ */
+/** Full amount: ₫18,516,438 */
 export function dong(n: number): string {
-  return `${Math.round(n).toLocaleString('vi-VN')} đ`
+  return `₫${Math.round(n).toLocaleString('en-US')}`
 }
 
 export function pct(n: number): string {
-  return `${n.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`
 }
 
-/** Đọc số người dùng gõ: "1.500.000.000", "1,5 tỷ", "18,5tr", "9,8". */
+/** Plain number for inputs: 1500000 -> "1,500,000". */
+export function numFmt(n: number, digits = 0): string {
+  return n.toLocaleString('en-US', { maximumFractionDigits: digits })
+}
+
+const UNITS: [RegExp, number][] = [
+  [/^(b|bn|billion|tỷ|ty)$/, 1e9],
+  [/^(m|mn|mil|million|tr|triệu|trieu)$/, 1e6],
+  [/^(k|thousand|nghìn|nghin)$/, 1e3],
+  [/^(₫|đ|d|vnd|dong)?$/, 1],
+]
+
+/**
+ * Reads an amount the user typed: "1,500,000,000", "1.5b", "1.5 billion", "700m", "18.5M", "500k".
+ * Vietnamese forms still work ("1,5 tỷ", "18,5tr"). With a unit, a single "." or "," is the decimal point.
+ * Without a unit, "." and "," are thousands separators.
+ */
 export function parseAmount(input: string): number | null {
-  const s = input.trim().toLowerCase().replace(/\s+/g, '')
+  const s = input.trim().toLowerCase().replace(/\s+/g, '').replace(/^(₫|vnd)/, '')
   if (!s) return null
-  const m = s.match(/^([\d.,]+)(tỷ|ty|triệu|trieu|tr|nghìn|nghin|k|đ|d)?$/)
+  const m = s.match(/^([\d.,]+)([a-zà-ỹđ₫]*)$/)
   if (!m) return null
-  const unit = m[2] ?? ''
+  const unit = UNITS.find(([re]) => re.test(m[2]))
+  if (!unit) return null
+  const mult = unit[1]
   let num = m[1]
-  const mult = unit.startsWith('t') && (unit === 'tỷ' || unit === 'ty') ? 1e9 : unit.startsWith('tr') ? 1e6 : unit === 'k' || unit.startsWith('ngh') ? 1e3 : 1
   if (mult > 1) {
-    num = num.replace(/\./g, '').replace(',', '.')
+    const seps = num.match(/[.,]/g) ?? []
+    num = seps.length === 1 ? num.replace(',', '.') : num.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.')
   } else {
-    // không có đơn vị: dấu chấm và phẩy đều là phân cách hàng nghìn
     num = num.replace(/[.,]/g, '')
   }
   const v = Number(num)
   return Number.isFinite(v) ? Math.round(v * mult) : null
 }
 
-/** Đọc lãi suất / phần trăm: "9,8" hoặc "9.8" -> 9.8 */
+/** Reads a rate or percent: "9.8" or "9,8" -> 9.8 */
 export function parseRate(input: string): number | null {
   const s = input.trim().replace('%', '').replace(',', '.')
   if (!s) return null
@@ -43,20 +60,23 @@ export function parseRate(input: string): number | null {
   return Number.isFinite(v) ? v : null
 }
 
-/** Câu chữ không được xuất hiện trong giao diện (PRD, mục Câu chữ). */
+/** Phrases that must never appear in the interface: Floaty informs, it does not advise or predict. */
 export const BANNED_PHRASES = [
-  'nên chuyển',
-  'nên trả',
-  'lựa chọn tốt nhất',
-  'ngân hàng tính sai',
-  'chắc chắn tiết kiệm',
-  'lãi sẽ tăng',
-  'lãi sẽ giảm',
-  'được duyệt',
-  'đối tác ngân hàng',
-  // Giọng văn: tránh câu sáo kiểu máy
-  'tuyệt vời',
-  'đừng lo',
-  'đồng hành cùng bạn',
-  'chúc mừng',
+  'you should switch',
+  'you should pay',
+  'should refinance',
+  'best choice',
+  'best option',
+  'bank made a mistake',
+  'bank is wrong',
+  'guaranteed saving',
+  'rates will rise',
+  'rates will fall',
+  'approved',
+  'partner bank',
+  // Tone: avoid canned, machine-like phrases
+  'awesome',
+  'don\'t worry',
+  'here for you',
+  'congratulations',
 ]

@@ -11,27 +11,27 @@ export function valueText(l: Loan, k: FieldKey): string {
     case 'disbursedOn':
       return fmtVN(l.disbursedOn)
     case 'termMonths':
-      return `${l.termMonths} tháng`
+      return `${l.termMonths} months`
     case 'method':
-      return l.method === 'annuity' ? 'Trả đều' : 'Gốc đều'
+      return l.method === 'annuity' ? 'Annuity' : 'Equal principal'
     case 'promo':
-      return l.promo.map((t) => `${pct(t.rate)} × ${t.months} tháng`).join(', ')
+      return l.promo.map((t) => `${pct(t.rate)} × ${t.months} months`).join(', ')
     case 'baseRate':
       return pct(l.baseRate)
     case 'margin':
       return pct(l.margin)
     case 'resetEveryMonths':
-      return `${l.resetEveryMonths} tháng/lần`
+      return `every ${l.resetEveryMonths} months`
     case 'floorRate':
-      return l.floorRate == null ? 'không có' : pct(l.floorRate)
+      return l.floorRate == null ? 'none' : pct(l.floorRate)
     case 'prepayFees':
-      return l.prepayFees.map((f) => `năm ${f.fromYear}+: ${pct(f.pct)}`).join(', ')
+      return l.prepayFees.map((f) => `year ${f.fromYear}+: ${pct(f.pct)}`).join(', ')
     case 'otherCloseFees':
       return money(l.otherCloseFees)
     case 'insurance':
       return l.insurance.required
-        ? `Bắt buộc, ${money(l.insurance.annualPremium)}/năm${l.insurance.extraMarginIfOutside ? `, tự mua +${pct(l.insurance.extraMarginIfOutside)}` : ''}${l.insurance.viaBank ? '' : ', đang tự mua'}`
-        : 'Không bắt buộc'
+        ? `Required, ${money(l.insurance.annualPremium)}/year${l.insurance.extraMarginIfOutside ? `, own policy +${pct(l.insurance.extraMarginIfOutside)}` : ''}${l.insurance.viaBank ? '' : ', own policy'}`
+        : 'Not required'
     case 'monthlyIncome':
       return l.monthlyIncome ? money(l.monthlyIncome) : '—'
   }
@@ -41,7 +41,7 @@ function describe(l: Loan, k: FieldKey): string {
   const st = l.fields[k]
   if (st === 'empty') return STATUS_LABEL.empty
   if (st === 'not_in_contract') return STATUS_LABEL.not_in_contract
-  return `${valueText(l, k)}${st === 'ai' ? ' (AI đề xuất)' : ''}`
+  return `${valueText(l, k)}${st === 'ai' ? ' (AI suggested)' : ''}`
 }
 
 export interface DiffResult {
@@ -58,17 +58,17 @@ export function diffLoan(prev: Loan, next: Loan, at: string): DiffResult {
     const a = describe(prev, k)
     const b = describe(next, k)
     const srcChanged = prev.sources[k] !== next.sources[k] && next.fields[k] === 'confirmed'
-    if (a !== b || srcChanged) entries.push({ at, field: k, label: FIELD_BY_KEY[k].label, from: a, to: srcChanged && a === b ? `${b} · nguồn: ${next.sources[k]}` : b })
+    if (a !== b || srcChanged) entries.push({ at, field: k, label: FIELD_BY_KEY[k].label, from: a, to: srcChanged && a === b ? `${b} · source: ${next.sources[k]}` : b })
     if (prev.fields[k] === 'ai' && next.fields[k] === 'confirmed') {
       if (valueText(prev, k) === valueText(next, k)) aiAccepted.push(k)
       else aiCorrected.push(k)
     }
   }
-  if (prev.name !== next.name) entries.push({ at, field: 'name', label: 'Tên khoản vay', from: prev.name, to: next.name })
-  if (prev.settled !== next.settled) entries.push({ at, field: 'settled', label: 'Tất toán', from: prev.settled ? 'Đã tất toán' : 'Đang vay', to: next.settled ? 'Đã tất toán' : 'Đang vay' })
+  if (prev.name !== next.name) entries.push({ at, field: 'name', label: 'Loan name', from: prev.name, to: next.name })
+  if (prev.settled !== next.settled) entries.push({ at, field: 'settled', label: 'Payoff', from: prev.settled ? 'Paid off' : 'Active', to: next.settled ? 'Paid off' : 'Active' })
   if (prev.rateLog.length !== next.rateLog.length) {
     const last = next.rateLog.length > prev.rateLog.length ? next.rateLog.find((r) => !prev.rateLog.includes(r)) : null
-    entries.push({ at, field: 'rateLog', label: 'Lãi đã ghi', from: `${prev.rateLog.length} lần`, to: last ? `thêm ${pct(last.rate)} từ ${fmtVN(last.effectiveOn)}` : `${next.rateLog.length} lần` })
+    entries.push({ at, field: 'rateLog', label: 'Logged rates', from: `${prev.rateLog.length} entries`, to: last ? `added ${pct(last.rate)} from ${fmtVN(last.effectiveOn)}` : `${next.rateLog.length} entries` })
   }
   return { entries, aiAccepted, aiCorrected }
 }
