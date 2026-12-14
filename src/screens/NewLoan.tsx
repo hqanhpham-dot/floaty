@@ -20,8 +20,8 @@ export function NewLoan() {
 
   return (
     <>
-      <Top back="#/" where="Thêm khoản vay" />
-      <h1>{!has ? 'Bạn đang ở bước nào?' : kind ? 'Bạn muốn nhập thế nào?' : 'Bạn vay để mua gì?'}</h1>
+      <Top back="#/" where="Add a loan" />
+      <h1>{!has ? 'Where are you in the process?' : kind ? 'How would you like to enter it?' : 'What is the loan for?'}</h1>
       {!has ? (
         <>
           <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => setHas(true)}>
@@ -29,8 +29,8 @@ export function NewLoan() {
               ✓
             </span>
             <span>
-              <b>Tôi đã có khoản vay</b>
-              <span>Đã ký hoặc đã nhận tiền vay. Floaty giúp bạn theo dõi kỳ trả, ngày hết ưu đãi và lãi mới.</span>
+              <b>I already have a loan</b>
+              <span>Signed or already disbursed. Floaty tracks your payments, promo end date and new rates.</span>
             </span>
           </button>
           <a className="loanrow" href="#/goi-vay">
@@ -38,8 +38,8 @@ export function NewLoan() {
               ⇄
             </span>
             <span>
-              <b>Tôi đang chuẩn bị vay</b>
-              <span>Đặt các gói vay ngân hàng chào cạnh nhau để so tiền trả mỗi tháng và tổng chi phí.</span>
+              <b>I'm getting ready to borrow</b>
+              <span>Put the offers banks give you side by side to compare monthly payments and total cost.</span>
             </span>
           </a>
         </>
@@ -50,8 +50,8 @@ export function NewLoan() {
               <KindIcon kind="home" />
             </span>
             <span>
-              <b>Mua nhà</b>
-              <span>Căn hộ, nhà đất. Thường vay 15–25 năm.</span>
+              <b>Home</b>
+              <span>Apartment or house. Usually 15–25 years.</span>
             </span>
           </button>
           <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => setKind('car')}>
@@ -59,8 +59,8 @@ export function NewLoan() {
               <KindIcon kind="car" />
             </span>
             <span>
-              <b>Mua xe</b>
-              <span>Ô tô. Thường vay 5–8 năm, hay kèm điều kiện bảo hiểm.</span>
+              <b>Car</b>
+              <span>Usually 5–8 years, often with insurance conditions.</span>
             </span>
           </button>
         </>
@@ -69,28 +69,28 @@ export function NewLoan() {
           <a className="loanrow" href={`#/them/anh/${kind === 'car' ? 'xe' : 'nha'}`}>
             <span className="blob" style={{ background: 'var(--butter)', fontSize: 24 }}>📷</span>
             <span>
-              <b>Chụp hợp đồng hoặc bảng đề nghị vay</b>
-              <span>AI đọc ra các con số, bạn kiểm lại từng ô.</span>
+              <b>Photograph the contract or loan offer</b>
+              <span>The AI reads the numbers; you check each field.</span>
             </span>
           </a>
           <a className="loanrow" href={`#/them/nhanh/${kind === 'car' ? 'xe' : 'nha'}`}>
             <span className="blob" style={{ background: 'var(--sky)', fontSize: 24 }}>⚡</span>
             <span>
-              <b>Nhập nhanh</b>
-              <span>6 con số chính trên một màn hình. Biên độ và phí bổ sung sau.</span>
+              <b>Quick entry</b>
+              <span>6 key numbers on one screen. Add the margin and fees later.</span>
             </span>
           </a>
           <button className="loanrow" style={{ width: '100%', border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={manual}>
             <span className="blob" style={{ background: 'var(--lilac)', fontSize: 24 }}>✍️</span>
             <span>
-              <b>Nhập đầy đủ</b>
-              <span>Theo từng bước, khoảng 5 phút. Ô nào chưa biết thì để trống.</span>
+              <b>Full entry</b>
+              <span>Step by step, about 5 minutes. Leave blank anything you don't know.</span>
             </span>
           </button>
           <button className="link" style={{ margin: '8px 4px' }} onClick={() => setKind(null)}>
-            Chọn lại loại vay
+            Choose a different loan type
           </button>
-          <p className="note">Mẹo: nhập nhanh trước để thấy ngay tiền trả mỗi tháng, phần còn lại bổ sung sau.</p>
+          <p className="note">Tip: use quick entry first to see your monthly payment right away, then add the rest.</p>
         </>
       )}
     </>
@@ -124,7 +124,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
     const { loan, count } = applyAi(base, raw)
     if (count === 0) {
       setBusy(false)
-      setErr('AI không tìm thấy con số nào trên ảnh này. Bạn thử chụp rõ hơn, đủ sáng, hoặc tự nhập.')
+      setErr('The AI found no numbers in this photo. Try a sharper, well-lit photo, or enter them yourself.')
       return
     }
     upsert(loan)
@@ -142,15 +142,15 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
   const onFile = async (f: File | undefined) => {
     if (!f) return
     if (!f.type.startsWith('image/')) {
-      setErr('Floaty chỉ đọc được ảnh JPG, PNG hoặc WebP. Nếu bạn có file PDF, hãy chụp màn hình trang có con số rồi gửi ảnh đó.')
+      setErr('Floaty can only read JPG, PNG or WebP images. If you have a PDF, take a screenshot of the page with the numbers and send that.')
       return
     }
     if (f.size > 25 * 1024 * 1024) {
-      setErr('Ảnh lớn hơn 25 MB nên chưa gửi được. Bạn cắt ảnh chỉ còn phần có con số rồi thử lại.')
+      setErr('The image is over 25 MB, so it can\'t be sent. Crop it to the part with the numbers and try again.')
       return
     }
     if (!navigator.onLine) {
-      setErr('Máy đang không có mạng nên chưa đọc ảnh được. Bạn có thể tự nhập, hoặc đợi có mạng rồi thử lại.')
+      setErr('You\'re offline, so the photo can\'t be read. Enter the numbers yourself, or try again when you\'re online.')
       return
     }
     setBusy(true)
@@ -167,8 +167,8 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         setBusy(false)
         setErr(
           e === 'ai_quota'
-            ? 'AI đang hết lượt đọc miễn phí (giới hạn theo phút hoặc theo ngày). Bạn thử lại sau ít phút, hoặc tự nhập các ô. Chưa có gì được lưu.'
-            : 'Hiện Floaty chưa bật tính năng đọc ảnh bằng AI. Bạn vẫn tự nhập được, hoặc xem thử với hợp đồng mẫu.',
+            ? 'The AI has run out of free reads for now (per-minute or daily limit). Try again in a few minutes, or enter the fields yourself. Nothing has been saved.'
+            : 'AI photo reading isn\'t switched on right now. You can still enter the numbers yourself, or try the sample contract.',
         )
         return
       }
@@ -176,12 +176,12 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         setBusy(false)
         setErr(
           res.status === 429
-            ? 'Bạn đã gửi nhiều ảnh trong 10 phút qua. Đợi vài phút rồi thử lại, hoặc tự nhập các ô còn lại.'
+            ? 'You\'ve sent several photos in the last 10 minutes. Wait a few minutes and try again, or enter the remaining fields yourself.'
             : res.status === 400 || res.status === 413
-            ? 'Ảnh không đúng định dạng hoặc quá lớn. Bạn chụp lại rồi gửi ảnh JPG hoặc PNG.'
+            ? 'The image is the wrong format or too large. Take it again and send a JPG or PNG.'
             : res.status === 504
-              ? 'AI đọc quá lâu nên Floaty đã dừng. Bạn thử lại, hoặc cắt ảnh chỉ còn trang có con số.'
-              : 'AI đang gặp lỗi nên chưa đọc được ảnh. Bạn thử lại sau ít phút, hoặc tự nhập. Chưa có gì được lưu.',
+              ? 'The AI took too long, so Floaty stopped. Try again, or crop the image to the page with the numbers.'
+              : 'The AI hit an error and couldn\'t read the photo. Try again in a few minutes, or enter the numbers yourself. Nothing has been saved.',
         )
         return
       }
@@ -189,7 +189,7 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       finish(body.fields, img.url)
     } catch {
       setBusy(false)
-      setErr('Chưa gửi được ảnh. Bạn kiểm tra mạng rồi thử lại, hoặc tự nhập. Chưa có gì được lưu.')
+      setErr('The photo couldn\'t be sent. Check your connection and try again, or enter the numbers yourself. Nothing has been saved.')
     }
   }
 
@@ -198,39 +198,39 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       <div className="hero">
         <Mascot size={120} mood="think" />
         <div className="spinner" aria-hidden="true" />
-        <h1>Đang đọc hợp đồng…</h1>
-        <p className="lead">Thường mất 10–30 giây. Đọc xong, bạn kiểm lại từng ô trước khi Floaty tính.</p>
+        <h1>Reading your contract…</h1>
+        <p className="lead">This usually takes 10–30 seconds. Afterwards, you check each field before Floaty uses it.</p>
       </div>
     )
 
   return (
     <>
-      <Top back="#/them" where={kind === 'car' ? 'Vay mua xe' : 'Vay mua nhà'} />
-      <h1>Trước khi chụp</h1>
+      <Top back="#/them" where={kind === 'car' ? 'Car loan' : 'Home loan'} />
+      <h1>Before you take the photo</h1>
       <div className="card">
-        <b style={{ fontWeight: 900 }}>Che những thông tin này</b>
+        <b style={{ fontWeight: 900 }}>Cover this information</b>
         <ul className="tips">
-          <li>Họ tên, số CCCD, ngày sinh</li>
-          <li>Số tài khoản, số hợp đồng</li>
-          <li>Địa chỉ tài sản thế chấp, biển số xe</li>
+          <li>Full name, ID number, date of birth</li>
+          <li>Account number, contract number</li>
+          <li>Collateral address, licence plate</li>
         </ul>
-        <p className="hint">Floaty chỉ cần các con số: tiền vay, lãi, biên độ, thời hạn vay, phí.</p>
+        <p className="hint">Floaty only needs the numbers: amount, rates, margin, term, fees.</p>
       </div>
       <div className="card">
-        <b style={{ fontWeight: 900 }}>Ảnh đi đâu</b>
+        <b style={{ fontWeight: 900 }}>Where the photo goes</b>
         <p style={{ fontSize: 14.5, color: 'var(--ink2)' }}>
-          Ảnh được gửi qua máy chủ của Floaty tới Gemini API của Google (máy chủ ở nước ngoài) để đọc chữ. Floaty không lưu ảnh và không
-          ghi nội dung ảnh vào nhật ký. Google xử lý ảnh theo điều khoản Gemini API; với gói miễn phí, Google có thể dùng nội dung gửi lên để
-          cải thiện sản phẩm. Các con số đọc được lưu trong trình duyệt trên máy này.
+          The photo is sent through Floaty's server to Google's Gemini API (servers outside Vietnam) to read the text. Floaty doesn't store the photo or
+          write its contents to logs. Google processes it under the Gemini API terms; on the free tier, Google may use submitted content to
+          improve its products. The numbers read are saved in this browser on this device.
         </p>
       </div>
       <label className="check">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>Tôi đã che thông tin cá nhân và đồng ý gửi ảnh để AI đọc.</span>
+        <span>I have covered my personal details and agree to send the photo for the AI to read.</span>
       </label>
-      {!online && <p className="err">Đọc ảnh bằng AI cần mạng. Lúc này bạn tự nhập được, hoặc thử với hợp đồng mẫu.</p>}
+      {!online && <p className="err">Reading photos with AI needs a connection. For now you can enter the numbers yourself or try the sample contract.</p>}
       <label className="btn" style={{ opacity: agree && online ? 1 : 0.45, cursor: agree && online ? 'pointer' : 'not-allowed' }}>
-        Chọn hoặc chụp ảnh
+        Choose or take a photo
         <input className="sr" type="file" accept="image/*" capture="environment" disabled={!agree || !online} onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
       {err && (
@@ -239,9 +239,9 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         </p>
       )}
       <button className="btn sec" onClick={useSample}>
-        Thử với hợp đồng mẫu
+        Try the sample contract
       </button>
-      <p className="note">Hợp đồng mẫu do Floaty tự soạn, không phải của ngân hàng nào. Kết quả đọc mẫu được chuẩn bị sẵn, không gửi ảnh đi đâu.</p>
+      <p className="note">The sample contract was written for Floaty and belongs to no bank. Its reading is prepared in advance; no photo is sent anywhere.</p>
     </>
   )
 }

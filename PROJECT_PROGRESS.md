@@ -62,6 +62,12 @@ P1, trải nghiệm:
 - Gemini hết hạn mức miễn phí (429) được báo riêng (`ai_quota`), không còn là "lỗi AI".
 - Kiểm: vitest 179, smoke (thêm luồng dư nợ ngân hàng), pwa-check, axe 0 lỗi, Lighthouse mobile bản build: hiệu năng 94, trợ năng 100, best practices 100, SEO 100. Vercel: không có lỗi runtime trong 7 ngày.
 
+## Chuyển sang tiếng Anh, 14/12/2026
+- Người dùng chọn "Chỉ tiếng Anh": toàn bộ giao diện, số tiền (₫18.5M, ₫18,516,438), ngày (15 Jan 2027), báo cáo, lịch nhắc .ics, manifest, `lang="en"`.
+- Câu AI trích từ hợp đồng giữ nguyên tiếng Việt; prompt Gemini vẫn tiếng Việt vì hợp đồng tiếng Việt. Đường dẫn hash giữ slug cũ để không gãy link.
+- `parseAmount` nhận cả `1.5b`, `700m`, `500k`, `₫950,000` và `1,5 tỷ`, `700 triệu`. Danh sách câu cấm viết lại bằng tiếng Anh.
+- Công thức tính không đổi. Kiểm: vitest 180, smoke, pwa-check, axe 0 lỗi.
+
 ## Còn lại / vấn đề đã biết
 - Chưa thử với người dùng thật trên điện thoại thật; nhân vật lấy từ báo chí.
 - Dư nợ vẫn là "theo lịch"; dư nợ ngân hàng báo chỉ để đối chiếu (thiếu quy tắc trừ nợ của từng ngân hàng để tính lại).

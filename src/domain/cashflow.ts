@@ -40,8 +40,8 @@ export function loanDebtPeak(loans: Loan[], today: string, rateUp: number): { pe
 
 export function cashflow(profile: Profile, loans: Loan[], today: string, s: Stress = NO_STRESS): CashFlow {
   const missing: string[] = []
-  if (!profile.monthlyIncome) missing.push('Thu nhập hằng tháng')
-  if (profile.livingCosts == null) missing.push('Chi phí sinh hoạt')
+  if (!profile.monthlyIncome) missing.push('Monthly income')
+  if (profile.livingCosts == null) missing.push('Living costs')
   const income = (profile.monthlyIncome ?? 0) * (1 - s.incomeCut / 100)
   const living = (profile.livingCosts ?? 0) * (1 + s.livingUp / 100)
   const fixed = profile.otherFixedCosts ?? 0

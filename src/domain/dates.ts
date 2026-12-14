@@ -41,9 +41,17 @@ export function todayISO(now = new Date()): string {
   return fmtISO(now.getFullYear(), now.getMonth() + 1, now.getDate())
 }
 
+export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** 2027-01-15 -> "15 Jan 2027" (the name is kept from the Vietnamese version). */
 export function fmtVN(d: string): string {
   const { y, m, day } = parse(d)
-  return `${String(day).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`
+  return `${day} ${MON[m - 1]} ${y}`
+}
+
+/** 2027-01 -> "Jan 2027" */
+export function fmtMonth(ym: string): string {
+  return `${MON[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`
 }
 
 export function isISODate(s: string): boolean {

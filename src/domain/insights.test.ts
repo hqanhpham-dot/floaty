@@ -24,12 +24,12 @@ describe('nhìn lại khoản vay', () => {
     const p = insights(l, T, m).items.find((i) => i.key === 'principal')!
     expect(p.basis).toBe('recorded')
     expect(p.text).toContain('6000000')
-    expect(p.text).toContain('1 lần trả chưa tách phần gốc')
+    expect(p.text).toContain('1 payment has no principal split')
   })
   it('lãi đổi: nói kỳ tới tăng bao nhiêu so với mức trước', () => {
     const r = insights(car, T, m).items.find((i) => i.key === 'rate')!
-    expect(r.text).toContain('8,2% lên 13%')
-    expect(r.text).toContain('tăng')
+    expect(r.text).toContain('up from 8.2% to 13%')
+    expect(r.text).toContain('rises')
   })
   it('khoản nháp không có ý nào', () => {
     const d: Loan = { ...home, fields: { ...home.fields, promo: 'empty' } }
