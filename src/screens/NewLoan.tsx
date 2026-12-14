@@ -163,8 +163,13 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
         body: JSON.stringify({ image: img.data, mime: img.mime, kind }),
       })
       if (res.status === 503) {
+        const e = ((await res.json().catch(() => ({}))) as { error?: string }).error
         setBusy(false)
-        setErr('Hiện Floaty chưa bật tính năng đọc ảnh bằng AI. Bạn vẫn tự nhập được, hoặc xem thử với hợp đồng mẫu.')
+        setErr(
+          e === 'ai_quota'
+            ? 'AI đang hết lượt đọc miễn phí (giới hạn theo phút hoặc theo ngày). Bạn thử lại sau ít phút, hoặc tự nhập các ô. Chưa có gì được lưu.'
+            : 'Hiện Floaty chưa bật tính năng đọc ảnh bằng AI. Bạn vẫn tự nhập được, hoặc xem thử với hợp đồng mẫu.',
+        )
         return
       }
       if (!res.ok) {

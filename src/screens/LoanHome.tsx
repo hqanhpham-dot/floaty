@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { addMonths, fmtVN } from '../domain/dates'
 import { periodsDue, promoMonths } from '../domain/calc'
-import { loanNow, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
+import { bankBalanceCheck, bankBalanceNote, loanNow, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 import { ACTION_TAG, loanActions } from '../domain/actions'
 import { SAMPLE_NOTE } from '../domain/samples'
 import { STATE_LABEL, canSchedule, checklistItems, loanState, FIELD_BY_KEY, FIELDS, SOURCE_NAME } from '../domain/fields'
@@ -33,6 +33,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
   const firstFloat = rows.find((r) => r.phase === 'float' && !now?.unknown.has(r.k))
   const nextMs = milestones(loan, 1, today).find((m) => m.kind !== 'end')
   const base = `#/vay/${loan.id}`
+  const bb = bankBalanceCheck(loan, today)
   const missingMin = (['principal', 'termMonths', 'promo', 'method'] as const).filter((k) => loan.fields[k] !== 'confirmed')
 
   return (
@@ -111,6 +112,11 @@ export function LoanHome({ loan }: { loan: Loan }) {
               {loan.payments.length ? 'Xem các lần trả' : 'Ghi lần trả'}
             </a>
           </p>
+          {bb && (
+            <p className={bb.off ? 'warn-box' : 'hint'} style={{ margin: '8px 0 0' }}>
+              {bankBalanceNote(bb)}
+            </p>
+          )}
         </section>
       )}
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { canSchedule } from '../domain/fields'
 import { fmtVN } from '../domain/dates'
-import { loanNow } from '../domain/forecast'
+import { bankBalanceCheck, bankBalanceNote, loanNow } from '../domain/forecast'
 import { dong, money, parseAmount } from '../domain/format'
 import { actualVsEstimate, meaningful, checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
 import type { Loan, PaymentRecord } from '../domain/types'
@@ -161,6 +161,8 @@ function PaymentsBody({
 
       {ave.periods > 0 && <ActualVsEstimateCard ave={ave} />}
 
+      <BankBalanceCard loan={loan} />
+
       <section className="card" aria-labelledby="pay-form-h">
         <h2 id="pay-form-h" style={{ margin: '0 0 8px', fontSize: 18 }}>
           Ghi một lần trả
@@ -278,7 +280,8 @@ function PaymentsBody({
       )}
       <p className="note">
         “Ước tính” là số Floaty tính từ thông tin khoản vay bạn nhập, có thể lệch vài nghìn đồng so với ngân hàng. Dư nợ trên các màn khác
-        vẫn là ước tính theo lịch. Các lần trả bạn ghi dùng để đối chiếu với sao kê, chưa thay được số dư ngân hàng báo.
+        vẫn là ước tính theo lịch. Các lần trả bạn ghi dùng để đối chiếu với sao kê. Muốn biết lịch lệch bao nhiêu so với thực tế, bạn
+        ghi dư nợ ngân hàng báo ở trên.
       </p>
     </>
   )
@@ -344,6 +347,72 @@ export function ActualVsEstimateCard({ ave }: { ave: ReturnType<typeof actualVsE
       </details>
       {ave.flagged.length === 0 && ave.interestFlagged.length === 0 && <p className="hint">Không kỳ nào lệch từ 50.000 đ hoặc 1% trở lên, nên chưa có gì cần kiểm.</p>}
       <p className="hint">Số ước tính được tính từ thông tin bạn nhập, không phải số ngân hàng xác nhận. Khi có chênh, số trên sao kê ngân hàng mới là số đúng.</p>
+    </section>
+  )
+}
+
+/** Dư nợ ngân hàng báo: người dùng tự ghi từ sao kê hoặc app ngân hàng. Floaty chỉ đối chiếu, không sửa lịch. */
+function BankBalanceCard({ loan }: { loan: Loan }) {
+  const { today, withUndo } = useStore()
+  const b = loan.bankBalance
+  const [amount, setAmount] = useState(b ? String(b.amount) : '')
+  const [asOf, setAsOf] = useState(b?.asOf ?? today)
+  const [tried, setTried] = useState(false)
+  const v = amt(amount)
+  const bad = v == null || Number.isNaN(v) || v < 0 || v > loan.principal * 1.5
+  const badDate = !/^\d{4}-\d{2}-\d{2}$/.test(asOf) || asOf > today || asOf < loan.disbursedOn
+  const chk = bankBalanceCheck(loan, today)
+  const save = () => {
+    setTried(true)
+    if (bad || badDate) return
+    withUndo('Đã ghi dư nợ ngân hàng báo', (d) => ({
+      ...d,
+      loans: d.loans.map((l) =>
+        l.id === loan.id
+          ? {
+              ...l,
+              bankBalance: { amount: v as number, asOf },
+              history: [...l.history, { at: new Date().toISOString(), field: 'bankBalance', label: 'Dư nợ ngân hàng báo', from: l.bankBalance ? `${money(l.bankBalance.amount)} ngày ${fmtVN(l.bankBalance.asOf)}` : '', to: `${money(v as number)} ngày ${fmtVN(asOf)}` }].slice(-120),
+            }
+          : l,
+      ),
+    }))
+    setTried(false)
+  }
+  return (
+    <section className="card" aria-labelledby="bank-bal-h">
+      <h2 id="bank-bal-h" style={{ margin: '0 0 6px', fontSize: 18 }}>
+        Dư nợ ngân hàng báo
+      </h2>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Xem trong app ngân hàng hoặc sao kê, rồi ghi vào đây. Floaty so với dư nợ theo lịch cùng ngày để biết lịch lệch bao nhiêu.
+      </p>
+      {chk && (
+        <p role="status" className={chk.off ? 'warn-box' : undefined} style={{ margin: '0 0 10px' }}>
+          {bankBalanceNote(chk)}
+        </p>
+      )}
+      <label className="lbl" htmlFor="bb-amt">
+        Dư nợ gốc còn lại
+      </label>
+      <div className="inrow">
+        <input id="bb-amt" className="in sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="ví dụ 1,7 tỷ" aria-invalid={(tried && bad) || undefined} aria-describedby={tried && bad ? 'bb-amt-err' : undefined} />
+        <span className="unit">đồng</span>
+      </div>
+      {!bad && v != null && <p className="hint">= {dong(v)}</p>}
+      {tried && bad && (
+        <p id="bb-amt-err" className="err">
+          Nhập dư nợ gốc ngân hàng báo, ví dụ 1,7 tỷ hoặc 850 triệu.
+        </p>
+      )}
+      <label className="lbl" htmlFor="bb-on" style={{ marginTop: 12 }}>
+        Số này của ngày
+      </label>
+      <input id="bb-on" className="in sm" type="date" min={loan.disbursedOn} max={today} value={asOf} onChange={(e) => setAsOf(e.target.value)} aria-invalid={(tried && badDate) || undefined} />
+      {tried && badDate && <p className="err">Chọn một ngày từ ngày giải ngân tới hôm nay.</p>}
+      <button className="btn sec" style={{ marginTop: 12 }} onClick={save}>
+        {b ? 'Cập nhật dư nợ' : 'Lưu dư nợ'}
+      </button>
     </section>
   )
 }
