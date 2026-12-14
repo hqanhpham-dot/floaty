@@ -149,7 +149,7 @@ describe('ca 9: so lựa chọn', () => {
     const r = compare(car, { atPeriod: 13, floatRate: 13, partialAmount: 0, newLoan: null })
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.missing).toContain('Phí khác khi tất toán')
+    expect(r.missing).toContain('Other payoff fees')
   })
   it('khoản vay mới thiếu điều kiện thì báo thiếu', () => {
     const r = compare(home, { atPeriod: 24, floatRate: 13, partialAmount: 0, newLoan: { promo: [], floatRate: 0, fees: 0, termMonths: 216 } })
