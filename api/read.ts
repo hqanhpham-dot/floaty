@@ -10,6 +10,7 @@
 
 const MAX_BASE64 = 3_500_000
 const MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+export const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite']
 
 const PROMPT = `Bạn đọc một ảnh trang hợp đồng hoặc bảng đề nghị vay của một ngân hàng ở Việt Nam (vay mua nhà hoặc mua ô tô).
 Chỉ trích xuất những gì ghi rõ trên ảnh. Không đoán, không tính toán, không suy ra từ hiểu biết chung.
@@ -105,20 +106,32 @@ export async function POST(request: Request): Promise<Response> {
   if (!image || image.length > MAX_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return json(400, { error: 'bad_image' })
   if (!MIMES.has(mime)) return json(400, { error: 'bad_mime' })
 
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash'
+  // Tên model theo tài liệu Gemini API (12/2026): gemini-3.6-flash, dự phòng gemini-3.5-flash-lite; cả hai có gói miễn phí.
+  // Model không tồn tại hoặc bị gỡ (404) thì thử model kế tiếp, để một lần đổi tên của Google không làm hỏng tính năng.
+  const models = [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter((m): m is string => !!m))]
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 25_000)
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: image } }, { text: PROMPT }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
-      }),
-    })
-    if (!res.ok) return json(502, { error: 'ai_failed', status: res.status })
+    let res: Response | null = null
+    for (const model of models) {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: image } }, { text: PROMPT }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+        }),
+      })
+      if (res.ok || res.status !== 404) break
+      // Chỉ ghi mã lỗi và tên model, không ghi nội dung ảnh hay kết quả.
+      console.warn(`floaty-ai: model ${model} trả ${res.status}, thử model khác`)
+    }
+    if (!res) return json(503, { error: 'not_configured' })
+    if (!res.ok) {
+      console.warn(`floaty-ai: Gemini trả ${res.status}`)
+      return json(502, { error: 'ai_failed', status: res.status })
+    }
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
     const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
     let fields: unknown

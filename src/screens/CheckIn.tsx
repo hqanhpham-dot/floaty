@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { fmtVN } from '../domain/dates'
 import { periodsDue } from '../domain/calc'
-import { currentFloatRate, loanNow } from '../domain/forecast'
+import { planningFloatRate, loanNow } from '../domain/forecast'
 import { actualVsEstimate, PAY_LABEL, periodPays } from '../domain/payments'
 import { canSchedule, isConfirmed, loanState } from '../domain/fields'
 import { money, pct } from '../domain/format'
@@ -33,7 +33,7 @@ export function CheckInScreen({ loan }: { loan: Loan }) {
   const due = periodsDue(loan, today)
   const last = due > 0 ? pays[due - 1] : null
   const next = pays[due]
-  const fr = currentFloatRate(loan, today)
+  const fr = planningFloatRate(loan, today)
   const nowRate = s === 'promo' ? n.rows[Math.max(0, due - 1)]?.rate : fr?.rate
   const ave = actualVsEstimate(pays, n.rows)
   const lastDone = last && (last.status === 'paid' || last.status === 'recorded')
