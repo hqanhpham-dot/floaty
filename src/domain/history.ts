@@ -1,7 +1,7 @@
 /** Ghi lịch sử sửa và phát hiện ô AI bị người dùng sửa, bằng cách so khoản vay trước và sau một thay đổi. */
 import { fmtVN } from './dates'
 import { FIELD_BY_KEY, STATUS_LABEL } from './fields'
-import { money, pct } from './format'
+import { money, pct, plural } from './format'
 import type { FieldKey, HistoryEntry, Loan } from './types'
 
 export function valueText(l: Loan, k: FieldKey): string {
@@ -68,7 +68,7 @@ export function diffLoan(prev: Loan, next: Loan, at: string): DiffResult {
   if (prev.settled !== next.settled) entries.push({ at, field: 'settled', label: 'Payoff', from: prev.settled ? 'Paid off' : 'Active', to: next.settled ? 'Paid off' : 'Active' })
   if (prev.rateLog.length !== next.rateLog.length) {
     const last = next.rateLog.length > prev.rateLog.length ? next.rateLog.find((r) => !prev.rateLog.includes(r)) : null
-    entries.push({ at, field: 'rateLog', label: 'Logged rates', from: `${prev.rateLog.length} entries`, to: last ? `added ${pct(last.rate)} from ${fmtVN(last.effectiveOn)}` : `${next.rateLog.length} entries` })
+    entries.push({ at, field: 'rateLog', label: 'Logged rates', from: plural(prev.rateLog.length, 'entry', 'entries'), to: last ? `added ${pct(last.rate)} from ${fmtVN(last.effectiveOn)}` : plural(next.rateLog.length, 'entry', 'entries') })
   }
   return { entries, aiAccepted, aiCorrected }
 }

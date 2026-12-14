@@ -2,7 +2,7 @@
 import { addMonths, daysBetween, fmtVN } from './dates'
 import { feePct, periodsDue, promoMonths } from './calc'
 import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
-import { money, pct } from './format'
+import { money, pct, plural } from './format'
 import { loanNow, promoJump } from './forecast'
 import { periodPays } from './payments'
 import { milestones } from './milestones'
@@ -47,7 +47,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
 
   const aiPending = Object.values(loan.fields).filter((x) => x === 'ai').length
   if (aiPending > 0)
-    add({ key: 'ai', level: 'watch', date: null, title: `Check ${aiPending} numbers the AI read`, reason: `${loan.name}: the AI can misread. Floaty does not use a number until you have checked it.`, cta: { label: 'Check each field', href: `${base}/nhap/0` } })
+    add({ key: 'ai', level: 'watch', date: null, title: `Check ${plural(aiPending, 'number')} the AI read`, reason: `${loan.name}: the AI can misread. Floaty does not use a number until you have checked it.`, cta: { label: 'Check each field', href: `${base}/nhap/0` } })
 
   if (s === 'draft') {
     add({ key: 'draft', level: 'watch', date: null, title: 'Finish the basic numbers', reason: `${loan.name}: Floaty needs the loan amount, term and promo rate to start.`, cta: { label: 'Continue', href: `${base}/nhap/0` } })
@@ -97,7 +97,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
         date: m.date,
         title: `Prepayment fee drops soon (${fmtVN(m.date)})`,
         reason: `${loan.name}: from ${pct(feePct(loan, k))} to ${pct(feePct(loan, k + 1))}. If you plan to prepay, the fee is lower after this date.`,
-        cta: { label: 'Compare keep, prepay, refinance', href: `${base}/so-sanh` },
+        cta: { label: 'Compare: keep, prepay or refinance', href: `${base}/so-sanh` },
       })
     }
   }
@@ -149,7 +149,7 @@ export function loanActions(loan: Loan, today: string): Action[] {
       key: 'gaps',
       level: s === 'unsigned' ? 'watch' : 'info',
       date: null,
-      title: `Ask your bank ${gaps.length} missing things`,
+      title: `Ask your bank about ${plural(gaps.length, 'missing term')}`,
       reason: `${loan.name}: ${gaps.map((g) => g.label.toLowerCase()).slice(0, 3).join(', ')}${gaps.length > 3 ? '…' : '.'}`,
       cta: { label: 'See questions', href: `${base}/kiem` },
     })

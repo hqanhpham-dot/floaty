@@ -3,7 +3,7 @@ import { useStore } from '../App'
 import { canSchedule } from '../domain/fields'
 import { fmtVN } from '../domain/dates'
 import { bankBalanceCheck, bankBalanceNote, loanNow } from '../domain/forecast'
-import { dong, money, parseAmount } from '../domain/format'
+import { dong, money, parseAmount, plural } from '../domain/format'
 import { actualVsEstimate, meaningful, checkPayment, PAY_LABEL, paySummary, periodPays, type PayStatus } from '../domain/payments'
 import type { Loan, PaymentRecord } from '../domain/types'
 import { useDraft, clearDrafts } from '../ui/draft'
@@ -231,11 +231,11 @@ function PaymentsBody({
         </label>
         <input id="pay-note" className="in sm" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. paid in the app, bank added an SMS fee" />
         <button className="btn" style={{ marginTop: 14 }} onClick={save}>
-          Log it
+          Save payment
         </button>
         {tried && Object.keys(errs).length > 0 && (
           <p className="err" role="alert">
-            {Object.keys(errs).length} field(s) above need fixing.
+            {plural(Object.keys(errs).length, 'field above needs', 'fields above need')} fixing.
           </p>
         )}
       </section>

@@ -7,7 +7,7 @@ import { dong, parseAmount, parseRate } from '../domain/format'
 import type { FieldKey, FieldStatus, Loan, PrepayFee, PromoTier, Source } from '../domain/types'
 import { StatusChip, Term, Top } from '../ui/parts'
 
-const STEPS = ['Basics', 'Promo', 'After promo', 'Fees', 'Insurance', 'About you']
+const STEPS = ['Basics', 'Promo', 'After the promo', 'Fees', 'Insurance', 'About you']
 
 const FieldLabel = createContext('')
 
@@ -332,7 +332,7 @@ const TERM: Partial<Record<FieldKey, string>> = {
   resetEveryMonths: 'chu-ky',
   prepayFees: 'phi-tra-truoc',
 }
-const SRC_LABEL: Record<Source, string> = { contract: 'Contract', bank: 'Bank told me', self: 'My own entry' }
+const SRC_LABEL: Record<Source, string> = { contract: 'Contract', bank: 'Bank', self: 'Me' }
 
 function Field({
   loan,

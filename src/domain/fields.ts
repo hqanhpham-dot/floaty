@@ -87,5 +87,5 @@ export function checklistItems(loan: Loan) {
 }
 
 /** Tên nguồn của một con số, dùng giống nhau trên mọi màn hình. */
-export const SOURCE_NAME: Record<Source, string> = { contract: 'From contract', bank: 'Bank told you', self: 'You entered' }
+export const SOURCE_NAME: Record<Source, string> = { contract: 'From the contract', bank: 'From the bank', self: 'Entered by you' }
 export const ESTIMATE_NAME = 'Floaty estimate'

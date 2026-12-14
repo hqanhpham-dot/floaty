@@ -1,3 +1,4 @@
+import { plural } from '../domain/format'
 import { useState } from 'react'
 import { useStore } from '../App'
 import { metrics } from '../domain/events'
@@ -18,7 +19,7 @@ export function Settings() {
   const exportData = () => {
     const d: Saved = { version: 2, loans, offers, profile, events }
     try {
-      download(`floaty-sao-luu-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json')
+      download(`floaty-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json')
       say('Backup file created')
     } catch {
       say('This browser won’t download the file. Try another browser.')
@@ -74,7 +75,7 @@ export function Settings() {
               }
               keepBeforeImport({ version: 2, loans, offers, profile, events })
               setPrev(beforeImport())
-              replaceAll(r.data, `Imported ${r.data.loans.length} loan(s), ${r.data.offers.length} offer(s)`)
+              replaceAll(r.data, `Imported ${plural(r.data.loans.length, 'loan')} and ${plural(r.data.offers.length, 'offer')}`)
             }}
           />
         </label>
@@ -84,7 +85,7 @@ export function Settings() {
           <div className="li" style={{ marginTop: 8 }}>
             <span style={{ flex: 1 }}>
               <b>Data from before the import on {fmtVN(prev.at.slice(0, 10))}</b>
-              <p>{prev.data.loans.length} loan(s), {prev.data.offers.length} offer(s). Restoring replaces the current data.</p>
+              <p>{plural(prev.data.loans.length, 'loan')}, {plural(prev.data.offers.length, 'offer')}. Restoring replaces the current data.</p>
             </span>
             <button
               className="link"
@@ -128,7 +129,7 @@ export function Settings() {
           </button>
         ) : (
           <div className="warn-box">
-            <b>Delete all {loans.length} loan(s), {offers.length} offer(s), your budget and usage stats?</b>
+            <b>Delete {plural(loans.length, 'loan')}, {plural(offers.length, 'offer')}, your budget and usage stats?</b>
             <p>You have 8 seconds to undo. After that it can’t be recovered unless you have a backup file.</p>
             <div className="acts">
               <button
