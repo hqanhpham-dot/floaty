@@ -7,7 +7,7 @@ import { addMonths, fmtVN } from '../domain/dates'
 import { money, parseAmount, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Mascot, Top } from '../ui/parts'
-import { currentFloatRate } from '../domain/forecast'
+import { planningFloatRate } from '../domain/forecast'
 
 function Diff({ v, keep }: { v: number; keep: number }) {
   const d = v - keep
@@ -25,7 +25,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   const due = periodsDue(loan, today)
   const pm = promoMonths(loan)
   const [when, setWhen] = useState<'now' | 'promo'>(st === 'promo' ? 'promo' : 'now')
-  const fr = currentFloatRate(loan, today)
+  const fr = planningFloatRate(loan, today)
   const [rate, setRate] = useDraft(`cmp-${loan.id}-rate`, fr ? String(fr.rate).replace('.', ',') : '')
   const [part, setPart] = useDraft(`cmp-${loan.id}-part`, '')
   const [hasNew, setHasNew] = useDraft(`cmp-${loan.id}-hasNew`, false)
