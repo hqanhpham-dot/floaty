@@ -125,7 +125,8 @@ export async function POST(request: Request): Promise<Response> {
           generationConfig: { responseMimeType: 'application/json', temperature: 0 },
         }),
       })
-      if (res.ok || res.status !== 404) break
+      // 404: model renamed or removed. 503: model overloaded on Google's side; the lighter model is often still up.
+      if (res.ok || (res.status !== 404 && res.status !== 503)) break
       // Chỉ ghi mã lỗi và tên model, không ghi nội dung ảnh hay kết quả.
       console.warn(`floaty-ai: model ${model} returned ${res.status}, trying another model`)
     }

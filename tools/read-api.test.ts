@@ -83,6 +83,25 @@ describe('đọc ảnh bằng AI: chọn model', () => {
     expect(calls[1]).toContain(FALLBACK_MODELS[0])
   })
 
+  it('model overloaded (503) falls back to the lighter model', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), calls.length === 1 ? new Response('{}', { status: 503 }) : ok()))
+    const r = await POST(req(h, body))
+    expect(r.status).toBe(200)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]).toContain(FALLBACK_MODELS[1])
+  })
+
+  it('every model overloaded (503) returns 502 ai_failed after trying each once', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), new Response('{}', { status: 503 })))
+    const r = await POST(req(h, body))
+    expect(r.status).toBe(502)
+    expect(calls).toHaveLength(FALLBACK_MODELS.length)
+  })
+
   it('lỗi khác 404 (ví dụ hết lượt 429) thì dừng, không thử model khác', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const calls: string[] = []
