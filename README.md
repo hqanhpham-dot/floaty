@@ -111,5 +111,6 @@ GitHub Actions (`.github/workflows/ci.yml`) chạy tất cả các bước trên
 - Lãi cơ sở sau ưu đãi là giả định, Floaty không tự cập nhật lãi cơ sở của ngân hàng.
 - Không gửi thông báo; nhắc lịch bằng file .ics thêm vào lịch điện thoại.
 - Trên iPhone, app cài ra màn hình chính có bộ nhớ riêng với Safari.
-- Đọc ảnh bằng AI cần mạng và khoá Gemini; giới hạn lượt là giới hạn mềm trong bộ nhớ máy chủ.
+- Đọc ảnh bằng AI cần mạng và khoá Gemini. Mỗi máy được tối đa vài lượt trong 10 phút (đếm trong bộ nhớ máy chủ, nên chỉ là giới hạn mềm). Giới hạn cứng là hạn mức miễn phí của Gemini: khoá không bật thanh toán nên không phát sinh phí; khi hết lượt, người dùng được báo và vẫn tự nhập được.
+- Dư nợ trên các màn là dư nợ theo lịch. Người dùng ghi dư nợ ngân hàng báo ở "Các lần trả" để thấy lịch lệch bao nhiêu; Floaty không tự sửa lịch theo số đó vì cách ngân hàng trừ nợ trả thiếu, trả trễ khác nhau.
 - Chưa kiểm trên điện thoại thật bởi người dùng thật; nhân vật và số mẫu lấy từ báo chí, không phỏng vấn.

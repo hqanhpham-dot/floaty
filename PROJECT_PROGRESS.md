@@ -56,13 +56,17 @@ P1, trải nghiệm:
 - Sức khoẻ khoản vay: xếp mục cần chú ý lên trước, tóm tắt nên xem gì trước, thiếu số gì.
 - Trợ năng: màu chữ phụ, đỏ cà chua và xanh "đã kiểm" đạt tương phản 4,5:1; ô nhập có nhãn; axe-core (WCAG 2 A/AA) 0 lỗi trên 21 màn ở 390px và 1280px. Màn từ 1280px rộng 860px.
 
+## Trước launch, 14/12/2026
+- Kịch bản lãi: kỳ thả nổi đã bắt đầu trước hôm nay dùng mức lãi đã ghi, mức thử chỉ áp dụng từ hôm nay (`scenario(..., { rateLog, today })`).
+- Dư nợ ngân hàng báo (`bankBalance`): người dùng ghi ở "Các lần trả"; Floaty so với dư nợ theo lịch cùng ngày, báo lệch trên màn khoản vay, so sánh, kiểm tra tháng. Không sửa lịch.
+- Gemini hết hạn mức miễn phí (429) được báo riêng (`ai_quota`), không còn là "lỗi AI".
+- Kiểm: vitest 179, smoke (thêm luồng dư nợ ngân hàng), pwa-check, axe 0 lỗi, Lighthouse mobile bản build: hiệu năng 94, trợ năng 100, best practices 100, SEO 100. Vercel: không có lỗi runtime trong 7 ngày.
+
 ## Còn lại / vấn đề đã biết
-- Chưa thử trên điện thoại thật (cần người dùng).
-- `GEMINI_API_KEY` đã đặt trên Vercel (14/12/2026). Thử trên bản live: hợp đồng mẫu nhà đọc đúng 10 ô trong 14 giây, hợp đồng mẫu xe 10 ô trong 29 giây; lần gọi đầu có thể chậm hơn, nên chờ tối đa 45 giây.
-- Dư nợ vẫn là "theo lịch": các lần trả ghi lại chỉ dùng để cảnh báo, chưa tính lại dư nợ (cần quy tắc phạt/thứ tự trừ nợ của từng ngân hàng).
-- Thẻ kịch bản giữ một mức lãi tới hết hạn, chưa dùng từng mức lãi đã ghi theo kỳ.
-- Repo nối vào hai project Vercel (`floaty`, `floaty-ibow`); chủ tài khoản nên gỡ `floaty`.
+- Chưa thử với người dùng thật trên điện thoại thật; nhân vật lấy từ báo chí.
+- Dư nợ vẫn là "theo lịch"; dư nợ ngân hàng báo chỉ để đối chiếu (thiếu quy tắc trừ nợ của từng ngân hàng để tính lại).
+- Giới hạn lượt AI theo máy là giới hạn mềm; giới hạn cứng là hạn mức miễn phí của Gemini.
+- Project Vercel trùng `floaty` cần chủ tài khoản xoá.
 
 ## Việc tiếp theo
-- Merge PR của nhánh `polish` khi CI xanh, kiểm trạng thái Vercel, tạo lại file zip.
-- Người dùng: thử trên điện thoại thật (cài app, mất mạng); quyết định có đặt `GEMINI_API_KEY` không.
+- Thử với 3–5 người đang vay thả nổi trên điện thoại thật, ghi lại chỗ họ dừng hoặc hiểu sai.

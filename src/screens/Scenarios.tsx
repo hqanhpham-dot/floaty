@@ -42,7 +42,7 @@ export function Scenarios({ loan }: { loan: Loan }) {
       ? ['Mức lãi bạn đã ghi', 'Nếu cao hơn 2 điểm', 'Nếu cao hơn 4 điểm']
       : ['Mức thử 1', 'Mức thử 2', 'Mức thử 3']
   const parsed = rates.map((s) => parseRate(s))
-  const results = parsed.map((r) => (r != null && r > 0 && r < 40 ? scenario(loan, r) : null))
+  const results = parsed.map((r) => (r != null && r > 0 && r < 40 ? scenario(loan, r, { rateLog: loan.rateLog, today }) : null))
   const promoPay = schedule(loan, { floatRate: r0 ?? 0 })[0]?.payment ?? 0
   const maxPay = Math.max(promoPay, ...results.map((r) => r?.firstFloat?.payment ?? 0))
   const income = profile.monthlyIncome ? profile.monthlyIncome * (drop ? 0.8 : 1) : null
@@ -137,7 +137,11 @@ export function Scenarios({ loan }: { loan: Loan }) {
       <details className="card" style={{ boxShadow: 'none' }}>
         <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì về lãi</summary>
         <ul className="hint">
-          <li>Mỗi thẻ giữ một mức lãi cố định từ khi hết ưu đãi tới hết thời hạn vay, để dễ so. Các thẻ không dùng mức lãi bạn đã ghi cho từng kỳ.</li>
+          <li>
+            {loan.rateLog.length
+              ? 'Các kỳ thả nổi đã bắt đầu trước hôm nay dùng mức lãi bạn đã ghi. Từ hôm nay, mỗi thẻ giữ một mức lãi thử cố định tới hết thời hạn vay, để dễ so.'
+              : 'Mỗi thẻ giữ một mức lãi cố định từ khi hết ưu đãi tới hết thời hạn vay, để dễ so.'}
+          </li>
           {floatAssumptions(loan, { rate: parsed[0] ?? r0 ?? 0, source: formula ? 'formula' : logged ? 'log' : 'input', effectiveOn: logged?.effectiveOn })
             .slice(1)
             .map((t) => (

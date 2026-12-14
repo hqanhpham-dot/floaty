@@ -8,7 +8,7 @@ import { money, parseAmount, parseRate } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Mascot, Top } from '../ui/parts'
 import { belowFloor, floatAssumptions, rateSourceOf } from '../domain/assumptions'
-import { nextActionPeriod, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
+import { bankBalanceCheck, bankBalanceNote, nextActionPeriod, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 
 function Diff({ v, keep }: { v: number; keep: number }) {
   const d = v - keep
@@ -32,6 +32,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   const [hasNew, setHasNew] = useDraft(`cmp-${loan.id}-hasNew`, false)
   // So từ ngay sau kỳ trả tới (không lùi về kỳ đã qua, kể cả khi chưa tới kỳ đầu), hoặc từ lúc hết ưu đãi.
   const at = when === 'promo' ? Math.max(pm, nap) : nap
+  const bb = bankBalanceCheck(loan, today)
   const ps = paidStatus(loan, today)
   const remaining = loan.termMonths - at
   const [nl, setNl] = useDraft(`cmp-${loan.id}-nl`, { months: '12', prate: '', frate: '', fees: '', term: String(remaining), ins: '' })
@@ -182,6 +183,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
           <p className="hint" style={{ marginTop: 0 }}>
             Floaty giả định bạn trả bớt hoặc chuyển ngân hàng ngay sau khi trả kỳ {at} ({fmtVN(addMonths(loan.disbursedOn, at))}). Các kỳ tới lúc đó giống nhau ở cả ba cách nên
             không cộng vào. {paidAssumption(ps)}
+            {bb && ` ${bankBalanceNote(bb)}`}
           </p>
           <div className="cmp">
             <h3>Giữ nguyên</h3>

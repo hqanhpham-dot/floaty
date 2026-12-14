@@ -131,6 +131,8 @@ export async function POST(request: Request): Promise<Response> {
     if (!res) return json(503, { error: 'not_configured' })
     if (!res.ok) {
       console.warn(`floaty-ai: Gemini trả ${res.status}`)
+      // Hết hạn mức miễn phí của Gemini (cả ngày hoặc theo phút): báo riêng để người dùng biết là tạm thời, không phải lỗi ảnh.
+      if (res.status === 429) return json(503, { error: 'ai_quota' })
       return json(502, { error: 'ai_failed', status: res.status })
     }
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
