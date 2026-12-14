@@ -1,6 +1,6 @@
 # Floaty: knowing what your loan costs after the teaser rate ends
 
-**Role:** product owner, designer and builder (solo, with Claude as engineering pair)
+**Role:** product owner, designer and builder (solo)
 **Timeline:** 10–14 Dec 2026, MVP plus three sprints, two audit rounds, one PM review
 **Live:** https://floaty-ibow.vercel.app (try `#/mau` for sample data) · **Code:** github.com/hqanhpham-dot/floaty
 **Stack:** Vite, React 19, TypeScript, one Vercel Function for AI. Free tier only, no backend database.
