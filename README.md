@@ -19,7 +19,7 @@ Hai nhân vật mẫu dựng từ chuyện người vay kể trên báo (CafeF, 
 1. Mở app, đọc Floaty làm gì, xem thử với dữ liệu mẫu (có hướng dẫn 4 bước, xoá hoặc đặt lại mẫu bằng một nút).
 2. Thêm khoản vay: nhập nhanh 6 con số, nhập đủ theo 6 bước, hoặc chụp hợp đồng cho AI đọc.
 3. Kiểm từng ô. Ô AI đọc có nhãn riêng, không được dùng để tính cho tới khi bạn kiểm. Ô AI không tìm thấy được liệt kê để bạn điền tay.
-4. Tổng quan: kỳ trả tới, tiền trả 30 ngày tới, dư nợ ước tính, khoản nào sắp đổi lãi, việc cần làm.
+4. Tổng quan: kỳ trả tới, tiền trả 30 ngày tới, dư nợ theo lịch, khoản nào sắp đổi lãi, việc cần làm.
 5. Chuẩn bị khi lãi đổi: thử lãi lên xuống, ghi lãi mới ngân hàng báo, xem lịch trả có gốc, lãi, còn nợ từng kỳ.
 6. Thử lựa chọn: trả thêm, giữ / trả bớt / chuyển ngân hàng (có phí), so các gói vay.
 7. Mỗi tháng: kiểm tra tháng này, ghi lần trả thật, so đã trả với ước tính từng kỳ.
@@ -111,5 +111,6 @@ GitHub Actions (`.github/workflows/ci.yml`) chạy tất cả các bước trên
 - Lãi cơ sở sau ưu đãi là giả định, Floaty không tự cập nhật lãi cơ sở của ngân hàng.
 - Không gửi thông báo; nhắc lịch bằng file .ics thêm vào lịch điện thoại.
 - Trên iPhone, app cài ra màn hình chính có bộ nhớ riêng với Safari.
-- Đọc ảnh bằng AI cần mạng và khoá Gemini; giới hạn lượt là giới hạn mềm trong bộ nhớ máy chủ.
+- Đọc ảnh bằng AI cần mạng và khoá Gemini. Mỗi máy được tối đa vài lượt trong 10 phút (đếm trong bộ nhớ máy chủ, nên chỉ là giới hạn mềm). Giới hạn cứng là hạn mức miễn phí của Gemini: khoá không bật thanh toán nên không phát sinh phí; khi hết lượt, người dùng được báo và vẫn tự nhập được.
+- Dư nợ trên các màn là dư nợ theo lịch. Người dùng ghi dư nợ ngân hàng báo ở "Các lần trả" để thấy lịch lệch bao nhiêu; Floaty không tự sửa lịch theo số đó vì cách ngân hàng trừ nợ trả thiếu, trả trễ khác nhau.
 - Chưa kiểm trên điện thoại thật bởi người dùng thật; nhân vật và số mẫu lấy từ báo chí, không phỏng vấn.

@@ -124,6 +124,8 @@ export interface Loan {
   lastCheckIn?: string
   /** Các lần trả thật người dùng đã ghi. Dữ liệu cũ không có trường này được nâng lên []. */
   payments: PaymentRecord[]
+  /** Dư nợ ngân hàng báo (sao kê, app ngân hàng) vào một ngày. Chỉ để đối chiếu, không thay lịch. */
+  bankBalance?: { amount: number; asOf: string } | null
 }
 
 /** Thu chi của cả hộ, dùng chung cho mọi khoản vay. Mọi ô đều không bắt buộc. */
