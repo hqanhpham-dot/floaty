@@ -36,6 +36,17 @@ export function upcomingRate(loan: Loan, today: string): { rate: number; effecti
   return next ? { rate: next.rate, effectiveOn: next.effectiveOn, fromOffer: next.origin === 'offer' } : null
 }
 
+/**
+ * Lãi dùng để tính giai đoạn sau ưu đãi: lãi đang áp dụng, nếu chưa có thì mức người dùng đã ghi cho ngày sắp tới
+ * (thường là thông báo lãi mới khi hết ưu đãi). Dùng cho các màn thử, so sánh, báo cáo khi khoản vay còn trong ưu đãi.
+ */
+export function planningFloatRate(loan: Loan, today: string): CurrentRate | null {
+  const cr = currentFloatRate(loan, today)
+  if (cr) return cr
+  const upc = upcomingRate(loan, today)
+  return upc ? { rate: upc.rate, source: 'log', effectiveOn: upc.effectiveOn, fromOffer: upc.fromOffer } : null
+}
+
 /** Khoản vay đang chạy và đủ dữ liệu để lập lịch trả nợ. */
 export function isTrackable(loan: Loan, today: string): boolean {
   const s = loanState(loan, today)

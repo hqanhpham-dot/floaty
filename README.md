@@ -83,7 +83,7 @@ Muốn thử AI trên máy: `npx vercel dev` với `GEMINI_API_KEY` trong `.env.
 | Tên | Bắt buộc | Ý nghĩa |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Không | Bật đọc ảnh hợp đồng. Thiếu thì app vẫn chạy đủ, chỉ phần AI báo "chưa bật". |
-| `GEMINI_MODEL` | Không | Mặc định `gemini-3.8-flash`. |
+| `GEMINI_MODEL` | Không | Mặc định thử `gemini-3.6-flash`, nếu model không còn (404) thì `gemini-3.5-flash-lite`. Cả hai có gói miễn phí của Gemini API (kiểm 14/12/2026). |
 
 ## Kiểm thử
 

@@ -6,14 +6,14 @@ import { fmtVN } from '../domain/dates'
 import { dong, money, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Top, NeedBasics } from '../ui/parts'
-import { currentFloatRate, loanNow, upcomingRate } from '../domain/forecast'
+import { planningFloatRate, loanNow, upcomingRate } from '../domain/forecast'
 
 const tr = (v: number) => `${(v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}tr`
 
 export function ScheduleScreen({ loan }: { loan: Loan }) {
   const { today } = useStore()
   const [all, setAll] = useState(false)
-  const fr = currentFloatRate(loan, today)
+  const fr = planningFloatRate(loan, today)
   const [tryText, setTryText] = useState('')
   if (!canSchedule(loan))
     return (

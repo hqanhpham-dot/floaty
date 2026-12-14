@@ -256,7 +256,7 @@ details.more { margin-top: 10px; }
 details.more summary { cursor: pointer; font-weight: 800; color: var(--tomato); font-size: 14.5px; padding: 6px 2px; }
 .lbl { margin-bottom: 8px; }
 .srcmark { font-size: 10px; font-weight: 900; color: var(--mute); margin-left: 3px; }
-dl.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14.5px; margin: 12px 0 0; }
+dl.kv { display: grid; grid-template-columns: minmax(112px, 42%) 1fr; gap: 6px 12px; font-size: 14.5px; margin: 12px 0 0; }
 dl.kv dt { color: var(--ink2); }
 dl.kv dd { margin: 0; font-weight: 900; text-align: right; }
 details.clause { display: block; }
