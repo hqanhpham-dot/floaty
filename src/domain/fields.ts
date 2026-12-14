@@ -13,28 +13,28 @@ export interface FieldMeta {
 }
 
 export const FIELDS: FieldMeta[] = [
-  { key: 'principal', label: 'Số tiền vay', group: 'basic', checklist: false, question: 'Số tiền giải ngân chính xác là bao nhiêu?' },
-  { key: 'disbursedOn', label: 'Ngày giải ngân', group: 'basic', checklist: false, question: 'Khoản vay được giải ngân ngày nào?' },
-  { key: 'termMonths', label: 'Thời hạn vay', group: 'basic', checklist: false, question: 'Thời hạn vay là bao nhiêu tháng?' },
-  { key: 'method', label: 'Cách trả nợ', group: 'basic', checklist: true, question: 'Khoản vay trả theo gốc đều (lãi trên dư nợ giảm dần) hay trả đều mỗi kỳ?' },
-  { key: 'promo', label: 'Lãi và thời gian ưu đãi', group: 'promo', checklist: true, question: 'Lãi ưu đãi bao nhiêu, áp dụng mấy tháng, tính từ ngày nào?' },
-  { key: 'baseRate', label: 'Lãi cơ sở', group: 'float', checklist: true, question: 'Lãi cơ sở dùng để tính khoản vay của tôi tên là gì, hiện bằng bao nhiêu, công bố ở đâu?' },
-  { key: 'margin', label: 'Biên độ', group: 'float', checklist: true, question: 'Biên độ cộng thêm vào lãi cơ sở sau ưu đãi là bao nhiêu điểm %?' },
-  { key: 'resetEveryMonths', label: 'Chu kỳ điều chỉnh lãi', group: 'float', checklist: true, question: 'Sau ưu đãi, lãi được điều chỉnh mấy tháng một lần, vào ngày nào?' },
-  { key: 'floorRate', label: 'Lãi sàn', group: 'float', checklist: true, question: 'Hợp đồng có lãi tối thiểu (lãi sàn) không? Nếu có thì tính thế nào?' },
-  { key: 'prepayFees', label: 'Phí trả nợ trước hạn', group: 'fees', checklist: true, question: 'Phí trả nợ trước hạn theo từng năm là bao nhiêu %, tính trên số tiền trả trước hay dư nợ?' },
-  { key: 'otherCloseFees', label: 'Phí khác khi tất toán', group: 'fees', checklist: true, question: 'Khi tất toán trước hạn, ngoài phí trả trước còn khoản phí nào khác (giải chấp, xoá đăng ký thế chấp)?' },
-  { key: 'insurance', label: 'Điều kiện bảo hiểm', group: 'insurance', checklist: true, question: 'Khoản vay có bắt buộc mua bảo hiểm không? Nếu tôi tự mua ở nơi khác thì lãi có bị cộng thêm không, bao nhiêu?' },
-  { key: 'monthlyIncome', label: 'Thu nhập mỗi tháng', group: 'you', checklist: false, question: '' },
+  { key: 'principal', label: 'Loan amount', group: 'basic', checklist: false, question: 'What is the exact amount disbursed?' },
+  { key: 'disbursedOn', label: 'Disbursement date', group: 'basic', checklist: false, question: 'On what date was the loan disbursed?' },
+  { key: 'termMonths', label: 'Loan term', group: 'basic', checklist: false, question: 'How many months is the loan term?' },
+  { key: 'method', label: 'Repayment method', group: 'basic', checklist: true, question: 'Is the loan repaid with equal principal (interest on the reducing balance) or equal monthly payments?' },
+  { key: 'promo', label: 'Promo rate and period', group: 'promo', checklist: true, question: 'What is the promo rate, for how many months, starting from which date?' },
+  { key: 'baseRate', label: 'Base rate', group: 'float', checklist: true, question: 'What is the name of the base rate used for my loan, what is it now, and where is it published?' },
+  { key: 'margin', label: 'Margin', group: 'float', checklist: true, question: 'How many percentage points are added to the base rate after the promo?' },
+  { key: 'resetEveryMonths', label: 'Rate reset period', group: 'float', checklist: true, question: 'After the promo, how often is the rate reset, and on what date?' },
+  { key: 'floorRate', label: 'Floor rate', group: 'float', checklist: true, question: 'Does the contract have a minimum (floor) rate? If so, how is it set?' },
+  { key: 'prepayFees', label: 'Prepayment fees', group: 'fees', checklist: true, question: 'What is the prepayment fee in each year, as a %, and is it charged on the amount prepaid or on the balance?' },
+  { key: 'otherCloseFees', label: 'Other payoff fees', group: 'fees', checklist: true, question: 'When paying off early, are there fees besides the prepayment fee (collateral release, mortgage deregistration)?' },
+  { key: 'insurance', label: 'Insurance terms', group: 'insurance', checklist: true, question: 'Is insurance required for this loan? If I buy it elsewhere, is anything added to my rate, and how much?' },
+  { key: 'monthlyIncome', label: 'Monthly income', group: 'you', checklist: false, question: '' },
 ]
 
 export const FIELD_BY_KEY = Object.fromEntries(FIELDS.map((f) => [f.key, f])) as Record<FieldKey, FieldMeta>
 
 export const STATUS_LABEL: Record<FieldStatus, string> = {
-  empty: 'Chưa nhập',
-  ai: 'AI đề xuất',
-  confirmed: 'Đã kiểm',
-  not_in_contract: 'Hợp đồng không ghi',
+  empty: 'Not entered',
+  ai: 'AI suggested',
+  confirmed: 'Checked',
+  not_in_contract: 'Not in contract',
 }
 
 export function emptyFields(): Record<FieldKey, FieldStatus> {
@@ -68,11 +68,11 @@ export function canFormula(loan: Loan): boolean {
 export type LoanState = 'draft' | 'unsigned' | 'promo' | 'floating' | 'settled'
 
 export const STATE_LABEL: Record<LoanState, string> = {
-  draft: 'Nháp',
-  unsigned: 'Chưa giải ngân',
-  promo: 'Đang ưu đãi',
-  floating: 'Đang thả nổi',
-  settled: 'Đã tất toán',
+  draft: 'Draft',
+  unsigned: 'Not disbursed',
+  promo: 'Promo rate',
+  floating: 'Floating rate',
+  settled: 'Paid off',
 }
 
 export function loanState(loan: Loan, today: string): LoanState {
@@ -87,5 +87,5 @@ export function checklistItems(loan: Loan) {
 }
 
 /** Tên nguồn của một con số, dùng giống nhau trên mọi màn hình. */
-export const SOURCE_NAME: Record<Source, string> = { contract: 'Theo hợp đồng', bank: 'Ngân hàng báo', self: 'Bạn tự nhập' }
-export const ESTIMATE_NAME = 'Floaty ước tính'
+export const SOURCE_NAME: Record<Source, string> = { contract: 'From contract', bank: 'Bank told you', self: 'You entered' }
+export const ESTIMATE_NAME = 'Floaty estimate'

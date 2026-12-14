@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../App'
-import { addMonths, fmtVN } from '../domain/dates'
+import { MON, addMonths, fmtVN } from '../domain/dates'
 import { periodsDue, promoMonths } from '../domain/calc'
 import { bankBalanceCheck, bankBalanceNote, loanNow, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 import { ACTION_TAG, loanActions } from '../domain/actions'
@@ -16,7 +16,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
   const { today, remove, withUndo } = useStore()
   const acts = loanActions(loan, today)
   const setSettled = (v: boolean) =>
-    withUndo(v ? 'Đã đánh dấu tất toán' : 'Đã bỏ đánh dấu tất toán', (d) => ({ ...d, loans: d.loans.map((l) => (l.id === loan.id ? { ...l, settled: v } : l)) }))
+    withUndo(v ? 'Marked as paid off' : 'Unmarked as paid off', (d) => ({ ...d, loans: d.loans.map((l) => (l.id === loan.id ? { ...l, settled: v } : l)) }))
   const [confirmDel, setConfirmDel] = useState(false)
   const s = loanState(loan, today)
   const items = checklistItems(loan)
@@ -38,11 +38,11 @@ export function LoanHome({ loan }: { loan: Loan }) {
 
   return (
     <>
-      <Top back="#/" where={loan.isSample ? 'Khoản vay mẫu' : 'Khoản vay'} />
+      <Top back="#/" where={loan.isSample ? 'Sample loan' : 'Loan'} />
       <h1>{loan.name}</h1>
       {loan.isSample && SAMPLE_NOTE[loan.id] && (
         <details className="card" style={{ background: 'var(--sky-s)', boxShadow: 'none' }}>
-          <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Khoản vay mẫu này lấy từ đâu?</summary>
+          <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Where does this sample loan come from?</summary>
           <p className="hint">{SAMPLE_NOTE[loan.id]}</p>
         </details>
       )}
@@ -51,42 +51,42 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <span className="tag">{STATE_LABEL[s]}</span>
         {s === 'draft' && (
           <>
-            <h3>Còn thiếu vài con số</h3>
-            <p>Floaty cần thêm {missingMin.map((k) => FIELD_BY_KEY[k].label.toLowerCase()).join(', ')} để bắt đầu tính.</p>
+            <h3>A few numbers missing</h3>
+            <p>Floaty needs the {missingMin.map((k) => FIELD_BY_KEY[k].label.toLowerCase()).join(', ')} to start.</p>
           </>
         )}
         {(s === 'promo' || s === 'unsigned') && ok && (
           <>
-            <h3>{s === 'promo' ? `Hết ưu đãi ngày ${fmtVN(promoEnd)}` : `Ưu đãi ${promoMonths(loan)} tháng đầu`}</h3>
+            <h3>{s === 'promo' ? `Promo ends ${fmtVN(promoEnd)}` : `Promo rate for the first ${promoMonths(loan)} months`}</h3>
             {firstFloat && fr ? (
               <>
                 <p className="num">
                   {money(firstFloat.payment)}
-                  <small>tháng đầu sau ưu đãi, ước tính</small>
+                  <small>first month after the promo, estimated</small>
                 </p>
                 <p>
-                  Tính với lãi sau ưu đãi {pct(fr.rate)} ({fr.source === 'formula' ? 'tính theo công thức trong hợp đồng' : fr.fromOffer ? 'mức ngân hàng chào khi bạn so gói vay' : `mức bạn đã ghi, áp dụng từ ${fmtVN(fr.effectiveOn!)}`}). Bây giờ bạn trả khoảng{' '}
-                  {nextRow ? money(nextRow.payment) : '—'} mỗi kỳ.
+                  At a post-promo rate of {pct(fr.rate)} ({fr.source === 'formula' ? 'from the contract formula' : fr.fromOffer ? 'as offered when you compared loans' : `the rate you logged, effective ${fmtVN(fr.effectiveOn!)}`}). You now pay about{' '}
+                  {nextRow ? money(nextRow.payment) : '—'} per payment.
                 </p>
               </>
             ) : (
-              <p>Khi có lãi cơ sở và biên độ trong hợp đồng, Floaty tính được tiền trả sau ưu đãi. Chưa có thì bạn thử vài mức lãi ở mục “Thử lãi lên xuống”.</p>
+              <p>With the base rate and margin from your contract, Floaty can estimate post-promo payments. Until then, try a few rates under “Try rate changes”.</p>
             )}
           </>
         )}
         {s === 'floating' && ok && (
           <>
-            <h3>{fr ? `Lãi hiện tại: ${pct(fr.rate)}` : 'Đã hết ưu đãi'}</h3>
+            <h3>{fr ? `Current rate: ${pct(fr.rate)}` : 'Promo has ended'}</h3>
             {nextRow && fr && (
               <p className="num">
                 {money(nextRow.payment)}
-                <small>kỳ tới, {fmtVN(nextRow.date)}, ước tính</small>
+                <small>next payment, {fmtVN(nextRow.date)}, estimated</small>
               </p>
             )}
-            <p>{fr?.source === 'log' ? (fr.fromOffer ? 'Đây là mức ngân hàng chào lúc bạn chọn gói vay. Khi nhận thông báo lãi thật, bạn ghi lại để Floaty tính đúng hơn.' : 'Theo mức lãi bạn ghi gần nhất.') : fr ? 'Tính theo công thức trong hợp đồng. Khi ngân hàng báo lãi mới, bạn ghi lại để so.' : 'Khi ngân hàng báo lãi mới, bạn ghi lại để Floaty tính tiếp.'}</p>
+            <p>{fr?.source === 'log' ? (fr.fromOffer ? 'This is the rate the bank offered when you chose the loan. When you get a real rate notice, log it so Floaty is more accurate.' : 'Based on the rate you logged most recently.') : fr ? 'From the contract formula. When your bank announces a new rate, log it to compare.' : 'When your bank announces a new rate, log it so Floaty can continue.'}</p>
           </>
         )}
-        {s === 'settled' && <h3>Khoản vay đã tất toán</h3>}
+        {s === 'settled' && <h3>This loan is paid off</h3>}
         {s === 'draft' && (
           <div style={{ position: 'absolute', right: -8, bottom: -14 }}>
             <Mascot size={92} mood="think" />
@@ -95,21 +95,21 @@ export function LoanHome({ loan }: { loan: Loan }) {
       </section>
 
       {now && (s === 'promo' || s === 'floating') && (
-        <section className="card status-strip" aria-label="Tình hình khoản vay">
+        <section className="card status-strip" aria-label="Loan status">
           <div className="kv2">
             <span>
-              <small>Dư nợ theo lịch</small>
+              <small>Scheduled balance</small>
               <b>{money(now.balance)}</b>
             </span>
             <span>
-              <small>Kỳ trả tới{nextRow ? `, ${fmtVN(nextRow.date)}` : ''}</small>
-              <b>{nextRow ? money(nextRow.payment) : 'Chưa biết'}</b>
+              <small>Next payment{nextRow ? `, ${fmtVN(nextRow.date)}` : ''}</small>
+              <b>{nextRow ? money(nextRow.payment) : 'Unknown'}</b>
             </span>
           </div>
           <p className="hint" style={{ margin: '8px 0 0' }}>
             {paidAssumption(paidStatus(loan, today))}{' '}
             <a className="link" href={`${base}/da-tra`}>
-              {loan.payments.length ? 'Xem các lần trả' : 'Ghi lần trả'}
+              {loan.payments.length ? 'See payments' : 'Log a payment'}
             </a>
           </p>
           {bb && (
@@ -122,7 +122,7 @@ export function LoanHome({ loan }: { loan: Loan }) {
 
       {s === 'draft' && (
         <a className="btn" href={`${base}/nhap/0`}>
-          Nhập tiếp
+          Continue
         </a>
       )}
 
@@ -144,143 +144,143 @@ export function LoanHome({ loan }: { loan: Loan }) {
         <a className="row" href={`${base}/moc`} style={{ textDecoration: 'none' }}>
           <span className="date" style={{ background: 'var(--butter-s)' }}>
             <b>{nextMs.date.slice(8)}</b>
-            <span>th {Number(nextMs.date.slice(5, 7))}</span>
+            <span>{MON[Number(nextMs.date.slice(5, 7)) - 1]}</span>
           </span>
           <span>
-            <b style={{ fontWeight: 900 }}>Mốc tới: {nextMs.title}</b>
+            <b style={{ fontWeight: 900 }}>Next date: {nextMs.title}</b>
             <small>{nextMs.detail}</small>
           </span>
         </a>
       )}
 
       <section className="grp" aria-labelledby="g-hieu">
-        <h2 id="g-hieu">1. Hiểu khoản vay</h2>
-        <p className="hint">Hợp đồng nói gì, khoản vay đang ổn tới đâu.</p>
+        <h2 id="g-hieu">1. Understand your loan</h2>
+        <p className="hint">What the contract says and how the loan is doing.</p>
         <div className="grid2">
         <a className="tile" href={`${base}/bao-cao`}>
           <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>▤</i>
-          <b>Tóm tắt khoản vay</b>
-          <span>Điểm chính, in hoặc lưu PDF</span>
+          <b>Loan summary</b>
+          <span>Key points, print or save as PDF</span>
         </a>
         <a className="tile" href={`${base}/kiem`}>
           <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>✓</i>
-          <b>Kiểm hợp đồng</b>
+          <b>Contract check</b>
           <span>
-            {clear}/{items.length} điều khoản đã rõ{gaps.length ? `, ${gaps.length} điều cần hỏi lại` : ''}
+            {clear}/{items.length} terms clear{gaps.length ? `, ${gaps.length} to ask about` : ''}
           </span>
         </a>
         <a className="tile" href={`${base}/suc-khoe`}>
           <i aria-hidden="true" style={{ background: 'var(--good-s)' }}>♥</i>
-          <b>Sức khoẻ khoản vay</b>
-          <span>Năm điều nên để mắt tới</span>
+          <b>Loan health check</b>
+          <span>Five things worth watching</span>
         </a>
         </div>
       </section>
       <section className="grp" aria-labelledby="g-theo-doi">
-        <h2 id="g-theo-doi">2. Theo dõi hằng tháng</h2>
-        <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
+        <h2 id="g-theo-doi">2. Track it monthly</h2>
+        <p className="hint">Payments, key dates and what has changed.</p>
         <div className="grid2">
         {(s === 'promo' || s === 'floating') && (
           <a className="tile" href={`${base}/thang-nay`}>
             <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>✓</i>
-            <b>Kiểm tra tháng này</b>
-            <span>{loan.lastCheckIn ? `Lần trước ${fmtVN(loan.lastCheckIn)}` : 'Lãi, lần trả, dư nợ'}</span>
+            <b>This month's check-in</b>
+            <span>{loan.lastCheckIn ? `Last time ${fmtVN(loan.lastCheckIn)}` : 'Rate, payment, balance'}</span>
           </a>
         )}
         <a className="tile" href={`${base}/da-tra`}>
           <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>₫</i>
-          <b>Các lần trả</b>
-          <span>{loan.payments.length ? `${loan.payments.length} lần đã ghi` : 'Ghi lại sau mỗi lần trả'}</span>
+          <b>Payments</b>
+          <span>{loan.payments.length ? `${loan.payments.length} logged` : 'Log each payment you make'}</span>
         </a>
         <a className="tile" href={`${base}/lich-tra`}>
           <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
-          <b>Lịch trả nợ</b>
-          <span>Từng kỳ, từng đồng</span>
+          <b>Repayment schedule</b>
+          <span>Every payment, to the dong</span>
         </a>
         <a className="tile" href={`${base}/moc`}>
           <i aria-hidden="true" style={{ background: 'var(--lilac-s)' }}>◷</i>
-          <b>Mốc và nhắc</b>
-          <span>Thêm vào lịch điện thoại</span>
+          <b>Dates and reminders</b>
+          <span>Add to your phone calendar</span>
         </a>
         <a className="tile" href={`${base}/lai-moi`}>
           <i aria-hidden="true" style={{ background: 'var(--coral-s)' }}>%</i>
-          <b>Lãi mới</b>
-          <span>{loan.rateLog.length ? `${loan.rateLog.length} lần ghi` : 'Ghi khi ngân hàng báo đổi lãi'}</span>
+          <b>New rate</b>
+          <span>{loan.rateLog.length ? `${loan.rateLog.length} logged` : 'Log when your bank changes the rate'}</span>
         </a>
         <a className="tile" href={`${base}/lich-su`}>
           <i aria-hidden="true" style={{ background: 'var(--unk-s)' }}>↺</i>
-          <b>Lịch sử sửa</b>
-          <span>{loan.history.length ? `${loan.history.length} thay đổi` : 'Chưa có thay đổi'}</span>
+          <b>Edit history</b>
+          <span>{loan.history.length ? `${loan.history.length} changes` : 'No changes yet'}</span>
         </a>
         </div>
       </section>
       <section className="grp" aria-labelledby="g-quyet-dinh">
-        <h2 id="g-quyet-dinh">3. Thử trước khi quyết</h2>
-        <p className="hint">Xem trước kết quả. Không có gì thay đổi thật cho tới khi bạn làm với ngân hàng.</p>
+        <h2 id="g-quyet-dinh">3. Try before you decide</h2>
+        <p className="hint">Preview outcomes. Nothing really changes until you act with your bank.</p>
         <div className="grid2">
         <a className="tile" href={`${base}/kich-ban`}>
           <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>≈</i>
-          <b>Thử lãi lên xuống</b>
-          <span>Tiền trả mỗi tháng nếu lãi lên</span>
+          <b>Try rate changes</b>
+          <span>Monthly payment if rates rise</span>
         </a>
         <a className="tile" href={`${base}/tra-them`}>
           <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>+</i>
-          <b>Nếu trả thêm gốc</b>
-          <span>Bớt bao nhiêu lãi, xong sớm bao lâu</span>
+          <b>If you pay extra principal</b>
+          <span>Interest saved, how much sooner you finish</span>
         </a>
         <a className="tile" href={`${base}/so-sanh`}>
           <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>⇄</i>
-          <b>Giữ, trả bớt hay chuyển</b>
-          <span>So ba cách, đã tính phí</span>
+          <b>Keep, prepay or refinance</b>
+          <span>Three options compared, fees included</span>
         </a>
         </div>
       </section>
 
       {s !== 'draft' && (
         <details className="card srcs">
-          <summary>Các con số này lấy từ đâu?</summary>
+          <summary>Where do these numbers come from?</summary>
           <dl>
             {FIELDS.filter((f) => f.group !== 'you' && loan.fields[f.key] === 'confirmed').map((f) => (
               <div key={f.key}>
                 <dt>{f.label}</dt>
                 <dd>
-                  {valueText(loan, f.key)} <span className="srcname">{loan.isSample ? 'Số mẫu, xem nguồn ở đầu trang' : loan.sources[f.key] ? SOURCE_NAME[loan.sources[f.key]!] : 'Bạn tự nhập'}</span>
+                  {valueText(loan, f.key)} <span className="srcname">{loan.isSample ? 'Sample figure, see the source at the top' : loan.sources[f.key] ? SOURCE_NAME[loan.sources[f.key]!] : 'You entered'}</span>
                 </dd>
               </div>
             ))}
             {loan.upfrontFees != null && (
               <div>
-                <dt>Chi phí một lần</dt>
+                <dt>One-off costs</dt>
                 <dd>{money(loan.upfrontFees)}</dd>
               </div>
             )}
           </dl>
-          {gaps.length > 0 && <p className="hint">Bạn chưa kiểm: {gaps.map((f) => f.label.toLowerCase()).join(', ')}. Hãy đối chiếu với hợp đồng trước khi dựa vào kết quả.</p>}
-          <p className="hint">Tiền trả mỗi kỳ, dư nợ và tổng lãi trong app là số Floaty ước tính từ các ô trên, không phải số ngân hàng xác nhận.</p>
+          {gaps.length > 0 && <p className="hint">Not checked yet: {gaps.map((f) => f.label.toLowerCase()).join(', ')}. Check these against your contract before relying on the results.</p>}
+          <p className="hint">Payments, balances and total interest in the app are Floaty's estimates from the fields above, not figures confirmed by your bank.</p>
         </details>
       )}
 
       <a className="btn sec" href={`${base}/nhap/0`}>
-        Sửa thông tin khoản vay
+        Edit loan details
       </a>
       {s !== 'draft' && s !== 'settled' && (
         <button className="btn sec" onClick={() => setSettled(true)}>
-          Đánh dấu đã tất toán
+          Mark as paid off
         </button>
       )}
       {s === 'settled' && (
         <button className="btn sec" onClick={() => setSettled(false)}>
-          Bỏ đánh dấu tất toán
+          Unmark as paid off
         </button>
       )}
       {!confirmDel ? (
         <button className="link" style={{ margin: '18px 4px 0', color: 'var(--mute)' }} onClick={() => setConfirmDel(true)}>
-          Xoá khoản vay này khỏi máy
+          Delete this loan from this device
         </button>
       ) : (
         <div className="warn-box">
-          <b>Xoá “{loan.name}”?</b>
-          <p>Sau khi xoá, bạn có 8 giây để hoàn tác.</p>
+          <b>Delete “{loan.name}”?</b>
+          <p>After deleting, you have 8 seconds to undo.</p>
           <div className="acts">
             <button
               className="chip on"
@@ -289,10 +289,10 @@ export function LoanHome({ loan }: { loan: Loan }) {
                 window.location.hash = '#/'
               }}
             >
-              Xoá
+              Delete
             </button>
             <button className="chip" onClick={() => setConfirmDel(false)}>
-              Giữ lại
+              Keep
             </button>
           </div>
         </div>
