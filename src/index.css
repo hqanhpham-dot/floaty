@@ -349,3 +349,10 @@ table.sch td .note-cell { white-space: normal; max-width: 140px; }
 @media (min-width: 1280px) {
   #root { max-width: 860px; margin-left: max(260px, calc(50% - 430px + 110px)); }
 }
+
+/* Trang đầu: ví dụ trước và sau ưu đãi */
+.ex-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 6px; }
+.ex-row dt { font-size: 13px; color: var(--mute); font-weight: 800; }
+.ex-row dd { margin: 2px 0 0; font-size: 22px; font-weight: 900; line-height: 1.2; }
+.ex-row dd small { display: block; font-size: 13px; font-weight: 700; color: var(--mute); }
+.ex-row dd.up { color: var(--tomato); }
