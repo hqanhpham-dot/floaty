@@ -57,12 +57,13 @@ const T = {
     data: [
       'Không cần tài khoản. Không cần tên, số điện thoại, số tài khoản hay số hợp đồng.',
       'Mọi số bạn nhập chỉ nằm trong trình duyệt trên máy này. Floaty không có máy chủ lưu khoản vay.',
-      'Xoá dữ liệu trình duyệt là mất. Hãy tải file sao lưu trong mục Data để giữ hoặc chuyển sang máy khác.',
+      'Xoá dữ liệu trình duyệt là mất. Hãy xuất file sao lưu trong mục Data (Export backup file) để giữ hoặc chuyển sang máy khác.',
       'Floaty không kết nối với ngân hàng nào.',
     ],
     notBank: 'Floaty không phải ngân hàng. Floaty không cho vay, không giới thiệu khoản vay và không nhận tiền từ ngân hàng nào. Mọi con số là ước tính để bạn hiểu và chuẩn bị, không phải lời khuyên tài chính. Trước khi trả trước hạn hoặc chuyển ngân hàng, hãy hỏi ngân hàng con số chính xác.',
     appNote: 'Các màn hình bên trong app hiện bằng tiếng Anh.',
     about: 'Floaty làm gì và không làm gì',
+    terms: 'Điều khoản và liên hệ',
     switchTo: 'English',
   },
   en: {
@@ -87,12 +88,13 @@ const T = {
     data: [
       'No account needed. Floaty never asks for your name, phone number, account number or contract number.',
       'Everything you enter stays in this browser on this device. Floaty has no server that stores loans.',
-      'Clearing browser data deletes it. Download a backup file under Data to keep it or move devices.',
+      'Clearing browser data deletes it. Use Export backup file under Data to keep it or move devices.',
       'Floaty doesn’t connect to any bank.',
     ],
     notBank: 'Floaty is not a bank. It doesn’t lend, refer loans or take money from any bank. Every figure is an estimate to help you understand and prepare, not financial advice. Before you prepay or switch banks, ask your bank for the exact figures.',
     appNote: '',
     about: 'What Floaty does and doesn’t do',
+    terms: 'Terms and contact',
     switchTo: 'Tiếng Việt',
   },
 }
@@ -186,6 +188,9 @@ export function Landing() {
       {t.appNote && <p className="note">{t.appNote}</p>}
       <p className="note">
         <a href="#/ve-floaty">{t.about}</a>
+      </p>
+      <p className="note">
+        <a href="#/dieu-khoan">{t.terms}</a>
       </p>
     </div>
   )

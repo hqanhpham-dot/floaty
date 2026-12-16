@@ -32,6 +32,9 @@ await go(p, '#/')
 ok(await seen(p, 'text=Work it out for my loan'), 'trang đầu: nhớ lựa chọn ngôn ngữ')
 await p.click('button:has-text("Tiếng Việt")')
 ok(await seen(p, 'text=Lãi sau ưu đãi lấy từ đâu'), 'trang đầu: giải thích lãi sau ưu đãi')
+await p.click('text=Điều khoản và liên hệ')
+ok(await seen(p, 'text=Terms and contact') && (await p.locator('a[href="https://github.com/hqanhpham-dot/floaty/issues"]').count()) > 0, 'điều khoản: có liên hệ qua GitHub')
+await go(p, '#/')
 
 // 2. Nhập nhanh, bấm tạo khi thiếu ô thì báo lỗi
 await p.click('text=Tính cho khoản vay của tôi')
