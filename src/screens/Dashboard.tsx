@@ -8,8 +8,9 @@ import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, p
 import { money, pct, plural } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
-import { LevelPill, Mascot, Term } from '../ui/parts'
+import { LevelPill, Term } from '../ui/parts'
 import { KindIcon } from './Home'
+import { Landing } from './Landing'
 
 function oneLine(l: Loan, today: string): string {
   const s = loanState(l, today)
@@ -75,49 +76,9 @@ function SampleTour() {
   )
 }
 
-function Empty() {
-  const { loadSamples } = useStore()
-  return (
-    <div className="hero">
-      <Mascot size={140} />
-      <h1>When your promo rate ends, what will you pay each month?</h1>
-      <p className="lead">
-        Many home and car loans in Vietnam have a low rate only for the first months or years. Then the rate floats and monthly payments can jump by millions of dong. Floaty helps you
-        see that number ahead of time, track it month by month and understand your contract.
-      </p>
-      <div className="list" style={{ textAlign: 'left', marginTop: 8 }}>
-        <a className="li" href="#/them/nhanh/nha">
-          <span style={{ flex: 1 }}>
-            <b>Quick entry: 6 numbers</b>
-            <p>Amount, term, promo rate, disbursement date. About 1 minute; add the rest later.</p>
-          </span>
-        </a>
-        <a className="li" href="#/them">
-          <span style={{ flex: 1 }}>
-            <b>See AI read a sample contract</b>
-            <p>A demo of how the AI reads a contract and quotes each line. Real contracts aren't accepted.</p>
-          </span>
-        </a>
-        <a className="li" href="#/goi-vay">
-          <span style={{ flex: 1 }}>
-            <b>Not borrowed yet, comparing offers</b>
-            <p>Put offers side by side to see the monthly payment and the cost over the full term.</p>
-          </span>
-        </a>
-      </div>
-      <button className="btn sec" onClick={loadSamples}>
-        Try it with sample data
-      </button>
-      <p className="note" style={{ textAlign: 'center' }}>
-        No account needed. Data stays in this browser on this device. Floaty doesn't connect to any bank. <a href="#/ve-floaty">What Floaty does and doesn't do</a>
-      </p>
-    </div>
-  )
-}
-
 export function Dashboard() {
   const { loans, profile, today } = useStore()
-  if (loans.length === 0) return <Empty />
+  if (loans.length === 0) return <Landing />
 
   const ov = overview(loans, today)
   const actions = allActions(loans, today)
