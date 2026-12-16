@@ -1,6 +1,6 @@
 # Floaty: tiến độ chuẩn bị ra mắt
 
-Cập nhật: 14/12/2026. File này để tiếp tục công việc mà không làm lại phần đã xong.
+Cập nhật: 16/12/2026. File này để tiếp tục công việc mà không làm lại phần đã xong.
 
 ## Đã xong (trước brief "Autonomous end-to-end", đã lên production)
 - Sprint 1–3 (PR 1–3): sửa các lỗi tính P0, CI, ghi lần trả, thử trả thêm, tóm tắt/in PDF.
@@ -72,11 +72,17 @@ P1, trải nghiệm:
 - Hợp đồng mẫu (ảnh và câu trích) vẽ lại bằng tiếng Anh; prompt Gemini viết bằng tiếng Anh, vẫn trích nguyên văn theo ngôn ngữ của hợp đồng.
 - Thống nhất thuật ngữ: "post-promo rate", nguồn "From the contract / From the bank / Entered by you", "Keep, prepay or refinance?". Số nhiều đúng khi bằng 1 (`plural`). Tên file tải về: floaty-backup-*.json, floaty-*-loan-reminders.ics.
 
+## Rà soát chỉ đọc, 16/12/2026
+- `main` = `46618cc` (PR 20). Cả 20 PR đã squash-merge; nội dung đầu mỗi nhánh (`polish`, `floaty-portfolio-ready`, `floaty-round-3`, `floaty-prelaunch`...) trùng khớp với commit tương ứng trên `main`. Không nhánh nào còn việc chưa merge; các mục ghi "nhánh ..." ở trên là lịch sử.
+- URL chính: https://floaty-ibow.vercel.app (project Vercel `floaty-ibow`, có khoá Gemini).
+- https://floaty-seven.vercel.app là project Vercel trùng `floaty`, build cùng `main` nhưng không có khoá Gemini nên AI đọc hợp đồng báo `not_configured`. Không dùng link này.
+- Kiểm: vitest 183, lint 0 lỗi (11 cảnh báo), build ra đúng bundle đang chạy production (`index-BjNVYNyr.js`). Vercel: không có lỗi runtime trong 7 ngày.
+
 ## Còn lại / vấn đề đã biết
 - Chưa thử với người dùng thật trên điện thoại thật; nhân vật lấy từ báo chí.
 - Dư nợ vẫn là "theo lịch"; dư nợ ngân hàng báo chỉ để đối chiếu (thiếu quy tắc trừ nợ của từng ngân hàng để tính lại).
 - Giới hạn lượt AI theo máy là giới hạn mềm; giới hạn cứng là hạn mức miễn phí của Gemini.
-- Project Vercel trùng `floaty` cần chủ tài khoản xoá.
+- Project Vercel trùng `floaty` (floaty-seven, không có khoá AI) cần chủ tài khoản xoá; link About trên GitHub cần đổi sang floaty-ibow.
 
 ## Việc tiếp theo
 - Thử với 3–5 người đang vay thả nổi trên điện thoại thật, ghi lại chỗ họ dừng hoặc hiểu sai.
