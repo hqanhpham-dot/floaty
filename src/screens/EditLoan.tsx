@@ -51,9 +51,9 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       <h1>{TITLES[st]}</h1>
       {photo[loan.id] && st < 5 && (
         <details className="card" open={st === 0}>
-          <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Your photo</summary>
-          <img className="thumb" src={photo[loan.id]} alt="Contract photo for comparison" style={{ marginTop: 10, maxHeight: 360 }} />
-          <p className="hint">The photo only shows while you check; it isn't saved.</p>
+          <summary style={{ fontWeight: 900, cursor: 'pointer' }}>The contract image</summary>
+          <img className="thumb" src={photo[loan.id]} alt="Contract image for comparison" style={{ marginTop: 10, maxHeight: 360 }} />
+          <p className="hint">The image only shows while you check; it isn't saved.</p>
         </details>
       )}
       {aiCount > 0 && (

@@ -42,8 +42,8 @@ export function Settings() {
       <div className="card">
         <b style={{ fontWeight: 900 }}>When AI reads your contract</b>
         <ul className="tips">
-          <li>Only the photo you choose is sent, through Floaty’s server to Google’s Gemini API (outside Vietnam).</li>
-          <li>Floaty does not keep the photo or log its contents. Google handles it under the Gemini API terms; on the free tier, Google may use the content to improve its products.</li>
+          <li>On this demo, the AI reads only Floaty’s sample contracts, sent through Floaty’s server to Google’s Gemini API (outside Vietnam). Real contract photos are refused.</li>
+          <li>Floaty does not keep the image or log its contents. On the free tier, Google may use what is sent to improve its products, which is why real contracts aren’t accepted.</li>
           <li>Numbers the AI reads are only used after you check each field. Any number you correct is recorded in the loan’s edit history.</li>
         </ul>
       </div>
@@ -225,7 +225,7 @@ function InstallHelp() {
         </>
       )}
       <p className="hint">
-        Once installed, Floaty opens even offline. Reading a contract photo with AI still needs a connection. Floaty sends no push notifications and does not connect to banks.
+        Once installed, Floaty opens even offline. Reading the sample contract with AI still needs a connection. Floaty sends no push notifications and does not connect to banks.
       </p>
       <p className="hint">
         On iPhone, Floaty on the Home Screen has its own storage, separate from Safari. If you entered loans in Safari, export a backup above and import it
