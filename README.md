@@ -6,6 +6,8 @@ Floaty is a web app (installable on a phone) for people in Vietnam with a home o
 
 Live: https://floaty-ibow.vercel.app
 
+(floaty-seven.vercel.app is an older duplicate deployment without the AI contract reader. Use the link above.)
+
 Floaty is **not** a bank or a broker. It does not lend, refer loans, connect to bank accounts, or give personal financial advice. Every result is an estimate.
 
 The interface is in English, including the sample contracts and sample data. Amounts are in Vietnamese dong (₫). When the AI reads a user's own contract, it quotes the exact line from the document so the user can check it, so a Vietnamese contract produces Vietnamese quotes. URL paths keep their original slugs (for example `#/vay/:id/lich-tra`) so existing links and saved data keep working.
