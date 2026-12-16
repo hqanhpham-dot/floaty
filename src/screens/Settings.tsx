@@ -155,6 +155,8 @@ export function Settings() {
 
       <p className="hint">
         <a href="#/ve-floaty">What Floaty does, what it doesn’t, and how it calculates</a>
+        <br />
+        <a href="#/dieu-khoan">Terms and contact</a>
       </p>
 
       <section className="sec">

@@ -57,6 +57,9 @@ export function About() {
         </p>
       </section>
 
+      <p className="note">
+        <a href="#/dieu-khoan">Terms and contact</a>
+      </p>
       <p className="note">Floaty is a personal project that shows how I build products. The sample data is built from borrowers' stories in the Vietnamese press and banks' published rates, with sources noted.</p>
     </>
   )
