@@ -26,7 +26,7 @@ People in Vietnam with an existing home or car loan who are close to the end of 
 
 ## Solution
 
-1. **Enter a loan three ways:** six numbers in about a minute, a full six-step form, or a photo of the contract read by Gemini. Each AI-read field shows the quoted text it came from and is not used until the user confirms it.
+1. **Enter a loan three ways:** six numbers in about a minute, a full six-step form, or a demo of Gemini reading a sample contract. Each AI-read field shows the quoted text it came from and is not used until the user confirms it.
 2. **Overview:** next payment, payments in the next 30 days, estimated balance, which loans change rate soon, and a short to-do list.
 3. **Before the rate changes:** try +1/+2/+4 points, record the new rate the bank announces, see a schedule split into principal and interest.
 4. **Decide:** keep, pay down or refinance with fees and insurance counted, extra-principal simulator, side-by-side offer comparison.
@@ -67,6 +67,7 @@ There is no usage data yet. Floaty records a few events (rate recorded, comparis
 
 - **No real users yet.** Next step is 5 moderated sessions with borrowers whose promo ends in the next 6 months, on their own phones.
 - **Base rates are entered by hand.** There is no free, stable public source to pull them from, and I chose not to scrape or guess.
+- **AI reads sample contracts only:** on the free Gemini tier Google may use and review what is sent, so the public site refuses real contract photos (checked on the server). Reading real contracts would need a paid tier and a reviewed privacy notice.
 - **Photo reading is slow:** 14–29 seconds per page on the free Gemini tier in live tests. The waiting screen says so; a faster path would be to resize photos in the browser before upload.
 - **AI rate limit is soft** (in-memory per function instance). A shared free store would make it firm.
 
