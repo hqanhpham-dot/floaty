@@ -142,9 +142,11 @@ await go(p, '#/them')
 ok(await seen(p, 'text=I\'m getting ready to borrow'), 'thêm khoản vay: hỏi đang chuẩn bị hay đã có')
 await p.click('text=I already have a loan')
 await p.click('text=Car')
-await p.click('text=Photograph the contract or loan offer')
+await p.click('text=See AI read a sample contract')
 ok(await seen(p, 'text=Gemini API'), 'thông tin xử lý AI ghi rõ Gemini API')
-await p.click('text=Try the sample contract')
+ok(await seen(p, 'text=Sample contracts only'), 'AI: bản public chỉ đọc hợp đồng mẫu')
+ok((await p.locator('input[type=file]').count()) === 0, 'AI: không có chỗ chọn ảnh hợp đồng thật')
+await p.click('text=Use the prepared reading')
 await p.waitForURL(/nhap\/0/, { timeout: 5000 })
 await p.waitForSelector('.steps')
 ok(await seen(p, 'text=The AI didn\'t find'), 'AI: liệt kê ô AI chưa tìm thấy')
@@ -186,31 +188,37 @@ await p.waitForTimeout(100)
 d = await store(p)
 ok(d.loans.some((l) => l.id === car.id), 'hoàn tác khôi phục khoản vay')
 
-// 9b. Đọc ảnh bằng AI: mọi lỗi đều có câu dễ hiểu, không lưu gì
+// 9b. AI đọc hợp đồng mẫu: gửi đúng ảnh mẫu, mọi lỗi đều có câu dễ hiểu, không lưu gì
 {
   const ap = await page(390, 844, true)
-  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex')
   const cases = [
-    [503, 'photo reading isn\'t switched on'],
-    [429, 'several photos in the last 10 minutes'],
-    [413, 'wrong format or too large'],
+    [503, 'switched on right now'],
+    [429, 'several times in the last 10 minutes'],
     [504, 'took too long'],
     [500, 'The AI hit an error'],
     ['abort', 'couldn\'t be sent'],
   ]
   for (const [st, msg] of cases) {
+    let sent = null
     await ap.unroute('**/api/read').catch(() => {})
-    await ap.route('**/api/read', (r) => (st === 'abort' ? r.abort() : r.fulfill({ status: st, contentType: 'application/json', body: '{}' })))
+    await ap.route('**/api/read', (r) => {
+      sent = r.request().postDataJSON()
+      return st === 'abort' ? r.abort() : r.fulfill({ status: st, contentType: 'application/json', body: '{}' })
+    })
     await go(ap, '#/them/anh/nha')
-    await ap.check('input[type=checkbox]')
-    await ap.setInputFiles('input[type=file]', { name: 'a.png', mimeType: 'image/png', buffer: png })
+    await ap.click('text=Read the sample contract with AI')
     ok(await seen(ap, `text=${msg}`), `AI lỗi ${st}: báo rõ`)
+    ok(sent && sent.mime === 'image/png' && sent.image.length > 1000, `AI lỗi ${st}: đã gửi ảnh mẫu`)
     ok((await store(ap)).loans.length === 0, `AI lỗi ${st}: không tạo khoản vay`)
   }
+  await ap.unroute('**/api/read').catch(() => {})
+  await ap.route('**/api/read', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ fields: { termMonths: { value: 240, quote: 'Term: 240 months' } } }) }),
+  )
   await go(ap, '#/them/anh/nha')
-  await ap.check('input[type=checkbox]')
-  await ap.setInputFiles('input[type=file]', { name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
-  ok(await seen(ap, 'text=can only read JPG, PNG or WebP'), 'AI: file không phải ảnh bị chặn ở máy')
+  await ap.click('text=Read the sample contract with AI')
+  await ap.waitForURL(/nhap\/0/, { timeout: 5000 })
+  ok((await store(ap)).loans.length === 1, 'AI đọc mẫu thành công: tạo khoản vay chờ kiểm')
   await ap.close()
 }
 

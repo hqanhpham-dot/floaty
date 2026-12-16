@@ -198,7 +198,7 @@ export function OfflineBar() {
   if (online) return null
   return (
     <div className="offline" role="status">
-      You're offline. You can still view and edit your loans. Only reading a contract photo with AI needs a connection.
+      You're offline. You can still view and edit your loans. Only the AI sample contract reading needs a connection.
     </div>
   )
 }

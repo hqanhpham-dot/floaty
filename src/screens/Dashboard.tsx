@@ -94,8 +94,8 @@ function Empty() {
         </a>
         <a className="li" href="#/them">
           <span style={{ flex: 1 }}>
-            <b>Photograph your contract for AI to read</b>
-            <p>The AI reads it; you check every number before Floaty uses it.</p>
+            <b>See AI read a sample contract</b>
+            <p>A demo of how the AI reads a contract and quotes each line. Real contracts aren't accepted.</p>
           </span>
         </a>
         <a className="li" href="#/goi-vay">

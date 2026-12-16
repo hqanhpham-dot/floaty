@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FALLBACK_MODELS, hit, LIMIT, POST, resetHits, sameOrigin, WINDOW_MS } from '../api/read'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { FALLBACK_MODELS, hit, isSampleImage, LIMIT, POST, resetHits, SAMPLE_SHA256, sameOrigin, WINDOW_MS } from '../api/read'
 
 // Sprint 1 (P0-8): giới hạn mềm cho chỗ đọc ảnh bằng AI.
 function req(headers: Record<string, string>, body = '{}') {
@@ -49,15 +51,62 @@ describe('đọc ảnh bằng AI: chống lạm dụng', () => {
   })
 })
 
-describe('đọc ảnh bằng AI: chọn model', () => {
-  const h = { origin: 'https://floaty.example', host: 'floaty.example', 'x-real-ip': '7.7.7.7' }
-  const body = JSON.stringify({ image: 'aGVsbG8=', mime: 'image/png' })
+describe('AI only reads the sample contracts on the public site', () => {
+  const h = { origin: 'https://floaty.example', host: 'floaty.example', 'x-real-ip': '6.6.6.6' }
+  const sample = readFileSync('public/mau/hop-dong-xe.png').toString('base64')
   beforeEach(() => {
     resetHits()
     process.env.GEMINI_API_KEY = 'test-key'
   })
   afterEach(() => {
     delete process.env.GEMINI_API_KEY
+    delete process.env.FLOATY_AI_ANY_IMAGE
+    vi.unstubAllGlobals()
+  })
+
+  it('the allow-list matches the sample files exactly', () => {
+    for (const f of ['public/mau/hop-dong-nha.png', 'public/mau/hop-dong-xe.png'])
+      expect(SAMPLE_SHA256.has(createHash('sha256').update(readFileSync(f)).digest('hex'))).toBe(true)
+    expect(isSampleImage(sample)).toBe(true)
+    expect(isSampleImage('aGVsbG8=')).toBe(false)
+  })
+
+  it('any other image gets 403 sample_only and never reaches Gemini', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), new Response('{}')))
+    const r = await POST(req(h, JSON.stringify({ image: 'aGVsbG8=', mime: 'image/jpeg' })))
+    expect(r.status).toBe(403)
+    expect(((await r.json()) as { error: string }).error).toBe('sample_only')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('a sample contract is sent to Gemini', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (u: string) => (calls.push(u), new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }))))
+    const r = await POST(req(h, JSON.stringify({ image: sample, mime: 'image/png' })))
+    expect(r.status).toBe(200)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('FLOATY_AI_ANY_IMAGE=1 lifts the limit (local testing or a paid tier)', async () => {
+    process.env.FLOATY_AI_ANY_IMAGE = '1'
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] })))
+    const r = await POST(req(h, JSON.stringify({ image: 'aGVsbG8=', mime: 'image/png' })))
+    expect(r.status).toBe(200)
+  })
+})
+
+describe('đọc ảnh bằng AI: chọn model', () => {
+  const h = { origin: 'https://floaty.example', host: 'floaty.example', 'x-real-ip': '7.7.7.7' }
+  const body = JSON.stringify({ image: 'aGVsbG8=', mime: 'image/png' })
+  beforeEach(() => {
+    resetHits()
+    process.env.GEMINI_API_KEY = 'test-key'
+    process.env.FLOATY_AI_ANY_IMAGE = '1'
+  })
+  afterEach(() => {
+    delete process.env.GEMINI_API_KEY
+    delete process.env.FLOATY_AI_ANY_IMAGE
     delete process.env.GEMINI_MODEL
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
