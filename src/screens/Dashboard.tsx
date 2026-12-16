@@ -1,4 +1,6 @@
-import { blankProfile } from '../domain/store'
+import { useState } from 'react'
+import { blankProfile, type Saved } from '../domain/store'
+import { backupFileName, backupSnoozedUntil, lastBackupAt, markBackedUp, needsBackup, snoozeBackup } from '../domain/backup'
 import { useStore } from '../App'
 import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { MON, addMonths, fmtMonth, fmtVN } from '../domain/dates'
@@ -8,7 +10,7 @@ import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, p
 import { money, pct, plural } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
-import { LevelPill, Term } from '../ui/parts'
+import { LevelPill, Term, download, useToast } from '../ui/parts'
 import { KindIcon } from './Home'
 import { Landing } from './Landing'
 
@@ -22,6 +24,45 @@ function oneLine(l: Loan, today: string): string {
     return cr?.source === 'log' ? (cr.fromOffer ? `Rate ${pct(cr.rate)}, as offered by the bank` : `Current rate ${pct(cr.rate)}, logged by you`) : 'Promo ended, no new rate logged'
   }
   return 'Paid off'
+}
+
+/** Nhắc sao lưu: hiện khi có khoản vay thật mà chưa sao lưu, hoặc lần cuối đã quá 30 ngày. Bấm là tải file luôn. */
+function BackupCard() {
+  const { loans, offers, profile, events, track } = useStore()
+  const [, bump] = useState(0)
+  const [toast, say] = useToast()
+  const last = lastBackupAt()
+  if (!needsBackup(loans, last, backupSnoozedUntil(), new Date())) return toast
+  const save = () => {
+    const d: Saved = { version: 2, loans, offers, profile, events }
+    try {
+      download(backupFileName(), JSON.stringify(d, null, 2), 'application/json')
+      markBackedUp()
+      track('backup_saved', { via: 'reminder' })
+      say('Backup file saved. Keep it somewhere safe, like your email or cloud drive.')
+    } catch {
+      say('This browser won’t download the file. Try another browser.')
+    }
+    bump((n) => n + 1)
+  }
+  const later = () => {
+    snoozeBackup()
+    bump((n) => n + 1)
+  }
+  return (
+    <section className="card backup-card" aria-labelledby="backup-h">
+      <b id="backup-h" style={{ fontWeight: 900 }}>Back up your data</b>
+      <p className="hint" style={{ margin: '6px 0 10px' }}>
+        Your loans are saved only in this browser. If browser data is cleared, they are gone.{' '}
+        {last ? `Your last backup was on ${fmtVN(last.slice(0, 10))}.` : 'You have not saved a backup yet.'}
+      </p>
+      <div className="acts">
+        <button className="btn sec" onClick={save}>Save backup file</button>
+        <button className="chip" onClick={later}>Not now</button>
+      </div>
+      {toast}
+    </section>
+  )
 }
 
 const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high: 'high', watch: 'watch', info: 'info' }
@@ -140,6 +181,7 @@ export function Dashboard() {
         </p>
       )}
 
+      <BackupCard />
       {isSample && <SampleTour />}
 
       <section className="sec" aria-labelledby="todo-h">

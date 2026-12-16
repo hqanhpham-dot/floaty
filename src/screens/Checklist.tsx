@@ -1,5 +1,6 @@
 import { plural } from '../domain/format'
 import { useStore } from '../App'
+import { fmtStamp } from '../domain/dates'
 import { clauses, GROUP_LABEL, type Clause, type ClauseGroup } from '../domain/contract'
 import { STATUS_LABEL } from '../domain/fields'
 import type { Loan } from '../domain/types'
@@ -20,7 +21,7 @@ const STEP_OF: Record<string, number> = {
 const SRC: Record<string, string> = { contract: 'from the contract', bank: 'from the bank', self: 'entered by you' }
 const GROUP_LV: Record<ClauseGroup, 'good' | 'watch' | 'unknown' | 'info'> = { key: 'info', watch: 'watch', unclear: 'unknown', missing: 'unknown' }
 
-function ClauseRow({ c, loanId, sample }: { c: Clause; loanId: string; sample?: boolean }) {
+function ClauseRow({ c, loanId, sample, checkedAt }: { c: Clause; loanId: string; sample?: boolean; checkedAt?: string | null }) {
   return (
     <details className="li clause">
       <summary>
@@ -39,6 +40,7 @@ function ClauseRow({ c, loanId, sample }: { c: Clause; loanId: string; sample?: 
             <b>The contract says:</b> “{c.quote}”
           </div>
         )}
+        {checkedAt && <p className="hint ai-at">AI read this. You confirmed it on {checkedAt}.</p>}
         <p>
           <b>What it means:</b> {c.explain}
         </p>
@@ -95,7 +97,7 @@ export function Checklist({ loan }: { loan: Loan }) {
             <p className="hint" style={{ margin: '-4px 2px 10px' }}>{GROUP_LABEL[g].sub}</p>
             <div className="list">
               {items.map((c) => (
-                <ClauseRow key={c.key} c={c} loanId={loan.id} sample={loan.isSample} />
+                <ClauseRow key={c.key} c={c} loanId={loan.id} sample={loan.isSample} checkedAt={loan.fields[c.key] === 'confirmed' ? fmtStamp(loan.ai[c.key]?.confirmedAt) : null} />
               ))}
             </div>
           </section>

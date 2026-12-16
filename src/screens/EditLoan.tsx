@@ -25,7 +25,11 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       const sources = { ...l.sources }
       if (s === 'confirmed') sources[k] = sources[k] ?? (l.fields[k] === 'ai' ? 'contract' : 'self')
       else delete sources[k]
-      return reanchorOfferRates({ ...l, ...patch, fields: { ...l.fields, [k]: s }, sources })
+      const ai = { ...l.ai }
+      const note = ai[k]
+      if (note && s === 'confirmed' && l.fields[k] === 'ai') ai[k] = { ...note, confirmedAt: new Date().toISOString() }
+      else if (note && s !== 'confirmed') ai[k] = { quote: note.quote }
+      return reanchorOfferRates({ ...l, ...patch, fields: { ...l.fields, [k]: s }, sources, ai })
     })
   const upsert = (fn: (l: Loan) => Loan) => patchLoan(loan.id, fn)
   const st = Math.max(0, Math.min(STEPS.length - 1, step))

@@ -53,6 +53,23 @@ let d = await store(p)
 ok(d.loans.length === 1 && d.loans[0].sources.principal === 'self' && d.loans[0].fields.method === 'confirmed', 'tạo khoản vay nhanh, nguồn tự nhập')
 await p.screenshot({ path: `${out}/03-loan.png`, fullPage: true })
 
+// 2b. Nhắc sao lưu: có khoản vay thật mà chưa sao lưu thì tổng quan hiện thẻ, bấm là tải file
+await go(p, '#/')
+ok(await seen(p, 'text=Back up your data'), 'sao lưu: tổng quan nhắc sau khoản vay đầu tiên')
+{
+  const [bk] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('button:has-text("Save backup file")')])
+  ok(/^floaty-backup-\d{4}-\d{2}-\d{2}\.json$/.test(bk.suggestedFilename()), 'sao lưu: bấm thẻ là tải file luôn')
+  await p.waitForTimeout(150)
+  ok((await p.locator('text=Back up your data').count()) === 0 && !!(await p.evaluate(() => localStorage.getItem('floaty.backupAt'))), 'sao lưu: thẻ ẩn và nhớ lần sao lưu')
+  await p.evaluate(() => localStorage.setItem('floaty.backupAt', new Date(Date.now() - 31 * 86400000).toISOString()))
+  await go(p, '#/')
+  ok(await seen(p, 'text=Your last backup was on'), 'sao lưu: quá 30 ngày thì nhắc lại')
+  await p.click('button:has-text("Not now")')
+  await p.waitForTimeout(100)
+  ok((await p.locator('text=Back up your data').count()) === 0, 'sao lưu: "Not now" ẩn thẻ')
+  await go(p, `#/vay/${d.loans[0].id}`)
+}
+
 // 3. Sức khoẻ khi chưa có thu nhập: chưa đủ dữ liệu, không đoán
 await p.click('text=Loan health check')
 await p.waitForURL(/suc-khoe/)
@@ -175,8 +192,10 @@ d = await store(p)
 const car = d.loans.at(-1)
 ok(car.sources.margin === 'contract' && car.history.length > 0, 'AI: nguồn hợp đồng, có lịch sử sửa')
 ok(d.events.some((e) => e.name === 'ai_fields_proposed'), 'đo: ai_fields_proposed')
+ok(!Number.isNaN(Date.parse(car.ai.margin?.confirmedAt ?? '')) && !Number.isNaN(Date.parse(car.ai.principal?.confirmedAt ?? '')), 'AI: lưu lúc người dùng xác nhận từng ô')
 await p.click('text=Contract check')
 ok(await seen(p, 'text=Key terms'), 'kiểm hợp đồng chia nhóm')
+ok((await p.locator('.ai-at:has-text("You confirmed it on")').count()) >= 3, 'kiểm hợp đồng: hiện lúc xác nhận ô AI đọc')
 await p.locator('details.clause').first().click()
 await p.screenshot({ path: `${out}/10-contract.png`, fullPage: true })
 
