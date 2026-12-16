@@ -4,14 +4,16 @@ import { useStore } from '../App'
 import { metrics } from '../domain/events'
 import { beforeImport, blankProfile, dropBeforeImport, keepBeforeImport, readImport, type Saved } from '../domain/store'
 import { fmtVN } from '../domain/dates'
+import { backupFileName, lastBackupAt, markBackedUp } from '../domain/backup'
 import { Top, download, useToast } from '../ui/parts'
 
 export function Settings() {
-  const { loans, offers, profile, events, replaceAll, withUndo, resetSamples } = useStore()
+  const { loans, offers, profile, events, replaceAll, withUndo, resetSamples, track } = useStore()
   const [toast, say] = useToast()
   const [sure, setSure] = useState(false)
   const [importErr, setImportErr] = useState<string | null>(null)
   const [prev, setPrev] = useState(() => beforeImport())
+  const [last, setLast] = useState(() => lastBackupAt())
   const hasSample = loans.some((l) => l.isSample) || offers.some((o) => o.isSample) || profile.isSample
   const empty = loans.length === 0 && offers.length === 0 && Object.values(profile).every((v) => v == null || typeof v !== 'number' || v === 6)
   const [now] = useState(() => new Date())
@@ -19,7 +21,10 @@ export function Settings() {
   const exportData = () => {
     const d: Saved = { version: 2, loans, offers, profile, events }
     try {
-      download(`floaty-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json')
+      download(backupFileName(), JSON.stringify(d, null, 2), 'application/json')
+      markBackedUp()
+      setLast(lastBackupAt())
+      track('backup_saved', { via: 'settings' })
       say('Backup file created')
     } catch {
       say('This browser won’t download the file. Try another browser.')
@@ -50,6 +55,7 @@ export function Settings() {
 
       <section className="sec">
         <h2>Backup</h2>
+        <p className="hint">{last ? `Last backup on this device: ${fmtVN(last.slice(0, 10))}.` : 'No backup saved from this device yet.'}</p>
         <button className="btn sec" disabled={empty} onClick={exportData}>
           Export backup file
         </button>
