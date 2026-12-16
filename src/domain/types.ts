@@ -87,6 +87,8 @@ export interface HistoryEntry {
 export interface AiNote {
   /** Đoạn chữ AI đọc được trên ảnh, để người dùng đối chiếu. */
   quote: string
+  /** When the user tapped "Correct" on this AI-read field (ISO date-time). Older data has none. */
+  confirmedAt?: string
 }
 
 export interface Loan {
@@ -196,6 +198,7 @@ export type EventName =
   | 'offers_compared'
   | 'ai_fields_proposed'
   | 'ai_field_accepted'
+  | 'backup_saved'
   | 'ai_field_corrected'
   | 'cashflow_viewed'
 
