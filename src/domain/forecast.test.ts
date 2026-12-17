@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentFloatRate, forecast, loanNow, overview, upcomingRate } from './forecast'
+import { currentFloatRate, forecast, loanNow, overview, planningFloatRate, upcomingRate } from './forecast'
 import { testLoans } from './fixtures'
 import type { Loan } from './types'
 
@@ -17,7 +17,7 @@ describe('lãi đang áp dụng', () => {
   it('mức ghi cho ngày trong tương lai không phải lãi hiện tại', () => {
     expect(currentFloatRate(l, '2026-12-10')).toMatchObject({ rate: 13, source: 'log', effectiveOn: '2026-11-20' })
     expect(currentFloatRate(l, '2027-06-01')!.rate).toBe(15)
-    expect(upcomingRate(l, '2026-12-10')).toEqual({ rate: 15, effectiveOn: '2027-06-01' })
+    expect(upcomingRate(l, '2026-12-10')).toEqual({ rate: 15, effectiveOn: '2027-06-01', fromOffer: false })
   })
   it('lịch dùng mức tương lai từ đúng kỳ của nó', () => {
     const n = loanNow(l, '2026-12-10')
@@ -87,5 +87,18 @@ describe('quỹ dự phòng', async () => {
     const m = emergencyMonths(60e6, h)
     expect(m.debtOnly).toBe(6)
     expect(m.withEssentials).toBe(2)
+  })
+})
+
+describe('lãi để tính thử khi còn ưu đãi', () => {
+  it('mẫu chị Hà: còn ưu đãi, đã ghi 12% từ 15/01/2027 thì các màn thử dùng 12%', async () => {
+    const { sampleLoans } = await import('./samples')
+    const ha = sampleLoans('2026-12-14T00:00:00Z').find((x) => x.id === 'mau-nha')!
+    expect(currentFloatRate(ha, '2026-12-14')).toBeNull()
+    expect(planningFloatRate(ha, '2026-12-14')).toMatchObject({ rate: 12, source: 'log', effectiveOn: '2027-01-15' })
+  })
+  it('đã có lãi hiện tại thì giữ lãi hiện tại', () => {
+    const l: Loan = { ...car, rateLog: [{ effectiveOn: '2026-11-20', rate: 13, baseRate: null, recordedAt: '2026-11-21' }] }
+    expect(planningFloatRate(l, '2026-12-10')!.rate).toBe(13)
   })
 })

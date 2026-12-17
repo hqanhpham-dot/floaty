@@ -32,77 +32,77 @@ export function RateScreen({ loan }: { loan: Loan }) {
     setRate('')
     setBase('')
     setPay('')
-    say('Đã ghi lại')
+    say('Saved')
   }
 
   return (
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
-      <h1>Lãi ngân hàng áp dụng</h1>
-      <p className="lead">Khi ngân hàng báo lãi mới (tin nhắn, thư, ứng dụng), ghi lại ở đây. Floaty so với công thức bạn đã xác nhận.</p>
+      <h1>Log a new rate</h1>
+      <p className="lead">When your bank tells you a new rate by text, letter or app, log it here. Floaty uses it from then on and checks it against your contract formula.</p>
       <div className="fld">
-        <span className="lbl">Lãi ngân hàng báo</span>
+        <span className="lbl">Rate your bank quoted</span>
         <div className="inrow">
-          <input className="in" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="ví dụ 13,2" />
-          <span className="unit">%/năm</span>
+          <input className="in" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="e.g. 13.2" />
+          <span className="unit">% a year</span>
         </div>
-        <span className="lbl" style={{ marginTop: 12 }}>Áp dụng từ ngày</span>
+        <span className="lbl" style={{ marginTop: 12 }}>Effective from</span>
         <input className="in sm" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        <span className="lbl" style={{ marginTop: 12 }}>Tiền trả mỗi kỳ ngân hàng báo (không bắt buộc)</span>
+        <span className="lbl" style={{ marginTop: 12 }}>Payment your bank quoted (optional)</span>
         <div className="inrow">
-          <input className="in sm" inputMode="decimal" value={pay} onChange={(e) => setPay(e.target.value)} placeholder="ví dụ 18,7 triệu" aria-invalid={pay.trim() !== '' && p == null} />
+          <input className="in sm" inputMode="decimal" value={pay} onChange={(e) => setPay(e.target.value)} placeholder="e.g. 18.7m" aria-invalid={pay.trim() !== '' && p == null} />
         </div>
-        {pay.trim() !== '' && p == null && <p className="err">Chưa đọc được số tiền này.</p>}
+        {pay.trim() !== '' && p == null && <p className="err">Floaty can't read this amount. Try again, e.g. 18.7m.</p>}
         <span className="lbl" style={{ marginTop: 12 }}>
-          <Term k="lai-co-so">Lãi cơ sở</Term> mới, nếu ngân hàng có báo (không bắt buộc)
+          New <Term k="lai-co-so">base rate</Term>, if your bank gave one (optional)
         </span>
         <div className="inrow">
-          <input className="in sm" inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} placeholder={String(loan.baseRate).replace('.', ',')} />
-          <span className="unit">%/năm</span>
+          <input className="in sm" inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} placeholder={String(loan.baseRate)} />
+          <span className="unit">% a year</span>
         </div>
       </div>
 
       {res &&
         (res.match ? (
           <div className="ok-box">
-            <b>Khớp với công thức bạn đã xác nhận</b>
+            <b>Matches your contract formula</b>
             <p>
-              Lãi cơ sở {pct(b ?? loan.baseRate)} + biên độ {pct(loan.margin)}
+              Base rate {pct(b ?? loan.baseRate)} + margin {pct(loan.margin)}
               {loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)}`} ={' '}
               {pct(res.expected)}.
             </p>
           </div>
         ) : (
           <div className="warn-box">
-            <b>Không khớp với công thức bạn đã xác nhận</b>
+            <b>Doesn't match your contract formula</b>
             <p>
-              Theo công thức: {pct(res.expected)}. Ngân hàng báo: {pct(r!)}, lệch {res.diff > 0 ? '+' : ''}
-              {pct(res.diff)}. Chênh lệch chưa có nghĩa là có sai sót: Floaty chỉ biết các số bạn đã nhập.
+              By formula: {pct(res.expected)}. Bank quoted: {pct(r!)}, a difference of {res.diff > 0 ? '+' : ''}
+              {pct(res.diff)}. A difference isn't necessarily a mistake; Floaty only knows the numbers you entered.
             </p>
-            <p style={{ fontWeight: 800, marginTop: 8 }}>Lý do có thể:</p>
+            <p style={{ fontWeight: 800, marginTop: 8 }}>Possible reasons:</p>
             <ul className="tips">
-              <li>Lãi cơ sở đã đổi nhưng bạn chưa nhập mức mới (ô lãi cơ sở ở trên).</li>
-              <li>Có khoản cộng thêm, ví dụ biên độ tăng khi không mua bảo hiểm qua ngân hàng.</li>
-              <li>Lãi sàn đang được áp dụng.</li>
-              <li>Ngày áp dụng khác ngày bạn nghĩ, hoặc một ô trong hợp đồng nhập chưa đúng.</li>
+              <li>The base rate changed but you haven't entered the new one (base rate field above).</li>
+              <li>Something is added on, for example a higher margin when insurance isn't bought through the bank.</li>
+              <li>The floor rate is in effect.</li>
+              <li>The effective date is different from what you think, or a contract field was entered wrongly.</li>
             </ul>
             <p>
-              Câu hỏi gợi ý: “Lãi mới của khoản vay tôi được tính từ lãi cơ sở bao nhiêu và biên độ bao nhiêu? Lãi cơ sở này công bố ở
-              đâu, áp dụng từ ngày nào? Có khoản cộng thêm nào không?”
+              You could ask your bank: “What base rate and margin is my new rate made of? Where is this base rate
+              published, and from what date? Is anything added on?”
             </p>
           </div>
         ))}
       {valid && !formula && (
         <div className="warn-box">
-          <b>Chưa so được</b>
-          <p>Cần lãi cơ sở, biên độ và lãi sàn (hoặc đánh dấu hợp đồng không ghi) đã xác nhận. Bạn vẫn ghi lại được.</p>
+          <b>Can't compare yet</b>
+          <p>To compare, Floaty needs the base rate, margin and floor rate (or mark that the contract has no floor). You can still log the new rate.</p>
         </div>
       )}
       <button className="btn" disabled={!valid} onClick={save}>
-        Ghi lại
+        Save
       </button>
 
-      <RateHistory loan={loan} onDelete={(i) => withUndo('Đã xoá một lần ghi lãi', (d) => ({ ...d, loans: d.loans.map((l) => (l.id === loan.id ? { ...l, rateLog: l.rateLog.filter((_, j) => j !== i) } : l)) }))} />
+      <RateHistory loan={loan} onDelete={(i) => withUndo('Rate entry deleted', (d) => ({ ...d, loans: d.loans.map((l) => (l.id === loan.id ? { ...l, rateLog: l.rateLog.filter((_, j) => j !== i) } : l)) }))} />
       {toast}
     </>
   )
@@ -113,26 +113,26 @@ function RateHistory({ loan, onDelete }: { loan: Loan; onDelete: (i: number) => 
   if (loan.rateLog.length === 0)
     return (
       <section className="sec">
-        <h2>Lịch sử lãi</h2>
+        <h2>Rate history</h2>
         <div className="list">
           <div className="li">
             <span>
-              <b>Chưa ghi lần nào</b>
-              <p>Mỗi lần ngân hàng đổi lãi, ghi lại để thấy lãi đi lên hay xuống và so với công thức trong hợp đồng.</p>
+              <b>Nothing logged yet</b>
+              <p>Each time your bank changes the rate, log it to see whether rates are rising or falling and how they compare with your contract formula.</p>
             </span>
           </div>
         </div>
       </section>
     )
-  const promo = loan.promo.map((t) => ({ label: 'Ưu đãi', rate: t.rate, kind: 'promo' as const }))
+  const promo = loan.promo.map((t) => ({ label: 'Promo', rate: t.rate, kind: 'promo' as const }))
   const points = [...promo, ...loan.rateLog.map((x) => ({ label: fmtVN(x.effectiveOn).slice(0, 5), rate: x.rate, kind: 'log' as const }))].slice(-8)
   const max = Math.max(...points.map((x) => x.rate), 1)
   const min = Math.max(0, Math.min(...points.map((x) => x.rate)) - 2)
   return (
     <section className="sec">
-      <h2>Lịch sử lãi</h2>
+      <h2>Rate history</h2>
       <div className="fc">
-        <div className="chart-bars" role="img" aria-label={`Lãi qua các lần: ${points.map((x) => `${x.label} ${pct(x.rate)}`).join(', ')}`}>
+        <div className="chart-bars" role="img" aria-label={`Rates over time: ${points.map((x) => `${x.label} ${pct(x.rate)}`).join(', ')}`}>
           {points.map((x, i) => (
             <div key={i}>
               <span>{pct(x.rate)}</span>
@@ -142,10 +142,10 @@ function RateHistory({ loan, onDelete }: { loan: Loan; onDelete: (i: number) => 
           ))}
         </div>
         <div className="legend">
-          <span><i style={{ background: 'var(--sky)' }} />Lãi ưu đãi trong hợp đồng</span>
-          <span><i style={{ background: 'var(--lilac)' }} />Lãi bạn ghi (ngày áp dụng)</span>
+          <span><i style={{ background: 'var(--sky)' }} />Promo rate in contract</span>
+          <span><i style={{ background: 'var(--lilac)' }} />Rate you logged (effective date)</span>
         </div>
-        <p className="hint">Cột thấp nhất bắt đầu từ {pct(min)}, không phải từ 0, để thấy rõ chênh lệch.</p>
+        <p className="hint">Bars start from {pct(min)}, not 0, to make differences visible.</p>
       </div>
       <div className="list" style={{ marginTop: 12 }}>
         {loan.rateLog
@@ -157,22 +157,23 @@ function RateHistory({ loan, onDelete }: { loan: Loan; onDelete: (i: number) => 
               <div className="li" key={i}>
                 <span style={{ flex: 1 }}>
                   <b>
-                    {pct(x.rate)} từ {fmtVN(x.effectiveOn)}
+                    {pct(x.rate)} from {fmtVN(x.effectiveOn)}
                   </b>
                   <p>
-                    {x.payment ? `Ngân hàng báo trả ${money(x.payment)}/kỳ. ` : ''}
-                    {x.baseRate != null ? `Lãi cơ sở ${pct(x.baseRate)}. ` : ''}
-                    {chk ? (chk.match ? 'Khớp công thức.' : `Công thức cho ${pct(chk.expected)}, lệch ${chk.diff > 0 ? '+' : ''}${pct(chk.diff)}.`) : 'Chưa đủ ô để so với công thức.'}
+                    {x.origin === 'offer' ? 'The rate the bank offered when you compared loans, not a real rate notice. When you get a notice, log the new rate. ' : ''}
+                    {x.payment ? `Bank quoted ${money(x.payment)} per payment. ` : ''}
+                    {x.baseRate != null ? `Base rate ${pct(x.baseRate)}. ` : ''}
+                    {chk ? (chk.match ? 'Matches the formula.' : `Formula gives ${pct(chk.expected)}, a difference of ${chk.diff > 0 ? '+' : ''}${pct(chk.diff)}.`) : 'Not enough data to check against the formula.'}
                   </p>
                 </span>
-                <button className="link" style={{ color: 'var(--mute)' }} onClick={() => onDelete(i)} aria-label={`Xoá lần ghi ${pct(x.rate)} ngày ${fmtVN(x.effectiveOn)}`}>
-                  Xoá
+                <button className="link" style={{ color: 'var(--mute)' }} onClick={() => onDelete(i)} aria-label={`Delete ${pct(x.rate)} from ${fmtVN(x.effectiveOn)}`}>
+                  Delete
                 </button>
               </div>
             )
           })}
       </div>
-      <p className="note">So với công thức dùng lãi cơ sở bạn ghi kèm lần đó, hoặc lãi cơ sở đang lưu nếu bạn không ghi.</p>
+      <p className="note">When checking against the formula, Floaty uses the base rate you logged with that entry. If none, it uses the base rate saved on the loan.</p>
     </section>
   )
 }
