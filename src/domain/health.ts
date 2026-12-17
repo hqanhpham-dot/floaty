@@ -65,6 +65,8 @@ const CASHFLOW = '#/thu-chi'
 export function affordability(h: Household): Criterion {
   const c: Criterion = {
     key: 'afford',
+    why: 'Khi phần lớn thu nhập đi trả nợ, chỉ cần lãi tăng hay thu nhập giảm một chút là dễ trễ hạn.',
+    title: 'Tiền trả so với thu nhập',
     why: 'When most of your income goes to loan payments, a small rate rise or income drop can make you pay late.',
     title: 'Payments vs income',
     level: 'unknown',
@@ -102,6 +104,13 @@ export function emergencyMonths(fund: number, h: Household): { debtOnly: number;
 export function cashSafety(h: Household, profile: Profile): Criterion {
   const c: Criterion = {
     key: 'cash',
+    why: 'Tiền còn lại và quỹ dự phòng là thứ đỡ bạn khi mất việc, ốm đau hay lãi tăng đột ngột.',
+    title: 'Tiền còn lại mỗi tháng',
+    level: 'unknown',
+    reason: '',
+    basis:
+      'Còn lại = thu nhập − chi phí sinh hoạt − chi phí cố định khác − tiền trả nợ lúc cao nhất. Dưới 10% thu nhập là mốc Floaty đặt để nhắc chú ý. Quỹ dự phòng tính hai cách: số tháng chỉ trả nợ (quỹ / tiền trả nợ), và số tháng trả nợ cùng chi tiêu thiết yếu (quỹ / (tiền trả nợ + sinh hoạt + chi phí cố định khác)). Cách thứ hai dưới 3 tháng là mốc tham khảo Floaty đặt.',
+    actions: [{ label: 'Mở thu chi', href: CASHFLOW }],
     why: 'Money left over and an emergency fund are what carry you through job loss, illness or a sudden rate rise.',
     title: 'Money left each month',
     level: 'unknown',
@@ -119,6 +128,8 @@ export function cashSafety(h: Household, profile: Profile): Criterion {
   c.reason = left < 0 ? `After payments and spending, you are short about ${money(-left)} a month.` : `After payments and spending, about ${money(left)} is left each month.`
   if (profile.emergencyFund != null && h.obligations > 0) {
     const { debtOnly, withEssentials } = emergencyMonths(profile.emergencyFund, h)
+    const f = (m: number) => m.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+    c.reason += ` Nếu mất thu nhập, quỹ dự phòng đủ trả nợ khoảng ${f(debtOnly)} tháng, hoặc khoảng ${f(withEssentials)} tháng nếu tính cả chi tiêu thiết yếu.`
     const f = (m: number) => m.toLocaleString('en-US', { maximumFractionDigits: 1 })
     c.reason += ` If you lost your income, your emergency fund covers loan payments for about ${f(debtOnly)} months, or about ${f(withEssentials)} months including essentials.`
     if (withEssentials < 3) c.level = worse(c.level, 'watch')
@@ -133,6 +144,8 @@ export function rateRisk(loan: Loan, today: string): Criterion {
   const base = `#/vay/${loan.id}`
   const c: Criterion = {
     key: 'rate',
+    why: 'Sau ưu đãi lãi thả nổi theo thị trường. Biết trước tiền trả có thể tăng bao nhiêu giúp bạn chuẩn bị sớm.',
+    title: 'Nếu lãi tăng',
     why: 'After the promo, your rate floats with the market. Knowing how much payments could rise helps you prepare early.',
     title: 'If rates rise',
     level: 'unknown',
@@ -173,6 +186,12 @@ export function rateRisk(loan: Loan, today: string): Criterion {
   }
   const inc = (later.payment - now.payment) / now.payment
   c.level = inc < 0.1 ? 'good' : inc < 0.25 ? 'watch' : 'high'
+  const when = idx === pm && due < pm ? `sau khi hết ưu đãi (${fmtVN(later.date)})` : `ở kỳ ${fmtVN(later.date)}`
+  c.reason = `Nếu lãi lên ${pct(cr.rate + STRESS)}, tiền trả ${when} khoảng ${money(later.payment)}, ${inc >= 0 ? 'cao hơn' : 'thấp hơn'} kỳ tới ${money(Math.abs(later.payment - now.payment))} (${Math.round(Math.abs(inc) * 100)}%).`
+  if (cr.source === 'formula' && loan.fields.floorRate === 'not_in_contract') c.reason += ' Hợp đồng không ghi lãi sàn.'
+  c.actions = [{ label: 'Mô phỏng lãi suất', href: `${base}/kich-ban` }]
+  if (s === 'floating') c.actions.push({ label: 'Ghi lãi mới', href: `${base}/lai-moi` })
+  if (!isConfirmed(loan, 'margin')) c.actions.push({ label: 'Hỏi lại biên độ', href: `${base}/kiem` })
   const when = idx === pm && due < pm ? `in the first payment after the promo (${fmtVN(later.date)})` : `in the ${fmtVN(later.date)} payment`
   c.reason = `If the rate rises to ${pct(cr.rate + STRESS)}, you pay about ${money(later.payment)} ${when}, ${money(Math.abs(later.payment - now.payment))} (${Math.round(Math.abs(inc) * 100)}%) ${inc >= 0 ? 'more' : 'less'} than your next payment.`
   if (cr.source === 'formula' && loan.fields.floorRate === 'not_in_contract') c.reason += ' Your contract has no floor rate.'
@@ -186,6 +205,12 @@ export function feeRisk(loan: Loan, today: string): Criterion {
   const base = `#/vay/${loan.id}`
   const c: Criterion = {
     key: 'fees',
+    why: 'Phí trả trước hạn quyết định trả bớt gốc hay chuyển ngân hàng có đáng không, và thường giảm dần theo năm.',
+    title: 'Phí nếu trả sớm',
+    level: 'unknown',
+    reason: '',
+    basis: 'Dựa trên phí trả trước hạn đang áp dụng và các khoản phí khác khi tất toán. Từ 2% trở lên là mốc Floaty đặt để nhắc: trả bớt hay chuyển ngân hàng lúc này tốn đáng kể.',
+    actions: [{ label: 'Tối ưu khoản vay', href: `${base}/so-sanh` }],
     why: 'Prepayment fees largely decide whether prepaying or refinancing is worth it. They usually fall each year.',
     title: 'Fees for paying early',
     level: 'unknown',
@@ -221,6 +246,8 @@ export function dataQuality(loan: Loan): Criterion {
   const fromContract = items.filter((f) => loan.fields[f.key] === 'confirmed' && loan.sources[f.key] === 'contract').length
   const c: Criterion = {
     key: 'data',
+    why: 'Floaty chỉ tính đúng khi các con số đã được bạn xác nhận. Ô còn trống hoặc chưa xác nhận thì kết quả chỉ là tạm.',
+    title: 'Số liệu đã đủ chưa',
     why: 'Floaty is only accurate once you have checked the numbers against your contract. With empty or unchecked fields, results are provisional.',
     title: 'Is your data complete?',
     level: 'good',

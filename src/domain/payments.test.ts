@@ -102,6 +102,7 @@ describe('việc cần làm từ lần trả', async () => {
     const l: Loan = { ...home, payments: [rec(20, due)] }
     const a = loanActions(l, T).find((x) => x.id.endsWith('pay-overdue'))!
     expect(a.level).toBe('high')
+    expect(a.title).toContain('2 kỳ')
     expect(a.title).toContain('2 past-due payments')
   })
   it('ghi thiếu thì nhắc kiểm lại', () => {

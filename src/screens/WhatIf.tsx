@@ -188,6 +188,10 @@ export function WhatIfScreen({ loan }: { loan: Loan }) {
                 const u = rateSourceOf(r, fr)
                 return u ? floatAssumptions(loan, { ...u, delta }, { usesLog: true }).map((t) => <li key={t}>{t}</li>) : null
               })()}
+              <li>Floaty tính từ kỳ {res.from + 1}. {paidAssumption(paidStatus(loan, today))}</li>
+              <li>Phí trả trước hạn theo bậc phí bạn đã nhập, tính theo năm vay của kỳ ngay sau lần trả thêm.</li>
+              <li>Floaty chưa tính tiền lời bạn có thể có nếu dùng số tiền đó vào việc khác, như gửi tiết kiệm.</li>
+            <li>Tiền lãi bớt được là ước tính, không phải con số ngân hàng cam kết.</li>
               <li>Floaty starts from payment {res.from + 1}. {paidAssumption(paidStatus(loan, today))}</li>
               <li>The prepayment fee follows the fee tiers you entered, using the loan year of the payment right after the extra payment.</li>
               <li>Floaty does not count what you could earn by using that money elsewhere, such as a savings deposit.</li>

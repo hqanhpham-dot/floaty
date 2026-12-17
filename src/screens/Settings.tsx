@@ -4,14 +4,16 @@ import { useStore } from '../App'
 import { metrics } from '../domain/events'
 import { beforeImport, blankProfile, dropBeforeImport, keepBeforeImport, readImport, type Saved } from '../domain/store'
 import { fmtVN } from '../domain/dates'
+import { backupFileName, lastBackupAt, markBackedUp } from '../domain/backup'
 import { Top, download, useToast } from '../ui/parts'
 
 export function Settings() {
-  const { loans, offers, profile, events, replaceAll, withUndo, resetSamples } = useStore()
+  const { loans, offers, profile, events, replaceAll, withUndo, resetSamples, track } = useStore()
   const [toast, say] = useToast()
   const [sure, setSure] = useState(false)
   const [importErr, setImportErr] = useState<string | null>(null)
   const [prev, setPrev] = useState(() => beforeImport())
+  const [last, setLast] = useState(() => lastBackupAt())
   const hasSample = loans.some((l) => l.isSample) || offers.some((o) => o.isSample) || profile.isSample
   const empty = loans.length === 0 && offers.length === 0 && Object.values(profile).every((v) => v == null || typeof v !== 'number' || v === 6)
   const [now] = useState(() => new Date())
@@ -19,7 +21,10 @@ export function Settings() {
   const exportData = () => {
     const d: Saved = { version: 2, loans, offers, profile, events }
     try {
-      download(`floaty-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json')
+      download(backupFileName(), JSON.stringify(d, null, 2), 'application/json')
+      markBackedUp()
+      setLast(lastBackupAt())
+      track('backup_saved', { via: 'settings' })
       say('Backup file created')
     } catch {
       say('This browser won’t download the file. Try another browser.')
@@ -42,14 +47,15 @@ export function Settings() {
       <div className="card">
         <b style={{ fontWeight: 900 }}>When AI reads your contract</b>
         <ul className="tips">
-          <li>Only the photo you choose is sent, through Floaty’s server to Google’s Gemini API (outside Vietnam).</li>
-          <li>Floaty does not keep the photo or log its contents. Google handles it under the Gemini API terms; on the free tier, Google may use the content to improve its products.</li>
+          <li>On this demo, the AI reads only Floaty’s sample contracts, sent through Floaty’s server to Google’s Gemini API (outside Vietnam). Real contract photos are refused.</li>
+          <li>Floaty does not keep the image or log its contents. On the free tier, Google may use what is sent to improve its products, which is why real contracts aren’t accepted.</li>
           <li>Numbers the AI reads are only used after you check each field. Any number you correct is recorded in the loan’s edit history.</li>
         </ul>
       </div>
 
       <section className="sec">
         <h2>Backup</h2>
+        <p className="hint">{last ? `Last backup on this device: ${fmtVN(last.slice(0, 10))}.` : 'No backup saved from this device yet.'}</p>
         <button className="btn sec" disabled={empty} onClick={exportData}>
           Export backup file
         </button>
@@ -155,6 +161,8 @@ export function Settings() {
 
       <p className="hint">
         <a href="#/ve-floaty">What Floaty does, what it doesn’t, and how it calculates</a>
+        <br />
+        <a href="#/dieu-khoan">Terms and contact</a>
       </p>
 
       <section className="sec">
@@ -225,7 +233,7 @@ function InstallHelp() {
         </>
       )}
       <p className="hint">
-        Once installed, Floaty opens even offline. Reading a contract photo with AI still needs a connection. Floaty sends no push notifications and does not connect to banks.
+        Once installed, Floaty opens even offline. Reading the sample contract with AI still needs a connection. Floaty sends no push notifications and does not connect to banks.
       </p>
       <p className="hint">
         On iPhone, Floaty on the Home Screen has its own storage, separate from Safari. If you entered loans in Safari, export a backup above and import it

@@ -132,6 +132,8 @@ export function ScheduleScreen({ loan }: { loan: Loan }) {
         or a rate you entered to test), not one your bank quoted for that period. Interest uses actual days per period and a 365-day year.
       </p>
       <p className="note">
+        Cột "Còn nợ" là dư nợ theo lịch, coi như mọi kỳ trước bạn đều trả đủ và đúng hạn; các lần trả bạn ghi không làm đổi cột này. Nếu bạn trả trễ, trả thiếu hay đã trả bớt gốc, số ngân hàng
+        báo sẽ khác.
         The "Balance" column is the scheduled balance, assuming every earlier payment was made in full and on time; payments you log don't change it. If you paid late, paid short or prepaid principal, your bank's
         figure will differ.
       </p>

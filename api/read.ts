@@ -1,5 +1,5 @@
 /**
- * Đọc ảnh hợp đồng vay bằng Gemini. Chỉ trả về đề xuất cho từng ô kèm đoạn chữ làm căn cứ;
+ * Đọc ảnh hợp đồng vay bằng Gemini (bản public: chỉ hợp đồng mẫu, xem SAMPLE_SHA256). Chỉ trả về đề xuất cho từng ô kèm đoạn chữ làm căn cứ;
  * trình duyệt kiểm lại giá trị (applyAi) và người dùng phải xác nhận từng ô.
  * Ảnh không được lưu ở đâu cả, không ghi log nội dung. Cần biến môi trường GEMINI_API_KEY; thiếu thì trả 503.
  *
@@ -8,7 +8,23 @@
  * phiên hoặc khởi động lại thì đếm lại từ đầu. Muốn chặn chắc chắn cần kho dùng chung (ví dụ Upstash/KV) hoặc giới hạn chi phí ở Google.
  */
 
+import { createHash } from 'node:crypto'
+
 const MAX_BASE64 = 3_500_000
+
+/**
+ * Bản public chỉ cho AI đọc hai hợp đồng mẫu (public/mau/*.png), so bằng SHA-256 của file.
+ * Lý do: gói miễn phí của Gemini cho phép Google dùng và cho người xem nội dung gửi lên, nên không nhận ảnh hợp đồng thật.
+ * Đặt FLOATY_AI_ANY_IMAGE=1 (chỉ khi chạy thử ở máy, hoặc khi đã chuyển sang gói trả phí) để nhận mọi ảnh.
+ */
+export const SAMPLE_SHA256 = new Set([
+  '59776e7476651ba971945b0c8b16df819ff7cf1fff3a6b697e175fc2d22b8abf', // public/mau/hop-dong-nha.png
+  '24ba2a984f2fdec37fda4972d2ba8980bdcbc6bd83965a15b9915f97e2af33d7', // public/mau/hop-dong-xe.png
+])
+
+export function isSampleImage(base64: string): boolean {
+  return SAMPLE_SHA256.has(createHash('sha256').update(Buffer.from(base64, 'base64')).digest('hex'))
+}
 const MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 export const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite']
 
@@ -106,6 +122,7 @@ export async function POST(request: Request): Promise<Response> {
   const mime = typeof body.mime === 'string' ? body.mime : ''
   if (!image || image.length > MAX_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return json(400, { error: 'bad_image' })
   if (!MIMES.has(mime)) return json(400, { error: 'bad_mime' })
+  if (process.env.FLOATY_AI_ANY_IMAGE !== '1' && !isSampleImage(image)) return json(403, { error: 'sample_only' })
 
   // Tên model theo tài liệu Gemini API (12/2026): gemini-3.6-flash, dự phòng gemini-3.5-flash-lite; cả hai có gói miễn phí.
   // Model không tồn tại hoặc bị gỡ (404) thì thử model kế tiếp, để một lần đổi tên của Google không làm hỏng tính năng.
@@ -147,6 +164,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     return json(200, { fields })
   } catch {
+    console.warn('floaty-ai: hết thời gian chờ Gemini')
     console.warn('floaty-ai: Gemini timed out')
     return json(504, { error: 'ai_timeout' })
   } finally {

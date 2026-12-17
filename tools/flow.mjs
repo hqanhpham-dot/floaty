@@ -21,11 +21,23 @@ const go = async (p, h) => { await p.goto(base + h); await p.waitForTimeout(120)
 // 1. Người mới: tổng quan trống
 let p = await page(390, 860)
 await go(p, '#/')
-ok(await seen(p, 'text=Quick entry: 6 numbers'), 'tổng quan trống có lối vào nhập nhanh')
+ok(await seen(p, 'text=Tính cho khoản vay của tôi'), 'trang đầu: mặc định tiếng Việt, có một nút chính')
+ok(await seen(p, 'text=Ví dụ, không phải số của bạn'), 'trang đầu: có ví dụ kết quả, ghi rõ là ví dụ')
+ok((await p.locator('[lang=vi] .ex-row >> text=12,9 triệu').count()) > 0 && (await p.locator('.ex-row >> text=19,4 triệu').count()) > 0, 'trang đầu: ví dụ 12,9 triệu thành 19,4 triệu')
+ok(await p.locator('a.btn:has-text("Tính cho khoản vay của tôi")').evaluate((e) => e.getBoundingClientRect().bottom < innerHeight - 70), 'trang đầu: nút chính thấy ngay, không cần cuộn')
 await p.screenshot({ path: `${out}/01-empty.png`, fullPage: true })
+await p.click('button:has-text("English")')
+ok(await seen(p, 'text=Work it out for my loan'), 'trang đầu: chuyển sang tiếng Anh')
+await go(p, '#/')
+ok(await seen(p, 'text=Work it out for my loan'), 'trang đầu: nhớ lựa chọn ngôn ngữ')
+await p.click('button:has-text("Tiếng Việt")')
+ok(await seen(p, 'text=Lãi sau ưu đãi lấy từ đâu'), 'trang đầu: giải thích lãi sau ưu đãi')
+await p.click('text=Điều khoản và liên hệ')
+ok(await seen(p, 'text=Terms and contact') && (await p.locator('a[href="https://github.com/hqanhpham-dot/floaty/issues"]').count()) > 0, 'điều khoản: có liên hệ qua GitHub')
+await go(p, '#/')
 
 // 2. Nhập nhanh, bấm tạo khi thiếu ô thì báo lỗi
-await p.click('text=Quick entry: 6 numbers')
+await p.click('text=Tính cho khoản vay của tôi')
 await p.click('text=Create loan')
 ok(await seen(p, 'text=4 fields above need fixing'), 'nhập nhanh báo ô thiếu')
 await p.fill('#q-amt', '1.2b')
@@ -40,6 +52,23 @@ await p.waitForURL(/#\/vay\//)
 let d = await store(p)
 ok(d.loans.length === 1 && d.loans[0].sources.principal === 'self' && d.loans[0].fields.method === 'confirmed', 'tạo khoản vay nhanh, nguồn tự nhập')
 await p.screenshot({ path: `${out}/03-loan.png`, fullPage: true })
+
+// 2b. Nhắc sao lưu: có khoản vay thật mà chưa sao lưu thì tổng quan hiện thẻ, bấm là tải file
+await go(p, '#/')
+ok(await seen(p, 'text=Back up your data'), 'sao lưu: tổng quan nhắc sau khoản vay đầu tiên')
+{
+  const [bk] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('button:has-text("Save backup file")')])
+  ok(/^floaty-backup-\d{4}-\d{2}-\d{2}\.json$/.test(bk.suggestedFilename()), 'sao lưu: bấm thẻ là tải file luôn')
+  await p.waitForTimeout(150)
+  ok((await p.locator('text=Back up your data').count()) === 0 && !!(await p.evaluate(() => localStorage.getItem('floaty.backupAt'))), 'sao lưu: thẻ ẩn và nhớ lần sao lưu')
+  await p.evaluate(() => localStorage.setItem('floaty.backupAt', new Date(Date.now() - 31 * 86400000).toISOString()))
+  await go(p, '#/')
+  ok(await seen(p, 'text=Your last backup was on'), 'sao lưu: quá 30 ngày thì nhắc lại')
+  await p.click('button:has-text("Not now")')
+  await p.waitForTimeout(100)
+  ok((await p.locator('text=Back up your data').count()) === 0, 'sao lưu: "Not now" ẩn thẻ')
+  await go(p, `#/vay/${d.loans[0].id}`)
+}
 
 // 3. Sức khoẻ khi chưa có thu nhập: chưa đủ dữ liệu, không đoán
 await p.click('text=Loan health check')
@@ -63,6 +92,9 @@ await p.screenshot({ path: `${out}/05-cashflow.png`, fullPage: true })
 
 // 5. Tổng quan có dữ liệu
 await go(p, '#/')
+ok(await seen(p, 'text=Tổng dư nợ ước tính'), 'tổng quan: dư nợ ghi là ước tính')
+ok(await seen(p, 'text=Tổng phải trả trong 30 ngày tới'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
+ok(await seen(p, 'h2:has-text("Việc cần làm")') && await seen(p, 'h2:has-text("6 tháng tới")'), 'tổng quan: việc cần làm + dự báo')
 ok(await seen(p, 'text=Scheduled balance'), 'tổng quan: dư nợ ghi là ước tính')
 ok(await seen(p, 'text=Due in the next 30 days'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
 ok(await seen(p, 'h2:has-text("To do")') && await seen(p, 'h2:has-text("Next 6 months")'), 'tổng quan: việc cần làm + dự báo')
@@ -78,6 +110,7 @@ ok(d.loans.length === 3 && d.offers.length === 2 && !d.profile.isSample, 'mẫu 
 ok((await p.locator('section[aria-labelledby="next-h"] .li').count()) >= 2, 'tổng quan: kỳ trả tới của từng khoản, có ngày')
 // Sprint 1: so lựa chọn bắt đầu đúng kỳ, báo lỗi lãi trống, ghi rõ khoản chưa tính
 await go(p, '#/vay/mau-xe/so-sanh')
+ok(await seen(p, 'text=Tổng tiền bạn sẽ chi ra từ kỳ 17 (08/02/2027)'), 'so lựa chọn: đã tới 15 kỳ thì giả định hành động sau kỳ trả tới (16), so từ kỳ 17')
 ok(await seen(p, 'text=Total you will pay from payment 17 (8 Feb 2027)'), 'so lựa chọn: đã tới 15 kỳ thì giả định hành động sau kỳ trả tới (16), so từ kỳ 17')
 await p.fill('#cmp-rate', '')
 ok(await seen(p, '#cmp-rate-err'), 'so lựa chọn: lãi trống thì báo lỗi, không tính với 0%')
@@ -89,6 +122,7 @@ await p.fill('#cmp-rate', '18')
 ok(await seen(p, 'text=Missing: Prepayment fees'), 'so lựa chọn mẫu: thiếu phí thì báo, không tự điền 0')
 await p.screenshot({ path: `${out}/07c-compare.png`, fullPage: true })
 await go(p, '#/vay/mau-xe/lich-tra')
+ok(await seen(p, 'text=dư nợ theo lịch, coi như mọi kỳ trước bạn đều trả đủ'), 'lịch trả: ghi rõ giả định trả đúng hạn')
 ok(await seen(p, 'text=scheduled balance, assuming every earlier payment was made in full'), 'lịch trả: ghi rõ giả định trả đúng hạn')
 await p.screenshot({ path: `${out}/07d-schedule.png`, fullPage: true })
 // Sprint 3: ghi lần trả
@@ -139,12 +173,18 @@ ok(await seen(p, 'text=A few numbers are missing'), 'gói thiếu ô: còn thi�
 
 // 7. AI đọc hợp đồng mẫu, xác nhận, nguồn = hợp đồng
 await go(p, '#/them')
+ok(await seen(p, 'text=Tôi đang chuẩn bị vay'), 'thêm khoản vay: hỏi đang chuẩn bị hay đã có')
+await p.click('text=Tôi đã có khoản vay')
+await p.click('text=Mua xe')
+await p.click('text=Chụp hợp đồng hoặc bảng đề nghị vay')
 ok(await seen(p, 'text=I\'m getting ready to borrow'), 'thêm khoản vay: hỏi đang chuẩn bị hay đã có')
 await p.click('text=I already have a loan')
 await p.click('text=Car')
-await p.click('text=Photograph the contract or loan offer')
+await p.click('text=See AI read a sample contract')
 ok(await seen(p, 'text=Gemini API'), 'thông tin xử lý AI ghi rõ Gemini API')
-await p.click('text=Try the sample contract')
+ok(await seen(p, 'text=Sample contracts only'), 'AI: bản public chỉ đọc hợp đồng mẫu')
+ok((await p.locator('input[type=file]').count()) === 0, 'AI: không có chỗ chọn ảnh hợp đồng thật')
+await p.click('text=Use the prepared reading')
 await p.waitForURL(/nhap\/0/, { timeout: 5000 })
 await p.waitForSelector('.steps')
 ok(await seen(p, 'text=The AI didn\'t find'), 'AI: liệt kê ô AI chưa tìm thấy')
@@ -161,8 +201,10 @@ d = await store(p)
 const car = d.loans.at(-1)
 ok(car.sources.margin === 'contract' && car.history.length > 0, 'AI: nguồn hợp đồng, có lịch sử sửa')
 ok(d.events.some((e) => e.name === 'ai_fields_proposed'), 'đo: ai_fields_proposed')
+ok(!Number.isNaN(Date.parse(car.ai.margin?.confirmedAt ?? '')) && !Number.isNaN(Date.parse(car.ai.principal?.confirmedAt ?? '')), 'AI: lưu lúc người dùng xác nhận từng ô')
 await p.click('text=Contract check')
 ok(await seen(p, 'text=Key terms'), 'kiểm hợp đồng chia nhóm')
+ok((await p.locator('.ai-at:has-text("You confirmed it on")').count()) >= 3, 'kiểm hợp đồng: hiện lúc xác nhận ô AI đọc')
 await p.locator('details.clause').first().click()
 await p.screenshot({ path: `${out}/10-contract.png`, fullPage: true })
 
@@ -186,31 +228,37 @@ await p.waitForTimeout(100)
 d = await store(p)
 ok(d.loans.some((l) => l.id === car.id), 'hoàn tác khôi phục khoản vay')
 
-// 9b. Đọc ảnh bằng AI: mọi lỗi đều có câu dễ hiểu, không lưu gì
+// 9b. AI đọc hợp đồng mẫu: gửi đúng ảnh mẫu, mọi lỗi đều có câu dễ hiểu, không lưu gì
 {
   const ap = await page(390, 844, true)
-  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex')
   const cases = [
-    [503, 'photo reading isn\'t switched on'],
-    [429, 'several photos in the last 10 minutes'],
-    [413, 'wrong format or too large'],
+    [503, 'switched on right now'],
+    [429, 'several times in the last 10 minutes'],
     [504, 'took too long'],
     [500, 'The AI hit an error'],
     ['abort', 'couldn\'t be sent'],
   ]
   for (const [st, msg] of cases) {
+    let sent = null
     await ap.unroute('**/api/read').catch(() => {})
-    await ap.route('**/api/read', (r) => (st === 'abort' ? r.abort() : r.fulfill({ status: st, contentType: 'application/json', body: '{}' })))
+    await ap.route('**/api/read', (r) => {
+      sent = r.request().postDataJSON()
+      return st === 'abort' ? r.abort() : r.fulfill({ status: st, contentType: 'application/json', body: '{}' })
+    })
     await go(ap, '#/them/anh/nha')
-    await ap.check('input[type=checkbox]')
-    await ap.setInputFiles('input[type=file]', { name: 'a.png', mimeType: 'image/png', buffer: png })
+    await ap.click('text=Read the sample contract with AI')
     ok(await seen(ap, `text=${msg}`), `AI lỗi ${st}: báo rõ`)
+    ok(sent && sent.mime === 'image/png' && sent.image.length > 1000, `AI lỗi ${st}: đã gửi ảnh mẫu`)
     ok((await store(ap)).loans.length === 0, `AI lỗi ${st}: không tạo khoản vay`)
   }
+  await ap.unroute('**/api/read').catch(() => {})
+  await ap.route('**/api/read', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ fields: { termMonths: { value: 240, quote: 'Term: 240 months' } } }) }),
+  )
   await go(ap, '#/them/anh/nha')
-  await ap.check('input[type=checkbox]')
-  await ap.setInputFiles('input[type=file]', { name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
-  ok(await seen(ap, 'text=can only read JPG, PNG or WebP'), 'AI: file không phải ảnh bị chặn ở máy')
+  await ap.click('text=Read the sample contract with AI')
+  await ap.waitForURL(/nhap\/0/, { timeout: 5000 })
+  ok((await store(ap)).loans.length === 1, 'AI đọc mẫu thành công: tạo khoản vay chờ kiểm')
   await ap.close()
 }
 
@@ -221,6 +269,9 @@ ok(d.loans.some((l) => l.id === car.id), 'hoàn tác khôi phục khoản vay')
   ok(await seen(cp, 'text=You are viewing sample data'), 'mẫu: có hướng dẫn đi thử')
   ok((await cp.locator('.sample-tag').count()) >= 2, 'mẫu: khoản vay có nhãn Mẫu')
   await go(cp, '#/vay/mau-nha/thang-nay')
+  ok(await seen(cp, 'text=Kiểm tra tháng này'), 'kiểm tra tháng: mở được')
+  ok(await seen(cp, 'text=Dư nợ theo lịch khoảng'), 'kiểm tra tháng: ghi rõ dư nợ là theo lịch')
+  await cp.click('button:has-text("Xong tháng này")')
   ok(await seen(cp, 'text=This month\'s check-in'), 'kiểm tra tháng: mở được')
   ok(await seen(cp, 'text=Scheduled balance about'), 'kiểm tra tháng: ghi rõ dư nợ là theo lịch')
   await go(cp, '#/vay/mau-nha/da-tra')
@@ -299,11 +350,16 @@ await go(p, '#/them/nhanh/nha')
 await p.locator('button.term').first().focus()
 await p.keyboard.press('Enter')
 ok(await seen(p, '[role=dialog]'), 'bàn phím: Enter mở hộp giải thích')
+ok(await p.evaluate(() => document.activeElement?.textContent === 'Đã hiểu'), 'bàn phím: focus vào trong hộp thoại')
 ok(await p.evaluate(() => document.activeElement?.textContent === 'Got it'), 'bàn phím: focus vào trong hộp thoại')
 await p.keyboard.press('Escape')
 ok((await p.locator('[role=dialog]').count()) === 0, 'bàn phím: Esc đóng hộp thoại')
 ok(await p.evaluate(() => document.activeElement?.classList.contains('term')), 'bàn phím: focus quay lại chữ đã bấm')
 // Nháp không mất khi chuyển tab
+await p.fill('#q-amt', '2 tỷ')
+await go(p, '#/thu-chi')
+await go(p, '#/them/nhanh/nha')
+ok((await p.inputValue('#q-amt')) === '2 tỷ', 'chuyển tab rồi quay lại: chữ đang nhập vẫn còn')
 await p.fill('#q-amt', '2b')
 await go(p, '#/thu-chi')
 await go(p, '#/them/nhanh/nha')
@@ -317,6 +373,7 @@ for (const h of ['#/mau', '#/vay/mau-nha', '#/vay/mau-xe/so-sanh']) {
 }
 await p.screenshot({ path: `${out}/23-tablet-compare.png`, fullPage: false })
 p = await page(360, 740)
+for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat', '#/vay/mau-nha', '#/vay/mau-nha/suc-khoe', '#/vay/mau-xe/lich-tra', '#/them']) {
 for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat', '#/vay/mau-nha', '#/vay/mau-nha/suc-khoe', '#/vay/mau-xe/lich-tra', '#/them', '#/vay/mau-nha/da-tra', '#/vay/mau-xe/tra-them', '#/vay/mau-xe/bao-cao']) {
   await go(p, h)
   await p.waitForTimeout(150)
@@ -325,6 +382,8 @@ for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat', '#/vay/mau-n
 }
 // Quét mọi màn của hai khoản mẫu: không lỗi, không tràn ngang, không có câu chữ cấm
 import { readFileSync } from 'node:fs'
+const banned = [...readFileSync(new URL('../src/domain/format.ts', import.meta.url), 'utf8').split('BANNED_PHRASES = [')[1].split(']')[0].matchAll(/'([^']+)'/g)].map((m) => m[1])
+const subs = ['', 'kiem', 'suc-khoe', 'lich-tra', 'moc', 'lai-moi', 'lich-su', 'da-tra', 'kich-ban', 'tra-them', 'so-sanh', 'bao-cao']
 const banned = [...readFileSync(new URL('../src/domain/format.ts', import.meta.url), 'utf8').split('BANNED_PHRASES = [')[1].split(']')[0].matchAll(/'((?:[^'\\]|\\.)+)'/g)].map((m) => m[1].replace(/\\'/g, "'"))
 const subs = ['', 'thang-nay', 'kiem', 'suc-khoe', 'lich-tra', 'moc', 'lai-moi', 'lich-su', 'da-tra', 'kich-ban', 'tra-them', 'so-sanh', 'bao-cao']
 for (const w of [360, 1280]) {

@@ -6,6 +6,8 @@ Floaty is a web app (installable on a phone) for people in Vietnam with a home o
 
 Live: https://floaty-ibow.vercel.app
 
+(floaty-seven.vercel.app is an older duplicate deployment without the AI contract reader. Use the link above.)
+
 Floaty is **not** a bank or a broker. It does not lend, refer loans, connect to bank accounts, or give personal financial advice. Every result is an estimate.
 
 The interface is in English, including the sample contracts and sample data. Amounts are in Vietnamese dong (₫). When the AI reads a user's own contract, it quotes the exact line from the document so the user can check it, so a Vietnamese contract produces Vietnamese quotes. URL paths keep their original slugs (for example `#/vay/:id/lich-tra`) so existing links and saved data keep working.
@@ -19,7 +21,7 @@ The two sample personas are built from borrowers' stories in the press (CafeF, T
 ## Main journey
 
 1. Open the app, read what Floaty does, and try it with sample data (a 4-step guide; clear or reset the sample with one button).
-2. Add a loan: quick entry with 6 numbers, the full 6-step form, or a contract photo read by AI.
+2. Add a loan: quick entry with 6 numbers, the full 6-step form, or a demo of AI reading a sample contract (the public site reads only Floaty's two sample contracts).
 3. Check each field. Fields read by AI are labelled and are not used in any calculation until you check them. Fields the AI could not find are listed so you can fill them in.
 4. Overview: next payment, amount due in the next 30 days, scheduled balance, loans whose rate is about to change, and things to do.
 5. Prepare for a rate change: try higher or lower rates, log the new rate your bank sends, and see the schedule with principal, interest and balance for each payment.
@@ -65,7 +67,7 @@ The annuity mixes two conventions (monthly annuity, daily interest), so principa
 - Vite + React 19 + TypeScript, no UI library. Hash routing (`src/App.tsx`).
 - Data: `localStorage` key `floaty.v1` (schema v2, with an upgrade from v1). Before a backup is imported, the current data is kept in `floaty.truoc-khi-nhap` so it can be restored. Every number in an imported file is checked before it is applied.
 - Formatting: `src/domain/format.ts` (₫ amounts, %, and `parseAmount`, which accepts `1.5b`, `700m`, `500k`, `₫950,000`, and Vietnamese units such as `1,5 tỷ` or `700 triệu`). `src/domain/dates.ts` formats dates as `15 Jan 2027`.
-- AI: `api/read.ts` (Vercel Function) sends the photo to the Gemini API. The API key lives only on the server. Same-origin check, soft limit of 10 calls per 10 minutes, image size limit, no logging of content. Without a key it returns 503 and the app offers manual entry.
+- AI: `api/read.ts` (Vercel Function) sends the image to the Gemini API. The API key lives only on the server. The public site accepts only the two sample contracts in `public/mau/` (checked by SHA-256): the free Gemini tier lets Google use and review submitted content, so real contracts are refused (403 `sample_only`). Same-origin check, soft limit of 10 calls per 10 minutes, image size limit, no logging of content. Without a key it returns 503 and the app offers manual entry.
 - PWA: `public/manifest.webmanifest`, `public/sw.js` (file list injected at build time); works offline except for AI. Floaty sends no background notifications.
 - `src/domain/`: types, calculator, forecasts, key dates and .ics, field states, to-dos, health checks, payments vs estimates, storage, banned phrases.
 - `src/screens/`: screens. `src/ui/parts.tsx`: shared parts.
@@ -85,7 +87,8 @@ To try AI locally: `npx vercel dev` with `GEMINI_API_KEY` in `.env.local` (never
 
 | Name | Required | Meaning |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | No | Turns on contract photo reading. Without it the app works fully; only the AI part says it is switched off. |
+| `GEMINI_API_KEY` | No | Turns on AI reading of the sample contracts. Without it the app works fully; only the AI part says it is switched off. |
+| `FLOATY_AI_ANY_IMAGE` | No | Set to `1` to accept any image. Only for local testing, or after moving the key to a paid Gemini tier and updating the privacy text. |
 | `GEMINI_MODEL` | No | Defaults to `gemini-3.6-flash`, falling back to `gemini-3.5-flash-lite` if the model is gone (404). Both are on the Gemini API free tier (checked 14 Dec 2026). |
 
 ## Testing
@@ -106,6 +109,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on every push 
 1. Vercel, Import repo, framework Vite. No extra build settings.
 2. (Optional) Settings → Environment Variables: add `GEMINI_API_KEY` for Production, then Redeploy.
 3. Every merge to `main` deploys automatically. `vercel.json` sets security headers and caching for `sw.js`.
+
+## Lender-side analysis
+
+[`analytics/`](analytics/README.md) is a SQL case study on a synthetic book of 40,000 home loans: how big the reset wave is, who crosses an affordability line, whether a 30-day reset warning works in a randomised pilot, and whether it pays off for the bank.
 
 ## Known limits
 

@@ -59,3 +59,13 @@ export function isISODate(s: string): boolean {
   const { y, m, day } = parse(s)
   return m >= 1 && m <= 12 && day >= 1 && day <= daysInMonth(y, m)
 }
+
+/** ISO date-time -> "16 Dec 2026, 15:40" in the device's time zone. Returns null for a missing or invalid value. */
+export function fmtStamp(iso: string | undefined | null): string | null {
+  if (!iso) return null
+  const t = new Date(iso)
+  if (Number.isNaN(t.getTime())) return null
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  const ymd = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`
+  return `${fmtVN(ymd)}, ${p2(t.getHours())}:${p2(t.getMinutes())}`
+}

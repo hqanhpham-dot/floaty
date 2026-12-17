@@ -23,6 +23,7 @@ import { WhatIfScreen } from './screens/WhatIf'
 import { CheckInScreen } from './screens/CheckIn'
 import { ReportScreen } from './screens/Report'
 import { About } from './screens/About'
+import { Terms } from './screens/Terms'
 import { Settings } from './screens/Settings'
 import { HealthScreen } from './screens/Health'
 import { HistoryScreen } from './screens/History'
@@ -245,6 +246,7 @@ export default function App() {
   else if (parts[0] === 'moc') screen = <AllMilestones />
   else if (parts[0] === 'cai-dat') screen = <Settings />
   else if (parts[0] === 've-floaty') screen = <About />
+  else if (parts[0] === 'dieu-khoan') screen = <Terms />
   else if (parts[0] === 'thu-chi') screen = <CashFlow />
   else if (parts[0] === 'goi-vay' && !parts[1]) screen = <OffersList />
   else if (parts[0] === 'goi-vay' && parts[1] === 'so') screen = <OffersCompare />

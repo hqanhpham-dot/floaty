@@ -1,15 +1,22 @@
-import { blankProfile } from '../domain/store'
+import { useState } from 'react'
+import { blankProfile, type Saved } from '../domain/store'
+import { backupFileName, backupSnoozedUntil, lastBackupAt, markBackedUp, needsBackup, snoozeBackup } from '../domain/backup'
 import { useStore } from '../App'
 import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { MON, addMonths, fmtMonth, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
+import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
+import { forecast, isTrackable, overview, promoJump } from '../domain/forecast'
+import { currentFloatRate, forecast, isTrackable, overview, promoJump } from '../domain/forecast'
 import { STATE_LABEL, loanState } from '../domain/fields'
 import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, promoJump } from '../domain/forecast'
+import { money, pct } from '../domain/format'
 import { money, pct, plural } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
-import { LevelPill, Mascot, Term } from '../ui/parts'
+import { LevelPill, Term, download, useToast } from '../ui/parts'
 import { KindIcon } from './Home'
+import { Landing } from './Landing'
 
 function oneLine(l: Loan, today: string): string {
   const s = loanState(l, today)
@@ -18,9 +25,49 @@ function oneLine(l: Loan, today: string): string {
   if (s === 'promo') return `${money(l.principal)} · promo ends ${fmtVN(addMonths(l.disbursedOn, promoMonths(l)))}`
   if (s === 'floating') {
     const cr = currentFloatRate(l, today)
+    return cr?.source === 'log' ? `Lãi đang áp dụng (bạn ghi): ${pct(cr.rate)}` : 'Đã hết ưu đãi, chưa ghi lãi mới'
     return cr?.source === 'log' ? (cr.fromOffer ? `Rate ${pct(cr.rate)}, as offered by the bank` : `Current rate ${pct(cr.rate)}, logged by you`) : 'Promo ended, no new rate logged'
   }
   return 'Paid off'
+}
+
+/** Nhắc sao lưu: hiện khi có khoản vay thật mà chưa sao lưu, hoặc lần cuối đã quá 30 ngày. Bấm là tải file luôn. */
+function BackupCard() {
+  const { loans, offers, profile, events, track } = useStore()
+  const [, bump] = useState(0)
+  const [toast, say] = useToast()
+  const last = lastBackupAt()
+  if (!needsBackup(loans, last, backupSnoozedUntil(), new Date())) return toast
+  const save = () => {
+    const d: Saved = { version: 2, loans, offers, profile, events }
+    try {
+      download(backupFileName(), JSON.stringify(d, null, 2), 'application/json')
+      markBackedUp()
+      track('backup_saved', { via: 'reminder' })
+      say('Backup file saved. Keep it somewhere safe, like your email or cloud drive.')
+    } catch {
+      say('This browser won’t download the file. Try another browser.')
+    }
+    bump((n) => n + 1)
+  }
+  const later = () => {
+    snoozeBackup()
+    bump((n) => n + 1)
+  }
+  return (
+    <section className="card backup-card" aria-labelledby="backup-h">
+      <b id="backup-h" style={{ fontWeight: 900 }}>Back up your data</b>
+      <p className="hint" style={{ margin: '6px 0 10px' }}>
+        Your loans are saved only in this browser. If browser data is cleared, they are gone.{' '}
+        {last ? `Your last backup was on ${fmtVN(last.slice(0, 10))}.` : 'You have not saved a backup yet.'}
+      </p>
+      <div className="acts">
+        <button className="btn sec" onClick={save}>Save backup file</button>
+        <button className="chip" onClick={later}>Not now</button>
+      </div>
+      {toast}
+    </section>
+  )
 }
 
 const ACTION_LEVEL: Record<Action['level'], 'high' | 'watch' | 'info'> = { high: 'high', watch: 'watch', info: 'info' }
@@ -75,49 +122,9 @@ function SampleTour() {
   )
 }
 
-function Empty() {
-  const { loadSamples } = useStore()
-  return (
-    <div className="hero">
-      <Mascot size={140} />
-      <h1>When your promo rate ends, what will you pay each month?</h1>
-      <p className="lead">
-        Many home and car loans in Vietnam have a low rate only for the first months or years. Then the rate floats and monthly payments can jump by millions of dong. Floaty helps you
-        see that number ahead of time, track it month by month and understand your contract.
-      </p>
-      <div className="list" style={{ textAlign: 'left', marginTop: 8 }}>
-        <a className="li" href="#/them/nhanh/nha">
-          <span style={{ flex: 1 }}>
-            <b>Quick entry: 6 numbers</b>
-            <p>Amount, term, promo rate, disbursement date. About 1 minute; add the rest later.</p>
-          </span>
-        </a>
-        <a className="li" href="#/them">
-          <span style={{ flex: 1 }}>
-            <b>Photograph your contract for AI to read</b>
-            <p>The AI reads it; you check every number before Floaty uses it.</p>
-          </span>
-        </a>
-        <a className="li" href="#/goi-vay">
-          <span style={{ flex: 1 }}>
-            <b>Not borrowed yet, comparing offers</b>
-            <p>Put offers side by side to see the monthly payment and the cost over the full term.</p>
-          </span>
-        </a>
-      </div>
-      <button className="btn sec" onClick={loadSamples}>
-        Try it with sample data
-      </button>
-      <p className="note" style={{ textAlign: 'center' }}>
-        No account needed. Data stays in this browser on this device. Floaty doesn't connect to any bank. <a href="#/ve-floaty">What Floaty does and doesn't do</a>
-      </p>
-    </div>
-  )
-}
-
 export function Dashboard() {
   const { loans, profile, today } = useStore()
-  if (loans.length === 0) return <Empty />
+  if (loans.length === 0) return <Landing />
 
   const ov = overview(loans, today)
   const actions = allActions(loans, today)
@@ -154,11 +161,27 @@ export function Dashboard() {
             <b>{ov.tracked ? money(ov.due30) : '—'}{ov.due30Partial ? '*' : ''}</b>
           </div>
           <div>
+            <small>Đang theo dõi được</small>
+            <b>{ov.tracked}</b>
+          </div>
+        </div>
+        <p className="note2">Dư nợ ước tính theo lịch, giả định các kỳ trước đã trả đủ và đúng hạn. Số ngân hàng báo mới là số chính xác.</p>
+        <p className="note2">
+          {Object.entries(ov.states)
+            .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)
+            .join(' · ')}
+            <small>Dư nợ theo lịch</small>
             <small>Scheduled balance</small>
             <b>{ov.tracked ? money(ov.balance) : '—'}</b>
           </div>
         </div>
         <p className="note2">
+          {paidNote.text} Số chính xác xem trong ứng dụng ngân hàng.
+          {ov.due30Partial ? ' * Chưa gồm kỳ chưa biết lãi.' : ''}
+        </p>
+        {paidNote.issues.map((i) => (
+          <a key={i.loanId} className="note2 ov-warn" href={`#/vay/${i.loanId}/da-tra`}>
+            {i.name}: {i.text}. Dư nợ thật có thể cao hơn. Xem các lần trả →
           {paidNote.text} Check your bank app for the exact figure.
           {ov.due30Partial ? ' * Excludes payments with an unknown rate.' : ''}
         </p>
@@ -170,6 +193,10 @@ export function Dashboard() {
       </section>
       {ov.tracked < ov.count && (
         <p className="hint" role="status">
+          {ov.count - ov.tracked} khoản chưa đủ số đã xác nhận hoặc chưa giải ngân nên chưa cộng vào.{' '}
+          {firstGap && (
+            <a className="link" href={`#/vay/${firstGap.id}`}>
+              Bổ sung {firstGap.name}
           {plural(ov.count - ov.tracked, 'loan')} not included because numbers are missing or the loan isn't disbursed yet.{' '}
           {firstGap && (
             <a className="link" href={`#/vay/${firstGap.id}`}>
@@ -179,10 +206,94 @@ export function Dashboard() {
         </p>
       )}
 
+      <section className="sec" aria-labelledby="next-h">
+        <div className="sec-h">
+          <h2 id="next-h">Kỳ trả tới</h2>
+        </div>
+        {ov.nextPayments.length === 0 ? (
+          <div className="list">
+            <div className="li">
+              <span>
+                <b>Chưa có kỳ trả nào để hiện</b>
+                <p>Cần khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="list">
+              {ov.nextPayments.map((p) => (
+                <a key={p.loanId} className="li" href={`#/vay/${p.loanId}/lich-tra`}>
+                  <span className="date-chip" aria-hidden="true">
+                    <b>{p.date.slice(8)}</b>
+                    <span>th {Number(p.date.slice(5, 7))}</span>
+                  </span>
+                  <span style={{ flex: 1 }}>
+                    <b>{p.amount == null ? 'Chưa biết số tiền' : money(p.amount)}</b>
+                    <p>
+                      {p.name} · ngày {fmtVN(p.date)}
+                      {p.amount == null ? ' · chưa biết lãi sau ưu đãi' : ''}
+                    </p>
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p className="hint">
+              Tổng phải trả trong 30 ngày tới: <b>{money(ov.due30)}</b>
+              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Số tiền theo lịch ước tính, ngân hàng báo mới là số chính xác.
+            </p>
+          </>
+        )}
+      </section>
+
+      <section className="sec" aria-labelledby="next-h">
+        <div className="sec-h">
+          <h2 id="next-h">Kỳ trả tới</h2>
+        </div>
+        {ov.nextPayments.length === 0 ? (
+          <div className="list">
+            <div className="li">
+              <span>
+                <b>Chưa có kỳ trả nào để hiện</b>
+                <p>Cần khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="list">
+              {ov.nextPayments.map((p) => (
+                <a key={p.loanId} className="li" href={`#/vay/${p.loanId}/da-tra`}>
+                  <span className="date-chip" aria-hidden="true">
+                    <b>{p.date.slice(8)}</b>
+                    <span>th {Number(p.date.slice(5, 7))}</span>
+                  </span>
+                  <span style={{ flex: 1 }}>
+                    <b>{p.amount == null ? 'Chưa biết số tiền' : money(p.amount)}</b>
+                    <p>
+                      {p.name} · ngày {fmtVN(p.date)}
+                      {p.amount == null ? ' · chưa biết lãi sau ưu đãi' : ''}
+                      {p.recorded > 0 && p.amount != null && p.recorded >= p.amount - 1000 ? ' · bạn đã ghi trả' : ''}
+                      {p.recorded > 0 && (p.amount == null || p.recorded < p.amount - 1000) ? ` · đã ghi ${money(p.recorded)}` : ''}
+                    </p>
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p className="hint">
+              Tổng phải trả trong 30 ngày tới: <b>{money(ov.due30)}</b>
+              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Số tiền theo lịch ước tính, ngân hàng báo mới là số chính xác.
+            </p>
+          </>
+        )}
+      </section>
+      <BackupCard />
       {isSample && <SampleTour />}
 
       <section className="sec" aria-labelledby="todo-h">
         <div className="sec-h">
+          <h2 id="todo-h">Việc cần làm</h2>
+          {actions.length > 3 && <span className="hint">{actions.length} mục</span>}
           <h2 id="todo-h">To do</h2>
           {actions.length > 3 && <span className="hint">{actions.length} items</span>}
         </div>
@@ -190,6 +301,8 @@ export function Dashboard() {
           <div className="list">
             <div className="li">
               <span>
+                <b>3 tháng tới chưa có mốc nào</b>
+                <p>Khi gần hết ưu đãi, sắp tới kỳ đổi lãi hoặc phí trả trước sắp giảm, việc cần làm sẽ hiện ở đây.</p>
                 <b>Nothing in the next 3 months</b>
                 <p>When a promo is about to end, a rate reset is near or a prepayment fee is about to drop, tasks show up here.</p>
               </span>
@@ -211,6 +324,7 @@ export function Dashboard() {
         )}
         {actions.length > 3 && (
           <details className="more">
+            <summary>Xem thêm {actions.length - 3} việc</summary>
             <summary>{actions.length - 3} more</summary>
             <div className="list" style={{ marginTop: 10 }}>
               {actions.slice(3).map((a) => (
@@ -307,6 +421,8 @@ export function Dashboard() {
 
       <section className="sec">
         <div className="sec-h">
+          <h2>Khoản vay</h2>
+          <a href="#/moc">Lịch khoản vay</a>
           <h2>Loans</h2>
           <a href="#/moc">Loan calendar</a>
         </div>
@@ -381,6 +497,7 @@ export function Dashboard() {
             {fc.map((f) => (
               <div className="rowm" key={f.ym}>
                 <span>T{Number(f.ym.slice(5))}</span>
+                <div className="track" role="img" aria-label={`Tháng ${f.ym}: ${money(f.base)}${f.stress > f.base ? `, nếu lãi tăng ${STRESS} điểm ${money(f.stress)}` : ''}`}>
                 <div className="track" role="img" aria-label={`${fmtMonth(f.ym)}: ${money(f.base)}${f.stress > f.base ? `, if rates rise ${STRESS} points ${money(f.stress)}` : ''}`}>
                   <i className="s" style={{ width: `${(f.stress / fcMax) * 100}%` }} />
                   <i className="b" style={{ width: `${(f.base / fcMax) * 100}%` }} />

@@ -20,6 +20,8 @@ export function NewLoan() {
 
   return (
     <>
+      <Top back="#/" where="Thêm khoản vay" />
+      <h1>{!has ? 'Bạn đang ở bước nào?' : kind ? 'Bạn muốn nhập thế nào?' : 'Bạn vay để mua gì?'}</h1>
       <Top back="#/" where="Add a loan" />
       <h1>{!has ? 'Where are you in the process?' : kind ? 'How would you like to enter it?' : 'What is the loan for?'}</h1>
       {!has ? (
@@ -29,6 +31,8 @@ export function NewLoan() {
               ✓
             </span>
             <span>
+              <b>Tôi đã có khoản vay</b>
+              <span>Đã ký hoặc đã giải ngân. Floaty theo dõi kỳ trả, mốc hết ưu đãi và lãi mới.</span>
               <b>I already have a loan</b>
               <span>Signed or already disbursed. Floaty tracks your payments, promo end date and new rates.</span>
             </span>
@@ -38,6 +42,8 @@ export function NewLoan() {
               ⇄
             </span>
             <span>
+              <b>Tôi đang chuẩn bị vay</b>
+              <span>Đặt vài gói vay ngân hàng chào cạnh nhau để so tiền trả mỗi tháng và cả kỳ.</span>
               <b>I'm getting ready to borrow</b>
               <span>Put the offers banks give you side by side to compare monthly payments and total cost.</span>
             </span>
@@ -69,8 +75,8 @@ export function NewLoan() {
           <a className="loanrow" href={`#/them/anh/${kind === 'car' ? 'xe' : 'nha'}`}>
             <span className="blob" style={{ background: 'var(--butter)', fontSize: 24 }}>📷</span>
             <span>
-              <b>Photograph the contract or loan offer</b>
-              <span>The AI reads the numbers; you check each field.</span>
+              <b>See AI read a sample contract</b>
+              <span>A demo of the AI reading a contract. Real contract photos aren't accepted.</span>
             </span>
           </a>
           <a className="loanrow" href={`#/them/nhanh/${kind === 'car' ? 'xe' : 'nha'}`}>
@@ -90,6 +96,7 @@ export function NewLoan() {
           <button className="link" style={{ margin: '8px 4px' }} onClick={() => setKind(null)}>
             Choose a different loan type
           </button>
+          <p className="note">Mẹo: nhập nhanh trước để thấy ngay tiền trả khi hết ưu đãi, phần còn lại bổ sung sau.</p>
           <p className="note">Tip: use quick entry first to see your monthly payment right away, then add the rest.</p>
         </>
       )}
@@ -97,99 +104,83 @@ export function NewLoan() {
   )
 }
 
-/** Thu nhỏ ảnh trước khi gửi, để nhanh hơn và gửi ít dữ liệu hơn. */
-async function shrink(file: File): Promise<{ data: string; mime: string; url: string }> {
-  const url = URL.createObjectURL(file)
-  const img = new Image()
-  img.src = url
-  await img.decode()
-  const scale = Math.min(1, 1600 / Math.max(img.width, img.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(img.width * scale)
-  c.height = Math.round(img.height * scale)
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-  const dataUrl = c.toDataURL('image/jpeg', 0.85)
-  return { data: dataUrl.split(',')[1], mime: 'image/jpeg', url: dataUrl }
+/** Đọc ảnh hợp đồng mẫu thành base64 để gửi cho AI. Bản public chỉ nhận đúng hai ảnh mẫu (api/read.ts). */
+async function sampleBase64(kind: LoanKind): Promise<string> {
+  const buf = new Uint8Array(await (await fetch(SAMPLE_IMAGE[kind])).arrayBuffer())
+  let bin = ''
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+  return btoa(bin)
 }
 
 export function PhotoRead({ kind }: { kind: LoanKind }) {
   const { today, upsert, setPhoto, track } = useStore()
-  const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const online = useOnline()
+  const slug = kind === 'car' ? 'xe' : 'nha'
 
-  const finish = (raw: unknown, imgUrl: string) => {
+  const finish = (raw: unknown) => {
     const base = blankLoan(kind, today)
     const { loan, count } = applyAi(base, raw)
     if (count === 0) {
       setBusy(false)
-      setErr('The AI found no numbers in this photo. Try a sharper, well-lit photo, or enter them yourself.')
+      setErr('The AI found no numbers this time. Try again, or use the prepared reading below.')
       return
     }
     upsert(loan)
     track('ai_fields_proposed', { loanId: loan.id, n: count })
-    setPhoto(loan.id, imgUrl)
+    setPhoto(loan.id, SAMPLE_IMAGE[kind])
     window.location.hash = `#/vay/${loan.id}/nhap/0`
   }
 
-  const useSample = () => {
+  const usePrepared = () => {
     setBusy(true)
     setErr(null)
-    setTimeout(() => finish(DEMO_RESULT[kind], SAMPLE_IMAGE[kind]), 1200)
+    setTimeout(() => finish(DEMO_RESULT[kind]), 600)
   }
 
   const onFile = async (f: File | undefined) => {
     if (!f) return
     if (!f.type.startsWith('image/')) {
-      setErr('Floaty can only read JPG, PNG or WebP images. If you have a PDF, take a screenshot of the page with the numbers and send that.')
+      setErr('Floaty chỉ đọc được ảnh (JPG, PNG, WebP). File PDF thì chụp màn hình trang có con số rồi gửi ảnh.')
       return
     }
     if (f.size > 25 * 1024 * 1024) {
-      setErr('The image is over 25 MB, so it can\'t be sent. Crop it to the part with the numbers and try again.')
-      return
-    }
+      setErr('Ảnh lớn hơn 25 MB. Bạn chụp lại hoặc cắt bớt rồi thử lại.')
+  const readWithAi = async () => {
     if (!navigator.onLine) {
-      setErr('You\'re offline, so the photo can\'t be read. Enter the numbers yourself, or try again when you\'re online.')
+      setErr('You\'re offline, so the AI can\'t read the sample. Use the prepared reading below, or try again when you\'re online.')
       return
     }
     setBusy(true)
     setErr(null)
     try {
-      const img = await shrink(f)
       const res = await fetch('/api/read', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ image: img.data, mime: img.mime, kind }),
+        body: JSON.stringify({ image: await sampleBase64(kind), mime: 'image/png', kind }),
       })
-      if (res.status === 503) {
+      if (!res.ok) {
         const e = ((await res.json().catch(() => ({}))) as { error?: string }).error
         setBusy(false)
         setErr(
           e === 'ai_quota'
-            ? 'The AI has run out of free reads for now (per-minute or daily limit). Try again in a few minutes, or enter the fields yourself. Nothing has been saved.'
-            : 'AI photo reading isn\'t switched on right now. You can still enter the numbers yourself, or try the sample contract.',
-        )
-        return
-      }
-      if (!res.ok) {
-        setBusy(false)
-        setErr(
-          res.status === 429
-            ? 'You\'ve sent several photos in the last 10 minutes. Wait a few minutes and try again, or enter the remaining fields yourself.'
-            : res.status === 400 || res.status === 413
-            ? 'The image is the wrong format or too large. Take it again and send a JPG or PNG.'
-            : res.status === 504
-              ? 'The AI took too long, so Floaty stopped. Try again, or crop the image to the page with the numbers.'
-              : 'The AI hit an error and couldn\'t read the photo. Try again in a few minutes, or enter the numbers yourself. Nothing has been saved.',
+            ? 'The AI has run out of free reads for now (per-minute or daily limit). Try again in a few minutes, or use the prepared reading below.'
+            : res.status === 503
+              ? 'AI reading isn\'t switched on right now. Use the prepared reading below.'
+              : res.status === 429
+                ? 'The AI has been asked several times in the last 10 minutes. Wait a few minutes, or use the prepared reading below.'
+                : res.status === 504
+                  ? 'The AI took too long, so Floaty stopped. Try again, or use the prepared reading below.'
+                  : 'The AI hit an error and couldn\'t read the sample. Try again in a few minutes, or use the prepared reading below. Nothing has been saved.',
         )
         return
       }
       const body = (await res.json()) as { fields?: unknown }
-      finish(body.fields, img.url)
+      finish(body.fields)
     } catch {
       setBusy(false)
-      setErr('The photo couldn\'t be sent. Check your connection and try again, or enter the numbers yourself. Nothing has been saved.')
+      setErr('The sample couldn\'t be sent. Check your connection and try again, or use the prepared reading below. Nothing has been saved.')
     }
   }
 
@@ -198,7 +189,9 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       <div className="hero">
         <Mascot size={120} mood="think" />
         <div className="spinner" aria-hidden="true" />
-        <h1>Reading your contract…</h1>
+        <h1>Đang đọc hợp đồng…</h1>
+        <p className="lead">Thường mất 10–30 giây. Đọc xong, bạn kiểm lại từng ô trước khi Floaty tính.</p>
+        <h1>Reading the sample contract…</h1>
         <p className="lead">This usually takes 10–30 seconds. Afterwards, you check each field before Floaty uses it.</p>
       </div>
     )
@@ -206,42 +199,47 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
   return (
     <>
       <Top back="#/them" where={kind === 'car' ? 'Car loan' : 'Home loan'} />
-      <h1>Before you take the photo</h1>
+      <h1>See how AI reads a contract</h1>
       <div className="card">
-        <b style={{ fontWeight: 900 }}>Cover this information</b>
-        <ul className="tips">
-          <li>Full name, ID number, date of birth</li>
-          <li>Account number, contract number</li>
-          <li>Collateral address, licence plate</li>
-        </ul>
-        <p className="hint">Floaty only needs the numbers: amount, rates, margin, term, fees.</p>
-      </div>
-      <div className="card">
-        <b style={{ fontWeight: 900 }}>Where the photo goes</b>
+        <b style={{ fontWeight: 900 }}>Sample contracts only</b>
         <p style={{ fontSize: 14.5, color: 'var(--ink2)' }}>
-          The photo is sent through Floaty's server to Google's Gemini API (servers outside Vietnam) to read the text. Floaty doesn't store the photo or
-          write its contents to logs. Google processes it under the Gemini API terms; on the free tier, Google may use submitted content to
-          improve its products. The numbers read are saved in this browser on this device.
+          On this public demo, the AI reads only Floaty's own sample contract below. It doesn't accept photos of real contracts, because Floaty uses
+          Google's free Gemini service, which lets Google use and review what is sent. To add your own loan, enter the numbers yourself.
+        </p>
+      </div>
+      <img className="thumb" src={SAMPLE_IMAGE[kind]} alt={`Sample ${kind === 'car' ? 'car' : 'home'} loan contract written for Floaty`} style={{ maxHeight: 320 }} />
+      <div className="card">
+        <b style={{ fontWeight: 900 }}>What happens</b>
+        <p style={{ fontSize: 14.5, color: 'var(--ink2)' }}>
+          Floaty sends this sample image through its server to Google's Gemini API (servers outside Vietnam). The AI returns each number with the line
+          it read it from. You check every field before Floaty uses it.
         </p>
       </div>
       <label className="check">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>I have covered my personal details and agree to send the photo for the AI to read.</span>
+        <span>Tôi đã che thông tin cá nhân và đồng ý gửi ảnh để đọc.</span>
       </label>
-      {!online && <p className="err">Reading photos with AI needs a connection. For now you can enter the numbers yourself or try the sample contract.</p>}
-      <label className="btn" style={{ opacity: agree && online ? 1 : 0.45, cursor: agree && online ? 'pointer' : 'not-allowed' }}>
-        Choose or take a photo
-        <input className="sr" type="file" accept="image/*" capture="environment" disabled={!agree || !online} onChange={(e) => onFile(e.target.files?.[0])} />
+      <label className="btn" style={{ opacity: agree ? 1 : 0.45, cursor: agree ? 'pointer' : 'not-allowed' }}>
+        Chọn hoặc chụp ảnh
+        <input className="sr" type="file" accept="image/*" capture="environment" disabled={!agree} onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
+      <button className="btn" onClick={readWithAi} disabled={!online} style={{ opacity: online ? 1 : 0.45 }}>
+        Read the sample contract with AI
+      </button>
       {err && (
         <p className="err" role="alert">
           {err}
         </p>
       )}
       <button className="btn sec" onClick={useSample}>
-        Try the sample contract
+        Thử với hợp đồng mẫu
+      <button className="btn sec" onClick={usePrepared}>
+        Use the prepared reading
       </button>
-      <p className="note">The sample contract was written for Floaty and belongs to no bank. Its reading is prepared in advance; no photo is sent anywhere.</p>
+      <p className="note">
+        The prepared reading is the AI's answer saved in advance, so nothing is sent. The sample contract was written for Floaty and belongs to no bank.{' '}
+        <a href={`#/them/nhanh/${slug}`}>Enter my own loan instead</a>
+      </p>
     </>
   )
 }

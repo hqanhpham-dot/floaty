@@ -14,7 +14,7 @@ export function About() {
         <h2>Floaty is not a bank</h2>
         <ul className="tips">
           <li>Floaty doesn't lend, assess applications, refer you to banks or take money from any bank.</li>
-          <li>Floaty doesn't connect to your bank account. Every number is entered by you, or read from a photo by AI and then checked by you.</li>
+          <li>Floaty doesn't connect to your bank account. Every number you rely on is one you entered or checked yourself.</li>
           <li>Results are estimates to help you understand and prepare. They are not an official statement and not personal financial advice. Before you prepay or move your loan, ask your bank for the exact figures.</li>
         </ul>
       </section>
@@ -30,12 +30,12 @@ export function About() {
       </section>
 
       <section className="sec">
-        <h2>When you use AI to read a contract</h2>
+        <h2>AI contract reading (sample contracts only)</h2>
         <ul className="tips">
-          <li>Only when you choose a photo and tap read is it sent through Floaty's server to Google's Gemini API, hosted outside Vietnam.</li>
-          <li>Floaty doesn't store the photo or write its contents to logs. Google processes it under the Gemini API terms.</li>
-          <li>Before taking the photo, you can cover your ID number, account number and signature. Floaty only needs the loan figures.</li>
-          <li>Every field the AI reads is labelled and isn't used until you check it. Without AI, you can still enter everything by hand.</li>
+          <li>On this public demo, the AI reads only Floaty's two sample contracts. Floaty's server refuses any other image, so photos of real contracts are never sent.</li>
+          <li>Why: Floaty uses Google's free Gemini API. On the free tier, Google may use what is sent to improve its products, and Google's reviewers may read it. That is not acceptable for real loan contracts.</li>
+          <li>When you tap read, the sample image goes through Floaty's server to Google's Gemini API, hosted outside Vietnam. Floaty doesn't store it or write its contents to logs. To limit abuse, the server keeps your IP address in memory for up to 10 minutes to count requests.</li>
+          <li>Every field the AI reads is labelled, shows the line it came from, and isn't used until you check it. Your own loan is always entered by hand.</li>
         </ul>
       </section>
 
@@ -57,6 +57,9 @@ export function About() {
         </p>
       </section>
 
+      <p className="note">
+        <a href="#/dieu-khoan">Terms and contact</a>
+      </p>
       <p className="note">Floaty is a personal project that shows how I build products. The sample data is built from borrowers' stories in the Vietnamese press and banks' published rates, with sources noted.</p>
     </>
   )
