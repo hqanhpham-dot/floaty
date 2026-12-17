@@ -68,6 +68,9 @@ export function loanActions(loan: Loan, today: string): Action[] {
         date: pe,
         title: `Promo rate ends soon (${fmtVN(pe)})`,
         reason: jump
+          ? `${loan.name}: mỗi kỳ sẽ trả khoảng ${money(jump.after)}, thay vì ${money(jump.before)} như bây giờ.`
+          : `${loan.name}: chưa biết hết ưu đãi lãi bao nhiêu, vì còn thiếu lãi cơ sở hoặc biên độ.`,
+        cta: jump ? { label: 'Mô phỏng lãi suất', href: `${base}/kich-ban` } : { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
           ? `${loan.name}: estimated payment becomes about ${money(jump.after)} per month instead of ${money(jump.before)} now.`
           : `${loan.name}: Floaty can't estimate the payment after the promo yet because the base rate or margin is missing.`,
         cta: jump ? { label: 'Try rate changes', href: `${base}/kich-ban` } : { label: 'Add the post-promo rate', href: `${base}/nhap/2` },
@@ -98,6 +101,9 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: `fee-${m.date}`,
         level: 'info',
         date: m.date,
+        title: `Phí trả trước sắp giảm (${fmtVN(m.date)})`,
+        reason: `${loan.name}: từ ${pct(feePct(loan, k))} xuống ${pct(feePct(loan, k + 1))}. Nếu định trả bớt, đợi qua ngày này sẽ đỡ phí.`,
+        cta: { label: 'Tối ưu khoản vay', href: `${base}/so-sanh` },
         title: `Prepayment fee drops soon (${fmtVN(m.date)})`,
         reason: `${loan.name}: from ${pct(feePct(loan, k))} to ${pct(feePct(loan, k + 1))}. If you plan to prepay, the fee is lower after this date.`,
         cta: { label: 'Compare: keep, prepay or refinance', href: `${base}/so-sanh` },
