@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useEffect, useRef, useState, type ReactNode, useSyncExternalStore } from 'react'
 import { STATUS_LABEL } from '../domain/fields'
 import type { FieldStatus } from '../domain/types'
@@ -26,7 +27,7 @@ export function Top({ back, where }: { back?: string; where?: string }) {
   return (
     <div className="top">
       {back != null && (
-        <a className="back" href={back} aria-label="Quay lại">
+        <a className="back" href={back} aria-label="Back">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
@@ -42,7 +43,7 @@ export function StatusChip({ s }: { s: FieldStatus }) {
 }
 
 export function Estimate() {
-  return <p className="note">Đây là số ước tính từ thông tin bạn đã kiểm, không phải lời khuyên tài chính. Floaty không kết nối với ngân hàng nào. <a href="#/ve-floaty">Cách Floaty tính</a></p>
+  return <p className="note">These are estimates from the details you checked, not financial advice. Floaty isn't connected to any bank. <a href="#/ve-floaty">How Floaty calculates</a></p>
 }
 
 const icons = {
@@ -68,11 +69,11 @@ const icons = {
 export function Tabs({ route }: { route: string }) {
   const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') : route.startsWith(p))
   const items: [string, keyof typeof TAB_ICONS, string][] = [
-    ['#/', 'home', 'Tổng quan'],
-    ['#/moc', 'cal', 'Lịch'],
-    ['#/goi-vay', 'scale', 'So gói vay'],
-    ['#/thu-chi', 'wallet', 'Thu chi'],
-    ['#/cai-dat', 'gear', 'Dữ liệu'],
+    ['#/', 'home', 'Overview'],
+    ['#/moc', 'cal', 'Calendar'],
+    ['#/goi-vay', 'scale', 'Offers'],
+    ['#/thu-chi', 'wallet', 'Budget'],
+    ['#/cai-dat', 'gear', 'Data'],
   ]
   return (
     <div className="tabs">
@@ -80,6 +81,7 @@ export function Tabs({ route }: { route: string }) {
         Floaty
       </p>
       <nav aria-label="Điều hướng chính">
+      <nav aria-label="Main navigation">
         {items.map(([href, ic, label]) => (
           <a key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}>
             {TAB_ICONS[ic]}
@@ -156,6 +158,7 @@ export function Term({ k, children }: { k: string; children?: ReactNode }) {
             <p>{g.text}</p>
             <button ref={closeBtn} className="btn sec" style={{ marginTop: 16 }} onClick={close}>
               Đã hiểu
+              Got it
             </button>
           </div>
         </div>
@@ -198,7 +201,7 @@ export function OfflineBar() {
   if (online) return null
   return (
     <div className="offline" role="status">
-      Máy đang không có mạng. Bạn vẫn xem và sửa khoản vay bình thường. Chỉ có đọc ảnh hợp đồng bằng AI là cần mạng.
+      You're offline. You can still view and edit your loans. Only the AI sample contract reading needs a connection.
     </div>
   )
 }
@@ -208,10 +211,10 @@ export function NeedBasics({ loanId, why }: { loanId: string; why: string }) {
   return (
     <>
       <p className="lead">
-        Để {why}, Floaty cần số tiền vay, thời hạn vay, cách trả nợ và lãi ưu đãi. Bạn nhập và kiểm các ô này với hợp đồng trước.
+        To {why}, Floaty needs the loan amount, term, repayment method and promo rate. Enter these and check them against your contract first.
       </p>
       <a className="btn" href={`#/vay/${loanId}/nhap/0`}>
-        Nhập thông tin khoản vay
+        Enter loan details
       </a>
     </>
   )
