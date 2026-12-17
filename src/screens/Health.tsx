@@ -32,6 +32,11 @@ export function HealthScreen({ loan }: { loan: Loan }) {
       <div className="status-strip" role="status">
         {first.length > 0 ? (
           <p style={{ margin: 0 }}>
+            <b>Nên xem trước:</b> {first.map((c) => c.title.toLowerCase()).join(', ')}. Các mục được xếp từ cần chú ý nhất xuống.
+          </p>
+        ) : (
+          <p style={{ margin: 0 }}>
+            <b>Chưa có mục nào cần chú ý</b> theo các mốc Floaty đặt.
             <b>Look at first:</b> {first.map((c) => `“${c.title}”`).join(', ')}. Items are sorted from most to least urgent.
           </p>
         ) : (
@@ -41,6 +46,7 @@ export function HealthScreen({ loan }: { loan: Loan }) {
         )}
         {missing.length > 0 && (
           <p className="hint" style={{ margin: '6px 0 0' }}>
+            Thiếu số để đánh giá: {missing.map((c) => c.title.toLowerCase()).join(', ')}.
             Not enough data for: {missing.map((c) => c.title.toLowerCase()).join(', ')}.
           </p>
         )}

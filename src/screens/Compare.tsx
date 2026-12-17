@@ -8,6 +8,7 @@ import { money, parseAmount, parseRate } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Mascot, Top } from '../ui/parts'
 import { belowFloor, floatAssumptions, rateSourceOf } from '../domain/assumptions'
+import { nextActionPeriod, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 import { bankBalanceCheck, bankBalanceNote, nextActionPeriod, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 
 function Diff({ v, keep }: { v: number; keep: number }) {
@@ -60,6 +61,14 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   return (
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
+      <h1>Giữ, trả bớt hay chuyển ngân hàng?</h1>
+      <div className="mode-note" role="note">
+        <b>Tối ưu khoản vay bạn đang trả</b>
+        <p>
+          Floaty đặt ba cách cạnh nhau: giữ nguyên, trả bớt gốc, hoặc chuyển sang ngân hàng khác, tính từ dư nợ hiện tại và có phí trả nợ trước hạn. Nếu bạn chưa vay và chỉ muốn so
+          các gói mới, dùng{' '}
+          <a className="link" href="#/goi-vay">
+            So gói vay mới
       <h1>Keep, prepay or refinance?</h1>
       <div className="mode-note" role="note">
         <b>Optimise the loan you are repaying</b>
@@ -83,6 +92,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
             <span className="lbl" style={{ marginBottom: 6 }}>Start from</span>
             <div className="seg" style={{ marginBottom: 12 }}>
               <button className={when === 'now' ? 'on' : ''} onClick={() => setWhen('now')}>
+                Sau kỳ trả tới
                 After the next payment
               </button>
               <button className={when === 'promo' ? 'on' : ''} onClick={() => setWhen('promo')}>
@@ -117,6 +127,7 @@ export function CompareScreen({ loan }: { loan: Loan }) {
               : fr
                 ? 'Prefilled from the contract formula. '
                 : ''}
+            Floaty giữ mức này cố định tới hết hạn để dễ so. Thực tế lãi có thể đổi.
             Floaty holds this rate fixed to the end of the term to make comparison easy. In reality it can change.
             {floorWarn && <b style={{ display: 'block', color: 'var(--tomato)' }}>{floorWarn}</b>}
           </p>
@@ -179,6 +190,10 @@ export function CompareScreen({ loan }: { loan: Loan }) {
         </div>
       ) : (
         <>
+          <p className="hi">Dư nợ theo lịch lúc bắt đầu so: {money(res.balance)}</p>
+          <p className="hint" style={{ marginTop: 0 }}>
+            Floaty giả định bạn trả bớt hoặc chuyển ngân hàng ngay sau khi trả kỳ {at} ({fmtVN(addMonths(loan.disbursedOn, at))}). Các kỳ tới lúc đó giống nhau ở cả ba cách nên
+            không cộng vào. {paidAssumption(ps)}
           <p className="hi">Scheduled balance at the start: {money(res.balance)}</p>
           <p className="hint" style={{ marginTop: 0 }}>
             Floaty assumes you prepay or refinance right after payment {at} ({fmtVN(addMonths(loan.disbursedOn, at))}). Payments up to then are the same in all three options, so they
@@ -257,6 +272,13 @@ export function CompareScreen({ loan }: { loan: Loan }) {
             </div>
           )}
 <details className="card" style={{ boxShadow: 'none' }}>
+            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì về lãi và các kỳ đã qua</summary>
+            <ul className="hint">
+              {used && floatAssumptions(loan, used, { usesLog: true }).map((t) => <li key={t}>{t}</li>)}
+              <li>Mọi cách đều bắt đầu ngay sau kỳ {at}. {paidAssumption(ps)}</li>
+              <li>Trả bớt gốc: ngân hàng giữ thời hạn vay, giảm tiền trả mỗi kỳ. Có ngân hàng rút ngắn thời hạn thay vào đó.</li>
+              <li>Phí trả trước hạn tính theo năm vay của kỳ tới.</li>
+              <li>Floaty chỉ cộng các khoản tiền, chưa tính chuyện tiền hôm nay đáng giá hơn tiền vài năm sau.</li>
             <summary style={{ fontWeight: 900, cursor: 'pointer' }}>What Floaty assumes about rates and past payments</summary>
             <ul className="hint">
               {used && floatAssumptions(loan, used, { usesLog: true }).map((t) => <li key={t}>{t}</li>)}

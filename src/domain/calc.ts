@@ -346,6 +346,8 @@ export function compare(
     ['otherCloseFees', 'Other payoff fees'],
   ]
   for (const [k, label] of need) if (loan.fields[k] !== 'confirmed') missing.push(label)
+  if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('Mức lãi sau ưu đãi bạn muốn thử (0–40%/năm)')
+  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so: khoản vay chỉ còn kỳ cuối hoặc đã hết hạn, không còn gì để so')
   if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('The post-promo rate you want to test (0–40% a year)')
   if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Start period: the loan has only its last payment left or has ended, so there is nothing to compare')
   if (input.newLoan) {
