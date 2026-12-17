@@ -174,6 +174,8 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       <div className="hero">
         <Mascot size={120} mood="think" />
         <div className="spinner" aria-hidden="true" />
+        <h1>Đang đọc hợp đồng…</h1>
+        <p className="lead">Thường mất 10–30 giây. Đọc xong, bạn kiểm lại từng ô trước khi Floaty tính.</p>
         <h1>Reading the sample contract…</h1>
         <p className="lead">This usually takes 10–30 seconds. Afterwards, you check each field before Floaty uses it.</p>
       </div>
