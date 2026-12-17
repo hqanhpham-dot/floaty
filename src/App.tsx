@@ -6,7 +6,7 @@ import { VALUE_EVENTS } from './domain/events'
 import { load, save, wipe, emptySaved, type Saved } from './domain/store'
 import { sampleLoans, sampleOffers, sampleProfile } from './domain/samples'
 import type { AppEvent, EventName, Loan, Offer, Profile } from './domain/types'
-import { Tabs } from './ui/parts'
+import { OfflineBar, Tabs } from './ui/parts'
 import { Dashboard } from './screens/Dashboard'
 import { NewLoan, PhotoRead } from './screens/NewLoan'
 import { QuickLoan } from './screens/QuickLoan'
@@ -18,6 +18,12 @@ import { ScheduleScreen } from './screens/Schedule'
 import { MilestonesScreen, AllMilestones } from './screens/Milestones'
 import { RateScreen } from './screens/Rate'
 import { CompareScreen } from './screens/Compare'
+import { PaymentsScreen } from './screens/Payments'
+import { WhatIfScreen } from './screens/WhatIf'
+import { CheckInScreen } from './screens/CheckIn'
+import { ReportScreen } from './screens/Report'
+import { About } from './screens/About'
+import { Terms } from './screens/Terms'
 import { Settings } from './screens/Settings'
 import { HealthScreen } from './screens/Health'
 import { HistoryScreen } from './screens/History'
@@ -39,6 +45,8 @@ export interface Store {
   upsertOffer: (o: Offer) => void
   removeOffer: (id: string) => void
   loadSamples: () => void
+  /** Đưa các khoản mẫu về như lúc đầu, giữ nguyên dữ liệu của bạn. Có hoàn tác. */
+  resetSamples: () => void
   track: (name: EventName, extra?: Omit<AppEvent, 't' | 'name'>) => void
   /** Chạy một thay đổi lớn và cho phép hoàn tác trong 8 giây. */
   withUndo: (label: string, fn: (d: Saved) => Saved) => void
@@ -144,7 +152,7 @@ export default function App() {
   }, [])
 
   const remove = useCallback(
-    (id: string) => withUndo('Đã xoá khoản vay', (d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id) })),
+    (id: string) => withUndo('Loan deleted', (d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id) })),
     [withUndo],
   )
   const replaceAll = useCallback(
@@ -168,7 +176,7 @@ export default function App() {
     })
   }, [])
   const removeOffer = useCallback(
-    (id: string) => withUndo('Đã xoá gói vay', (d) => ({ ...d, offers: d.offers.filter((o) => o.id !== id) })),
+    (id: string) => withUndo('Offer deleted', (d) => ({ ...d, offers: d.offers.filter((o) => o.id !== id) })),
     [withUndo],
   )
   const loadSamples = useCallback(() => {
@@ -182,6 +190,20 @@ export default function App() {
       return { ...d, loans, offers, profile: empty || p.isSample ? sampleProfile() : p }
     })
   }, [today])
+  const resetSamples = useCallback(
+    () =>
+      withUndo('Sample data reset', (d) => {
+        const p = d.profile
+        const empty = [p.monthlyIncome, p.livingCosts, p.otherDebtPayments, p.otherFixedCosts, p.savings, p.emergencyFund].every((v) => v == null)
+        return {
+          ...d,
+          loans: [...d.loans.filter((l) => !l.isSample), ...sampleLoans(today)],
+          offers: [...d.offers.filter((o) => !o.isSample), ...sampleOffers(today)],
+          profile: empty || p.isSample ? sampleProfile() : p,
+        }
+      }),
+    [withUndo, today],
+  )
   const setPhoto = useCallback((id: string, url: string | null) => {
     setPhotoMap((m) => {
       const n = { ...m }
@@ -205,6 +227,7 @@ export default function App() {
     upsertOffer,
     removeOffer,
     loadSamples,
+    resetSamples,
     track,
     withUndo,
     photo,
@@ -222,6 +245,8 @@ export default function App() {
   else if (parts[0] === 'them') screen = <NewLoan />
   else if (parts[0] === 'moc') screen = <AllMilestones />
   else if (parts[0] === 'cai-dat') screen = <Settings />
+  else if (parts[0] === 've-floaty') screen = <About />
+  else if (parts[0] === 'dieu-khoan') screen = <Terms />
   else if (parts[0] === 'thu-chi') screen = <CashFlow />
   else if (parts[0] === 'goi-vay' && !parts[1]) screen = <OffersList />
   else if (parts[0] === 'goi-vay' && parts[1] === 'so') screen = <OffersCompare />
@@ -240,12 +265,17 @@ export default function App() {
     else if (sub === 'so-sanh') screen = <CompareScreen loan={loan} />
     else if (sub === 'suc-khoe') screen = <HealthScreen loan={loan} />
     else if (sub === 'lich-su') screen = <HistoryScreen loan={loan} />
+    else if (sub === 'da-tra') screen = <PaymentsScreen loan={loan} />
+    else if (sub === 'tra-them') screen = <WhatIfScreen loan={loan} />
+    else if (sub === 'bao-cao') screen = <ReportScreen loan={loan} />
+    else if (sub === 'thang-nay') screen = <CheckInScreen loan={loan} />
     else screen = <NotFound />
   } else screen = <NotFound />
 
   return (
     <Ctx.Provider value={store}>
       <main className="page" key={route}>
+        <OfflineBar />
         {screen}
       </main>
       {undo && (
@@ -257,7 +287,7 @@ export default function App() {
               setUndo(null)
             }}
           >
-            Hoàn tác
+            Undo
           </button>
         </div>
       )}
@@ -279,10 +309,10 @@ function LoadSamples() {
 function NotFound() {
   return (
     <div className="hero">
-      <h1>Không tìm thấy trang này</h1>
-      <p className="lead">Có thể mục này đã bị xoá trên máy này.</p>
+      <h1>Page not found</h1>
+      <p className="lead">This loan or offer may have been deleted, or the link was opened on another device. Floaty data only lives on the device where you entered it.</p>
       <a className="btn" href="#/">
-        Về tổng quan
+        Back to overview
       </a>
     </div>
   )

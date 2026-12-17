@@ -20,8 +20,8 @@ export function milestones(loan: Loan, maxResets = 4, from?: string): Milestone[
     out.push({
       date: pe,
       kind: 'promo_end',
-      title: 'Hết ưu đãi',
-      detail: 'Từ kỳ trả sau ngày này, lãi tính theo lãi cơ sở cộng biên độ.',
+      title: 'Promo ends',
+      detail: 'From the next payment after this date, interest is the base rate plus margin.',
     })
     if (f.resetEveryMonths === 'confirmed' && loan.resetEveryMonths > 0) {
       let count = 0
@@ -29,7 +29,7 @@ export function milestones(loan: Loan, maxResets = 4, from?: string): Milestone[
         const d = addMonths(pe, i * loan.resetEveryMonths)
         if (d >= end) break
         if (from && d < from) continue
-        out.push({ date: d, kind: 'reset', title: 'Ngày điều chỉnh lãi', detail: 'Ngân hàng có thể đổi lãi theo lãi cơ sở mới. Ghi lại lãi mới khi nhận được thông báo.' })
+        out.push({ date: d, kind: 'reset', title: 'Rate reset date', detail: 'The bank may change your rate based on the new base rate. Log the new rate when you get the notice.' })
         count++
       }
     }
@@ -40,12 +40,12 @@ export function milestones(loan: Loan, maxResets = 4, from?: string): Milestone[
       out.push({
         date: addMonths(loan.disbursedOn, (t.fromYear - 1) * 12),
         kind: 'fee_step',
-        title: `Phí trả trước còn ${String(t.pct).replace('.', ',')}%`,
-        detail: `Từ năm thứ ${t.fromYear} của khoản vay.`,
+        title: `Prepayment fee drops to ${t.pct}%`,
+        detail: `From year ${t.fromYear} of the loan.`,
       })
     }
   }
-  out.push({ date: end, kind: 'end', title: 'Hết kỳ hạn vay', detail: `Kỳ trả cuối cùng, ${fmtVN(end)}.` })
+  out.push({ date: end, kind: 'end', title: 'Loan term ends', detail: `Final payment, ${fmtVN(end)}.` })
   return out
     .filter((m) => !from || m.date >= from || m.kind === 'end')
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -58,7 +58,7 @@ function esc(s: string): string {
 /** File lịch .ics, mỗi mốc có nhắc trước 60, 30 và 7 ngày. */
 export function toICS(loan: Loan, ms: Milestone[], stamp = new Date()): string {
   const dt = stamp.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Floaty//VI', 'CALSCALE:GREGORIAN']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Floaty//EN', 'CALSCALE:GREGORIAN']
   ms.forEach((m, i) => {
     const d = m.date.replace(/-/g, '')
     lines.push(

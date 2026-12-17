@@ -42,7 +42,7 @@ export function testOffers(nowISO: string): Offer[] {
     blankOffer(nowISO, {
       ...base,
       id: 'mau-goi-a',
-      bank: 'Ngân hàng A (mẫu)',
+      bank: 'Bank A (sample)',
       promo: [{ months: 12, rate: 8.5 }],
       baseRate: 9,
       margin: 4,
@@ -55,7 +55,7 @@ export function testOffers(nowISO: string): Offer[] {
     blankOffer(nowISO, {
       ...base,
       id: 'mau-goi-b',
-      bank: 'Ngân hàng B (mẫu)',
+      bank: 'Bank B (sample)',
       promo: [{ months: 24, rate: 10 }],
       baseRate: 8.6,
       margin: 3,
@@ -73,7 +73,7 @@ export function testLoans(nowISO: string): Loan[] {
   return [
     {
       id: 'mau-nha',
-      name: 'Căn hộ (mẫu)',
+      name: 'Apartment (sample)',
       kind: 'home',
       isSample: true,
       principal: 1_500_000_000,
@@ -81,7 +81,7 @@ export function testLoans(nowISO: string): Loan[] {
       termMonths: 240,
       method: 'equal_principal',
       promo: [{ months: 24, rate: 9.8 }],
-      baseName: 'Lãi cơ sở cho vay mua nhà của Ngân hàng A',
+      baseName: 'Bank A home loan base rate',
       baseRate: 9.0,
       baseAsOf: '2026-07-10',
       margin: 3.5,
@@ -102,10 +102,11 @@ export function testLoans(nowISO: string): Loan[] {
       createdAt: nowISO,
       sources: contractSources(),
       history: [],
+      payments: [],
     },
     {
       id: 'mau-xe',
-      name: 'Xe gia đình (mẫu)',
+      name: 'Family car (sample)',
       kind: 'car',
       isSample: true,
       principal: 700_000_000,
@@ -113,7 +114,7 @@ export function testLoans(nowISO: string): Loan[] {
       termMonths: 84,
       method: 'equal_principal',
       promo: [{ months: 12, rate: 8.2 }],
-      baseName: 'Lãi cơ sở cho vay mua ô tô của Ngân hàng A',
+      baseName: 'Bank A car loan base rate',
       baseRate: 9.0,
       baseAsOf: '2026-11-01',
       margin: 4,
@@ -133,6 +134,7 @@ export function testLoans(nowISO: string): Loan[] {
       createdAt: nowISO,
       sources: contractSources(),
       history: [],
+      payments: [],
     },
   ]
 }

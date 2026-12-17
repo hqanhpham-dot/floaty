@@ -22,7 +22,7 @@ describe('đọc hiểu điều khoản', () => {
     const cs = clauses(home)
     expect(cs.find((c) => c.key === 'margin')!.group).toBe('key')
     expect(cs.find((c) => c.key === 'prepayFees')!.group).toBe('watch')
-    expect(cs.find((c) => c.key === 'margin')!.impact).toMatch(/Lãi sau ưu đãi theo công thức/)
+    expect(cs.find((c) => c.key === 'margin')!.impact).toMatch(/Post-promo rate by formula/)
     expect(cs.find((c) => c.key === 'margin')!.source).toBe('contract')
   })
   it('không dùng từ kết luận pháp lý', () => {
