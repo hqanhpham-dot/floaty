@@ -25,6 +25,17 @@ export function OffersList() {
   }
   return (
     <>
+      <p className="hi">Trước khi ký</p>
+      <h1>So các gói vay mới</h1>
+      <p className="lead">
+        Dành cho lúc bạn chưa ký, hoặc muốn xem các gói ngân hàng đang chào. Floaty tính tất cả theo cùng một cách, không chấm gói nào tốt hơn, chỉ cho bạn thấy mỗi gói lợi
+        ở đâu, tốn ở đâu.
+      </p>
+      <div className="mode-note" role="note">
+        <b>Đã có khoản vay và muốn giảm chi phí?</b>
+        <p>
+          Phần này không tính dư nợ hiện tại hay phí trả nợ trước hạn của khoản đang vay. Để so giữ nguyên, trả bớt gốc hay chuyển ngân hàng, mở khoản vay của bạn rồi chọn
+          “Giữ, trả bớt hay chuyển”.
       <p className="hi">Before you sign</p>
       <h1>Compare new loan offers</h1>
       <p className="lead">

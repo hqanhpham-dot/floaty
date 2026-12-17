@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { MON, addMonths, fmtVN } from '../domain/dates'
 import { periodsDue, promoMonths } from '../domain/calc'
+import { loanNow, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 import { bankBalanceCheck, bankBalanceNote, loanNow, paidAssumption, paidStatus, planningFloatRate } from '../domain/forecast'
 import { ACTION_TAG, loanActions } from '../domain/actions'
 import { SAMPLE_NOTE } from '../domain/samples'
@@ -95,6 +96,15 @@ export function LoanHome({ loan }: { loan: Loan }) {
       </section>
 
       {now && (s === 'promo' || s === 'floating') && (
+        <section className="card status-strip" aria-label="Tình hình khoản vay">
+          <div className="kv2">
+            <span>
+              <small>Dư nợ theo lịch</small>
+              <b>{money(now.balance)}</b>
+            </span>
+            <span>
+              <small>Kỳ trả tới{nextRow ? `, ${fmtVN(nextRow.date)}` : ''}</small>
+              <b>{nextRow ? money(nextRow.payment) : 'Chưa biết'}</b>
         <section className="card status-strip" aria-label="Loan status">
           <div className="kv2">
             <span>
@@ -109,6 +119,9 @@ export function LoanHome({ loan }: { loan: Loan }) {
           <p className="hint" style={{ margin: '8px 0 0' }}>
             {paidAssumption(paidStatus(loan, today))}{' '}
             <a className="link" href={`${base}/da-tra`}>
+              {loan.payments.length ? 'Xem các lần trả' : 'Ghi lần trả'}
+            </a>
+          </p>
               {loan.payments.length ? 'See payments' : 'Log a payment'}
             </a>
           </p>
@@ -154,6 +167,8 @@ export function LoanHome({ loan }: { loan: Loan }) {
       )}
 
       <section className="grp" aria-labelledby="g-hieu">
+        <h2 id="g-hieu">1. Hiểu khoản vay</h2>
+        <p className="hint">Hợp đồng nói gì, khoản vay đang ổn tới đâu.</p>
         <h2 id="g-hieu">1. Understand your loan</h2>
         <p className="hint">What the contract says and how the loan is doing.</p>
         <div className="grid2">
@@ -177,6 +192,8 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </div>
       </section>
       <section className="grp" aria-labelledby="g-theo-doi">
+        <h2 id="g-theo-doi">2. Theo dõi hằng tháng</h2>
+        <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
         <h2 id="g-theo-doi">2. Track it monthly</h2>
         <p className="hint">Payments, key dates and what has changed.</p>
         <div className="grid2">
@@ -197,6 +214,11 @@ export function LoanHome({ loan }: { loan: Loan }) {
           <b>Repayment schedule</b>
           <span>Every payment, to the dong</span>
         </a>
+        <a className="tile" href={`${base}/lich-tra`}>
+          <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
+          <b>Lịch trả nợ</b>
+          <span>Từng kỳ, từng đồng</span>
+        </a>
         <a className="tile" href={`${base}/moc`}>
           <i aria-hidden="true" style={{ background: 'var(--lilac-s)' }}>◷</i>
           <b>Dates and reminders</b>
@@ -215,6 +237,8 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </div>
       </section>
       <section className="grp" aria-labelledby="g-quyet-dinh">
+        <h2 id="g-quyet-dinh">3. Thử trước khi quyết</h2>
+        <p className="hint">Xem trước kết quả. Không có gì thay đổi thật cho tới khi bạn làm với ngân hàng.</p>
         <h2 id="g-quyet-dinh">3. Try before you decide</h2>
         <p className="hint">Preview outcomes. Nothing really changes until you act with your bank.</p>
         <div className="grid2">

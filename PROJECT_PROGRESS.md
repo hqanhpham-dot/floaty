@@ -56,6 +56,12 @@ P1, trải nghiệm:
 - Sức khoẻ khoản vay: xếp mục cần chú ý lên trước, tóm tắt nên xem gì trước, thiếu số gì.
 - Trợ năng: màu chữ phụ, đỏ cà chua và xanh "đã kiểm" đạt tương phản 4,5:1; ô nhập có nhãn; axe-core (WCAG 2 A/AA) 0 lỗi trên 21 màn ở 390px và 1280px. Màn từ 1280px rộng 860px.
 
+## Còn lại / vấn đề đã biết
+- Chưa thử trên điện thoại thật (cần người dùng).
+- `GEMINI_API_KEY` đã đặt trên Vercel (14/12/2026). Thử trên bản live: hợp đồng mẫu nhà đọc đúng 10 ô trong 14 giây, hợp đồng mẫu xe 10 ô trong 29 giây; lần gọi đầu có thể chậm hơn, nên chờ tối đa 45 giây.
+- Dư nợ vẫn là "theo lịch": các lần trả ghi lại chỉ dùng để cảnh báo, chưa tính lại dư nợ (cần quy tắc phạt/thứ tự trừ nợ của từng ngân hàng).
+- Thẻ kịch bản giữ một mức lãi tới hết hạn, chưa dùng từng mức lãi đã ghi theo kỳ.
+- Repo nối vào hai project Vercel (`floaty`, `floaty-ibow`); chủ tài khoản nên gỡ `floaty`.
 ## Trước launch, 14/12/2026
 - Kịch bản lãi: kỳ thả nổi đã bắt đầu trước hôm nay dùng mức lãi đã ghi, mức thử chỉ áp dụng từ hôm nay (`scenario(..., { rateLog, today })`).
 - Dư nợ ngân hàng báo (`bankBalance`): người dùng ghi ở "Các lần trả"; Floaty so với dư nợ theo lịch cùng ngày, báo lệch trên màn khoản vay, so sánh, kiểm tra tháng. Không sửa lịch.

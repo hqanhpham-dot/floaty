@@ -7,6 +7,7 @@ import { MON, addMonths, fmtMonth, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
 import { STATE_LABEL, loanState } from '../domain/fields'
 import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, promoJump } from '../domain/forecast'
+import { money, pct } from '../domain/format'
 import { money, pct, plural } from '../domain/format'
 import { affordability, cashSafety, household, LEVEL_LABEL, loanHealth, worse, STRESS, type Level } from '../domain/health'
 import type { Loan } from '../domain/types'
@@ -156,11 +157,18 @@ export function Dashboard() {
             <b>{ov.tracked ? money(ov.due30) : '—'}{ov.due30Partial ? '*' : ''}</b>
           </div>
           <div>
+            <small>Dư nợ theo lịch</small>
             <small>Scheduled balance</small>
             <b>{ov.tracked ? money(ov.balance) : '—'}</b>
           </div>
         </div>
         <p className="note2">
+          {paidNote.text} Số chính xác xem trong ứng dụng ngân hàng.
+          {ov.due30Partial ? ' * Chưa gồm kỳ chưa biết lãi.' : ''}
+        </p>
+        {paidNote.issues.map((i) => (
+          <a key={i.loanId} className="note2 ov-warn" href={`#/vay/${i.loanId}/da-tra`}>
+            {i.name}: {i.text}. Dư nợ thật có thể cao hơn. Xem các lần trả →
           {paidNote.text} Check your bank app for the exact figure.
           {ov.due30Partial ? ' * Excludes payments with an unknown rate.' : ''}
         </p>
@@ -186,6 +194,8 @@ export function Dashboard() {
 
       <section className="sec" aria-labelledby="todo-h">
         <div className="sec-h">
+          <h2 id="todo-h">Việc cần làm</h2>
+          {actions.length > 3 && <span className="hint">{actions.length} mục</span>}
           <h2 id="todo-h">To do</h2>
           {actions.length > 3 && <span className="hint">{actions.length} items</span>}
         </div>
@@ -193,6 +203,8 @@ export function Dashboard() {
           <div className="list">
             <div className="li">
               <span>
+                <b>3 tháng tới chưa có mốc nào</b>
+                <p>Khi gần hết ưu đãi, sắp tới kỳ đổi lãi hoặc phí trả trước sắp giảm, việc cần làm sẽ hiện ở đây.</p>
                 <b>Nothing in the next 3 months</b>
                 <p>When a promo is about to end, a rate reset is near or a prepayment fee is about to drop, tasks show up here.</p>
               </span>
@@ -214,6 +226,7 @@ export function Dashboard() {
         )}
         {actions.length > 3 && (
           <details className="more">
+            <summary>Xem thêm {actions.length - 3} việc</summary>
             <summary>{actions.length - 3} more</summary>
             <div className="list" style={{ marginTop: 10 }}>
               {actions.slice(3).map((a) => (
@@ -310,6 +323,8 @@ export function Dashboard() {
 
       <section className="sec">
         <div className="sec-h">
+          <h2>Khoản vay</h2>
+          <a href="#/moc">Lịch khoản vay</a>
           <h2>Loans</h2>
           <a href="#/moc">Loan calendar</a>
         </div>
@@ -384,6 +399,7 @@ export function Dashboard() {
             {fc.map((f) => (
               <div className="rowm" key={f.ym}>
                 <span>T{Number(f.ym.slice(5))}</span>
+                <div className="track" role="img" aria-label={`Tháng ${f.ym}: ${money(f.base)}${f.stress > f.base ? `, nếu lãi tăng ${STRESS} điểm ${money(f.stress)}` : ''}`}>
                 <div className="track" role="img" aria-label={`${fmtMonth(f.ym)}: ${money(f.base)}${f.stress > f.base ? `, if rates rise ${STRESS} points ${money(f.stress)}` : ''}`}>
                   <i className="s" style={{ width: `${(f.stress / fcMax) * 100}%` }} />
                   <i className="b" style={{ width: `${(f.base / fcMax) * 100}%` }} />
