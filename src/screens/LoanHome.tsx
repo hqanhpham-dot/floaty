@@ -167,6 +167,12 @@ export function LoanHome({ loan }: { loan: Loan }) {
       )}
 
       <section className="grp" aria-labelledby="g-hieu">
+        <h2 id="g-hieu">Hiểu khoản vay</h2>
+        <p className="hint">Hợp đồng nói gì, khoản vay đang ổn tới đâu.</p>
+        <div className="grid2">
+        <a className="tile" href={`${base}/kiem`}>
+          <i aria-hidden="true" style={{ background: 'var(--butter-s)' }}>✓</i>
+          <b>Kiểm hợp đồng</b>
         <h2 id="g-hieu">1. Hiểu khoản vay</h2>
         <p className="hint">Hợp đồng nói gì, khoản vay đang ổn tới đâu.</p>
         <h2 id="g-hieu">1. Understand your loan</h2>
@@ -186,12 +192,31 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
         <a className="tile" href={`${base}/suc-khoe`}>
           <i aria-hidden="true" style={{ background: 'var(--good-s)' }}>♥</i>
+          <b>Sức khoẻ khoản vay</b>
+          <span>Năm điều nên để mắt tới</span>
           <b>Loan health check</b>
           <span>Five things worth watching</span>
         </a>
         </div>
       </section>
       <section className="grp" aria-labelledby="g-theo-doi">
+        <h2 id="g-theo-doi">Theo dõi</h2>
+        <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
+        <div className="grid2">
+        <a className="tile" href={`${base}/lich-tra`}>
+          <i aria-hidden="true" style={{ background: 'var(--bg)' }}>≡</i>
+          <b>Lịch trả nợ</b>
+          <span>Từng kỳ, từng đồng</span>
+        </a>
+        <a className="tile" href={`${base}/moc`}>
+          <i aria-hidden="true" style={{ background: 'var(--lilac-s)' }}>◷</i>
+          <b>Mốc và nhắc</b>
+          <span>Thêm vào lịch điện thoại</span>
+        </a>
+        <a className="tile" href={`${base}/lai-moi`}>
+          <i aria-hidden="true" style={{ background: 'var(--coral-s)' }}>%</i>
+          <b>Lịch sử lãi</b>
+          <span>{loan.rateLog.length ? `${loan.rateLog.length} lần ghi` : 'Ghi khi ngân hàng báo đổi lãi'}</span>
         <h2 id="g-theo-doi">2. Theo dõi hằng tháng</h2>
         <p className="hint">Kỳ trả, mốc quan trọng và những gì đã thay đổi.</p>
         <h2 id="g-theo-doi">2. Track it monthly</h2>
@@ -231,6 +256,27 @@ export function LoanHome({ loan }: { loan: Loan }) {
         </a>
         <a className="tile" href={`${base}/lich-su`}>
           <i aria-hidden="true" style={{ background: 'var(--unk-s)' }}>↺</i>
+          <b>Lịch sử sửa</b>
+          <span>{loan.history.length ? `${loan.history.length} thay đổi` : 'Chưa có thay đổi'}</span>
+        </a>
+        </div>
+      </section>
+      <section className="grp" aria-labelledby="g-quyet-dinh">
+        <h2 id="g-quyet-dinh">Ra quyết định</h2>
+        <p className="hint">Thử các tình huống trước khi làm gì đó.</p>
+        <div className="grid2">
+        <a className="tile" href={`${base}/kich-ban`}>
+          <i aria-hidden="true" style={{ background: 'var(--sky-s)' }}>≈</i>
+          <b>Mô phỏng lãi suất</b>
+          <span>Tiền trả mỗi tháng nếu lãi lên</span>
+        </a>
+        <a className="tile" href={`${base}/so-sanh`}>
+          <i aria-hidden="true" style={{ background: 'var(--sage-s)' }}>⇄</i>
+          <b>Tối ưu khoản vay</b>
+          <span>Giữ nguyên, trả bớt gốc, chuyển ngân hàng</span>
+        </a>
+        </div>
+      </section>
           <b>Edit history</b>
           <span>{loan.history.length ? plural(loan.history.length, 'change') : 'No changes yet'}</span>
         </a>

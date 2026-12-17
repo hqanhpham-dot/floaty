@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useEffect, useRef, useState, type ReactNode, useSyncExternalStore } from 'react'
 import { STATUS_LABEL } from '../domain/fields'
 import type { FieldStatus } from '../domain/types'
@@ -79,6 +80,7 @@ export function Tabs({ route }: { route: string }) {
       <p className="tabs-brand" aria-hidden="true">
         Floaty
       </p>
+      <nav aria-label="Điều hướng chính">
       <nav aria-label="Main navigation">
         {items.map(([href, ic, label]) => (
           <a key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}>
@@ -155,6 +157,7 @@ export function Term({ k, children }: { k: string; children?: ReactNode }) {
             <h3 id={titleId}>{g.term}</h3>
             <p>{g.text}</p>
             <button ref={closeBtn} className="btn sec" style={{ marginTop: 16 }} onClick={close}>
+              Đã hiểu
               Got it
             </button>
           </div>

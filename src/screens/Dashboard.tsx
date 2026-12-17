@@ -6,6 +6,7 @@ import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { MON, addMonths, fmtMonth, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
 import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
+import { forecast, isTrackable, overview, promoJump } from '../domain/forecast'
 import { currentFloatRate, forecast, isTrackable, overview, promoJump } from '../domain/forecast'
 import { STATE_LABEL, loanState } from '../domain/fields'
 import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, promoJump } from '../domain/forecast'
@@ -160,6 +161,15 @@ export function Dashboard() {
             <b>{ov.tracked ? money(ov.due30) : '—'}{ov.due30Partial ? '*' : ''}</b>
           </div>
           <div>
+            <small>Đang theo dõi được</small>
+            <b>{ov.tracked}</b>
+          </div>
+        </div>
+        <p className="note2">Dư nợ ước tính theo lịch, giả định các kỳ trước đã trả đủ và đúng hạn. Số ngân hàng báo mới là số chính xác.</p>
+        <p className="note2">
+          {Object.entries(ov.states)
+            .map(([s, n]) => `${n} ${STATE_LABEL[s as LoanState].toLowerCase()}`)
+            .join(' · ')}
             <small>Dư nợ theo lịch</small>
             <small>Scheduled balance</small>
             <b>{ov.tracked ? money(ov.balance) : '—'}</b>
@@ -183,6 +193,10 @@ export function Dashboard() {
       </section>
       {ov.tracked < ov.count && (
         <p className="hint" role="status">
+          {ov.count - ov.tracked} khoản chưa đủ số đã xác nhận hoặc chưa giải ngân nên chưa cộng vào.{' '}
+          {firstGap && (
+            <a className="link" href={`#/vay/${firstGap.id}`}>
+              Bổ sung {firstGap.name}
           {plural(ov.count - ov.tracked, 'loan')} not included because numbers are missing or the loan isn't disbursed yet.{' '}
           {firstGap && (
             <a className="link" href={`#/vay/${firstGap.id}`}>
@@ -191,6 +205,46 @@ export function Dashboard() {
           )}
         </p>
       )}
+
+      <section className="sec" aria-labelledby="next-h">
+        <div className="sec-h">
+          <h2 id="next-h">Kỳ trả tới</h2>
+        </div>
+        {ov.nextPayments.length === 0 ? (
+          <div className="list">
+            <div className="li">
+              <span>
+                <b>Chưa có kỳ trả nào để hiện</b>
+                <p>Cần khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="list">
+              {ov.nextPayments.map((p) => (
+                <a key={p.loanId} className="li" href={`#/vay/${p.loanId}/lich-tra`}>
+                  <span className="date-chip" aria-hidden="true">
+                    <b>{p.date.slice(8)}</b>
+                    <span>th {Number(p.date.slice(5, 7))}</span>
+                  </span>
+                  <span style={{ flex: 1 }}>
+                    <b>{p.amount == null ? 'Chưa biết số tiền' : money(p.amount)}</b>
+                    <p>
+                      {p.name} · ngày {fmtVN(p.date)}
+                      {p.amount == null ? ' · chưa biết lãi sau ưu đãi' : ''}
+                    </p>
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p className="hint">
+              Tổng phải trả trong 30 ngày tới: <b>{money(ov.due30)}</b>
+              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Số tiền theo lịch ước tính, ngân hàng báo mới là số chính xác.
+            </p>
+          </>
+        )}
+      </section>
 
       <section className="sec" aria-labelledby="next-h">
         <div className="sec-h">

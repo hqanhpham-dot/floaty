@@ -92,6 +92,9 @@ await p.screenshot({ path: `${out}/05-cashflow.png`, fullPage: true })
 
 // 5. Tổng quan có dữ liệu
 await go(p, '#/')
+ok(await seen(p, 'text=Tổng dư nợ ước tính'), 'tổng quan: dư nợ ghi là ước tính')
+ok(await seen(p, 'text=Tổng phải trả trong 30 ngày tới'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
+ok(await seen(p, 'h2:has-text("Việc cần làm")') && await seen(p, 'h2:has-text("6 tháng tới")'), 'tổng quan: việc cần làm + dự báo')
 ok(await seen(p, 'text=Scheduled balance'), 'tổng quan: dư nợ ghi là ước tính')
 ok(await seen(p, 'text=Due in the next 30 days'), 'tổng quan: tiền trả 30 ngày tới, không cộng kỳ khác ngày')
 ok(await seen(p, 'h2:has-text("To do")') && await seen(p, 'h2:has-text("Next 6 months")'), 'tổng quan: việc cần làm + dự báo')
@@ -170,6 +173,10 @@ ok(await seen(p, 'text=A few numbers are missing'), 'gói thiếu ô: còn thi�
 
 // 7. AI đọc hợp đồng mẫu, xác nhận, nguồn = hợp đồng
 await go(p, '#/them')
+ok(await seen(p, 'text=Tôi đang chuẩn bị vay'), 'thêm khoản vay: hỏi đang chuẩn bị hay đã có')
+await p.click('text=Tôi đã có khoản vay')
+await p.click('text=Mua xe')
+await p.click('text=Chụp hợp đồng hoặc bảng đề nghị vay')
 ok(await seen(p, 'text=I\'m getting ready to borrow'), 'thêm khoản vay: hỏi đang chuẩn bị hay đã có')
 await p.click('text=I already have a loan')
 await p.click('text=Car')
@@ -343,11 +350,16 @@ await go(p, '#/them/nhanh/nha')
 await p.locator('button.term').first().focus()
 await p.keyboard.press('Enter')
 ok(await seen(p, '[role=dialog]'), 'bàn phím: Enter mở hộp giải thích')
+ok(await p.evaluate(() => document.activeElement?.textContent === 'Đã hiểu'), 'bàn phím: focus vào trong hộp thoại')
 ok(await p.evaluate(() => document.activeElement?.textContent === 'Got it'), 'bàn phím: focus vào trong hộp thoại')
 await p.keyboard.press('Escape')
 ok((await p.locator('[role=dialog]').count()) === 0, 'bàn phím: Esc đóng hộp thoại')
 ok(await p.evaluate(() => document.activeElement?.classList.contains('term')), 'bàn phím: focus quay lại chữ đã bấm')
 // Nháp không mất khi chuyển tab
+await p.fill('#q-amt', '2 tỷ')
+await go(p, '#/thu-chi')
+await go(p, '#/them/nhanh/nha')
+ok((await p.inputValue('#q-amt')) === '2 tỷ', 'chuyển tab rồi quay lại: chữ đang nhập vẫn còn')
 await p.fill('#q-amt', '2b')
 await go(p, '#/thu-chi')
 await go(p, '#/them/nhanh/nha')
@@ -361,6 +373,7 @@ for (const h of ['#/mau', '#/vay/mau-nha', '#/vay/mau-xe/so-sanh']) {
 }
 await p.screenshot({ path: `${out}/23-tablet-compare.png`, fullPage: false })
 p = await page(360, 740)
+for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat', '#/vay/mau-nha', '#/vay/mau-nha/suc-khoe', '#/vay/mau-xe/lich-tra', '#/them']) {
 for (const h of ['#/mau', '#/goi-vay/so', '#/thu-chi', '#/cai-dat', '#/vay/mau-nha', '#/vay/mau-nha/suc-khoe', '#/vay/mau-xe/lich-tra', '#/them', '#/vay/mau-nha/da-tra', '#/vay/mau-xe/tra-them', '#/vay/mau-xe/bao-cao']) {
   await go(p, h)
   await p.waitForTimeout(150)

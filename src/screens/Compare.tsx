@@ -4,7 +4,7 @@ import { useStore } from '../App'
 import { compare, promoMonths } from '../domain/calc'
 import { loanState } from '../domain/fields'
 import { addMonths, fmtVN } from '../domain/dates'
-import { money, parseAmount, parseRate } from '../domain/format'
+import { money, parseAmount, parseRate, pct } from '../domain/format'
 import type { Loan } from '../domain/types'
 import { Estimate, Mascot, Top } from '../ui/parts'
 import { belowFloor, floatAssumptions, rateSourceOf } from '../domain/assumptions'
@@ -27,6 +27,12 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   const nap = nextActionPeriod(loan, today)
   const pm = promoMonths(loan)
   const [when, setWhen] = useState<'now' | 'promo'>(st === 'promo' ? 'promo' : 'now')
+  const fr = currentFloatRate(loan, today)
+  const [rate, setRate] = useDraft(`cmp-${loan.id}-rate`, fr ? String(fr.rate).replace('.', ',') : '')
+  const [part, setPart] = useDraft(`cmp-${loan.id}-part`, '')
+  const [hasNew, setHasNew] = useDraft(`cmp-${loan.id}-hasNew`, false)
+  // Số kỳ coi như đã trả: chưa tới kỳ đầu thì 0, so bắt đầu từ kỳ 1.
+  const at = when === 'promo' ? Math.max(pm, due) : due
   const fr = planningFloatRate(loan, today)
   const [rate, setRate] = useDraft(`cmp-${loan.id}-rate`, fr ? String(fr.rate) : '')
   const [part, setPart] = useDraft(`cmp-${loan.id}-part`, '')
@@ -61,6 +67,14 @@ export function CompareScreen({ loan }: { loan: Loan }) {
   return (
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
+      <h1>Tối ưu khoản vay hiện tại</h1>
+      <p className="hint" style={{ marginTop: -4 }}>
+        Đặt cạnh nhau: giữ nguyên, trả bớt gốc, hoặc chuyển sang ngân hàng khác. Muốn so các gói vay mới khi chưa vay, dùng tab{' '}
+        <a className="link" href="#/goi-vay">
+          So gói vay
+        </a>
+        .
+      </p>
       <h1>Giữ, trả bớt hay chuyển ngân hàng?</h1>
       <div className="mode-note" role="note">
         <b>Tối ưu khoản vay bạn đang trả</b>
@@ -272,6 +286,18 @@ export function CompareScreen({ loan }: { loan: Loan }) {
             </div>
           )}
 <details className="card" style={{ boxShadow: 'none' }}>
+            <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Các giả định đang dùng</summary>
+            <ul className="hint">
+              <li>Lãi sau ưu đãi giữ ở {pct(r ?? 0)}/năm tới hết hạn. Thực tế lãi có thể đổi mỗi kỳ điều chỉnh.</li>
+              <li>{at === 0 ? 'Chưa tới kỳ trả đầu tiên.' : `${at} kỳ trước đã trả đủ và đúng hạn.`}</li>
+              <li>Trả bớt gốc: ngân hàng giữ kỳ hạn, giảm tiền trả mỗi kỳ. Có ngân hàng rút ngắn kỳ hạn thay vào đó.</li>
+              <li>Phí trả trước hạn tính theo năm vay của kỳ kế tiếp.</li>
+              <li>Chỉ cộng các khoản tiền, chưa tính giá trị của tiền theo thời gian.</li>
+            </ul>
+          </details>
+          <p className="note">
+            Đây là phép cộng theo giả định, không phải dự báo hay lời khuyên. Tiền trả mỗi kỳ thấp hơn chưa chắc tổng chi phí thấp hơn; hãy
+            xem cả tổng tiền và tiền cần sẵn.
             <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì về lãi và các kỳ đã qua</summary>
             <ul className="hint">
               {used && floatAssumptions(loan, used, { usesLog: true }).map((t) => <li key={t}>{t}</li>)}
