@@ -17,12 +17,12 @@ import type { Loan, PaymentRecord } from './types'
 export type PayStatus = 'paid' | 'partial' | 'overdue' | 'upcoming' | 'not_tracked' | 'recorded'
 
 export const PAY_LABEL: Record<PayStatus, string> = {
-  paid: 'Đã trả',
-  partial: 'Trả một phần',
-  overdue: 'Qua hạn, chưa ghi',
-  upcoming: 'Sắp tới',
-  not_tracked: 'Chưa ghi',
-  recorded: 'Đã ghi',
+  paid: 'Paid',
+  partial: 'Partly paid',
+  overdue: 'Past due, not logged',
+  upcoming: 'Upcoming',
+  not_tracked: 'Not logged',
+  recorded: 'Logged',
 }
 
 const TOLERANCE = 1000
@@ -92,14 +92,14 @@ export interface PaymentDraft {
 /** Kiểm một bản ghi trước khi lưu. Trả về danh sách lỗi theo ô. */
 export function checkPayment(d: PaymentDraft, loan: Pick<Loan, 'termMonths' | 'disbursedOn'>, today: string): Partial<Record<keyof PaymentDraft, string>> {
   const e: Partial<Record<keyof PaymentDraft, string>> = {}
-  if (!Number.isInteger(d.k) || d.k < 1 || d.k > loan.termMonths) e.k = `Chọn một kỳ từ 1 tới ${loan.termMonths}.`
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.paidOn)) e.paidOn = 'Chọn ngày trả.'
-  else if (d.paidOn > today) e.paidOn = 'Ngày trả không thể sau hôm nay. Floaty chỉ ghi lần đã trả.'
-  else if (d.paidOn < loan.disbursedOn) e.paidOn = 'Ngày trả trước ngày giải ngân.'
-  if (d.amount == null || !(d.amount > 0)) e.amount = 'Nhập số tiền đã trả.'
-  for (const k of ['principal', 'interest', 'fees'] as const) if (d[k] != null && d[k]! < 0) e[k] = 'Không được âm.'
+  if (!Number.isInteger(d.k) || d.k < 1 || d.k > loan.termMonths) e.k = `Choose a payment from 1 to ${loan.termMonths}.`
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.paidOn)) e.paidOn = 'Choose the payment date.'
+  else if (d.paidOn > today) e.paidOn = 'The payment date can\'t be after today. Floaty only logs payments already made.'
+  else if (d.paidOn < loan.disbursedOn) e.paidOn = 'The payment date is before the disbursement date.'
+  if (d.amount == null || !(d.amount > 0)) e.amount = 'Enter the amount paid.'
+  for (const k of ['principal', 'interest', 'fees'] as const) if (d[k] != null && d[k]! < 0) e[k] = 'Can\'t be negative.'
   const parts = (d.principal ?? 0) + (d.interest ?? 0) + (d.fees ?? 0)
-  if (d.amount != null && parts > d.amount + TOLERANCE) e.principal = 'Gốc + lãi + phí lớn hơn số tiền đã trả.'
+  if (d.amount != null && parts > d.amount + TOLERANCE) e.principal = 'Principal + interest + fees is more than the amount paid.'
   return e
 }
 

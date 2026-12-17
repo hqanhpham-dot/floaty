@@ -23,6 +23,7 @@ import { WhatIfScreen } from './screens/WhatIf'
 import { CheckInScreen } from './screens/CheckIn'
 import { ReportScreen } from './screens/Report'
 import { About } from './screens/About'
+import { Terms } from './screens/Terms'
 import { Settings } from './screens/Settings'
 import { HealthScreen } from './screens/Health'
 import { HistoryScreen } from './screens/History'
@@ -151,7 +152,7 @@ export default function App() {
   }, [])
 
   const remove = useCallback(
-    (id: string) => withUndo('Đã xoá khoản vay', (d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id) })),
+    (id: string) => withUndo('Loan deleted', (d) => ({ ...d, loans: d.loans.filter((l) => l.id !== id) })),
     [withUndo],
   )
   const replaceAll = useCallback(
@@ -175,7 +176,7 @@ export default function App() {
     })
   }, [])
   const removeOffer = useCallback(
-    (id: string) => withUndo('Đã xoá gói vay', (d) => ({ ...d, offers: d.offers.filter((o) => o.id !== id) })),
+    (id: string) => withUndo('Offer deleted', (d) => ({ ...d, offers: d.offers.filter((o) => o.id !== id) })),
     [withUndo],
   )
   const loadSamples = useCallback(() => {
@@ -191,7 +192,7 @@ export default function App() {
   }, [today])
   const resetSamples = useCallback(
     () =>
-      withUndo('Đã đặt lại dữ liệu mẫu', (d) => {
+      withUndo('Sample data reset', (d) => {
         const p = d.profile
         const empty = [p.monthlyIncome, p.livingCosts, p.otherDebtPayments, p.otherFixedCosts, p.savings, p.emergencyFund].every((v) => v == null)
         return {
@@ -245,6 +246,7 @@ export default function App() {
   else if (parts[0] === 'moc') screen = <AllMilestones />
   else if (parts[0] === 'cai-dat') screen = <Settings />
   else if (parts[0] === 've-floaty') screen = <About />
+  else if (parts[0] === 'dieu-khoan') screen = <Terms />
   else if (parts[0] === 'thu-chi') screen = <CashFlow />
   else if (parts[0] === 'goi-vay' && !parts[1]) screen = <OffersList />
   else if (parts[0] === 'goi-vay' && parts[1] === 'so') screen = <OffersCompare />
@@ -285,7 +287,7 @@ export default function App() {
               setUndo(null)
             }}
           >
-            Hoàn tác
+            Undo
           </button>
         </div>
       )}
@@ -307,10 +309,10 @@ function LoadSamples() {
 function NotFound() {
   return (
     <div className="hero">
-      <h1>Không tìm thấy trang này</h1>
-      <p className="lead">Có thể khoản vay hoặc gói vay này đã bị xoá, hoặc đường dẫn được mở trên máy khác. Dữ liệu Floaty chỉ nằm trên máy bạn đã nhập.</p>
+      <h1>Page not found</h1>
+      <p className="lead">This loan or offer may have been deleted, or the link was opened on another device. Floaty data only lives on the device where you entered it.</p>
       <a className="btn" href="#/">
-        Về tổng quan
+        Back to overview
       </a>
     </div>
   )

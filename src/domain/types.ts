@@ -87,6 +87,8 @@ export interface HistoryEntry {
 export interface AiNote {
   /** Đoạn chữ AI đọc được trên ảnh, để người dùng đối chiếu. */
   quote: string
+  /** When the user tapped "Correct" on this AI-read field (ISO date-time). Older data has none. */
+  confirmedAt?: string
 }
 
 export interface Loan {
@@ -124,6 +126,8 @@ export interface Loan {
   lastCheckIn?: string
   /** Các lần trả thật người dùng đã ghi. Dữ liệu cũ không có trường này được nâng lên []. */
   payments: PaymentRecord[]
+  /** Dư nợ ngân hàng báo (sao kê, app ngân hàng) vào một ngày. Chỉ để đối chiếu, không thay lịch. */
+  bankBalance?: { amount: number; asOf: string } | null
 }
 
 /** Thu chi của cả hộ, dùng chung cho mọi khoản vay. Mọi ô đều không bắt buộc. */
@@ -194,6 +198,7 @@ export type EventName =
   | 'offers_compared'
   | 'ai_fields_proposed'
   | 'ai_field_accepted'
+  | 'backup_saved'
   | 'ai_field_corrected'
   | 'cashflow_viewed'
 

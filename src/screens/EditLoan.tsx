@@ -7,7 +7,7 @@ import { dong, parseAmount, parseRate } from '../domain/format'
 import type { FieldKey, FieldStatus, Loan, PrepayFee, PromoTier, Source } from '../domain/types'
 import { StatusChip, Term, Top } from '../ui/parts'
 
-const STEPS = ['Cơ bản', 'Ưu đãi', 'Sau ưu đãi', 'Phí', 'Bảo hiểm', 'Về bạn']
+const STEPS = ['Basics', 'Promo', 'After the promo', 'Fees', 'Insurance', 'About you']
 
 const FieldLabel = createContext('')
 
@@ -15,6 +15,8 @@ const GROUP_STEP: Record<string, number> = { basic: 0, promo: 1, float: 2, fees:
 
 const numStr = (n: number) => (n ? n.toLocaleString('vi-VN') : '')
 const rateStr = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','))
+const numStr = (n: number) => (n ? n.toLocaleString('en-US') : '')
+const rateStr = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : String(n))
 
 type Setter = (patch: Partial<Loan>, k: FieldKey, s: FieldStatus) => void
 
@@ -25,7 +27,11 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       const sources = { ...l.sources }
       if (s === 'confirmed') sources[k] = sources[k] ?? (l.fields[k] === 'ai' ? 'contract' : 'self')
       else delete sources[k]
-      return reanchorOfferRates({ ...l, ...patch, fields: { ...l.fields, [k]: s }, sources })
+      const ai = { ...l.ai }
+      const note = ai[k]
+      if (note && s === 'confirmed' && l.fields[k] === 'ai') ai[k] = { ...note, confirmedAt: new Date().toISOString() }
+      else if (note && s !== 'confirmed') ai[k] = { quote: note.quote }
+      return reanchorOfferRates({ ...l, ...patch, fields: { ...l.fields, [k]: s }, sources, ai })
     })
   const upsert = (fn: (l: Loan) => Loan) => patchLoan(loan.id, fn)
   const st = Math.max(0, Math.min(STEPS.length - 1, step))
@@ -51,9 +57,9 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       <h1>{TITLES[st]}</h1>
       {photo[loan.id] && st < 5 && (
         <details className="card" open={st === 0}>
-          <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Ảnh bạn vừa chụp</summary>
-          <img className="thumb" src={photo[loan.id]} alt="Ảnh hợp đồng để đối chiếu" style={{ marginTop: 10, maxHeight: 360 }} />
-          <p className="hint">Ảnh chỉ hiện trong lúc bạn kiểm, không được lưu.</p>
+          <summary style={{ fontWeight: 900, cursor: 'pointer' }}>The contract image</summary>
+          <img className="thumb" src={photo[loan.id]} alt="Contract image for comparison" style={{ marginTop: 10, maxHeight: 360 }} />
+          <p className="hint">The image only shows while you check; it isn't saved.</p>
         </details>
       )}
       {aiCount > 0 && (
@@ -69,12 +75,23 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
           {aiPendingSteps.length > 0 && (
             <p>
               Còn ô chờ kiểm ở:{' '}
+            You checked {aiChecked}/{aiRead.length} AI-read fields · {aiCount} still to check
+          </b>
+          <progress className="ai-prog" max={aiRead.length} value={aiChecked} aria-label="Progress checking AI-read fields" />
+          <p>
+            The AI can misread. For each field labelled “AI suggested”, compare it with the line the AI quoted from your contract: tap “Correct” if it matches, or fix it. Unchecked fields
+            aren't used in calculations.
+          </p>
+          {aiPendingSteps.length > 0 && (
+            <p>
+              Fields still to check in:{' '}
               {aiPendingSteps.map((x, j) => (
                 <span key={x.i}>
                   {j > 0 && ', '}
                   {x.i === st ? (
                     <b>
                       bước này ({x.n})
+                      this step ({x.n})
                     </b>
                   ) : (
                     <a href={`#/vay/${loan.id}/nhap/${x.i}`}>
@@ -88,7 +105,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
           )}
           {aiMissed.length > 0 && (
             <p>
-              <b>AI chưa tìm thấy:</b> {aiMissed.map((f) => f.label.toLowerCase()).join(', ')}. Có thể ảnh bị mờ, thiếu trang, hoặc hợp đồng không ghi. Bạn xem lại hợp đồng rồi điền tay, hoặc chọn “Hợp đồng không ghi”.
+              <b>The AI didn't find:</b> {aiMissed.map((f) => f.label.toLowerCase()).join(', ')}. The photo may be blurry, a page may be missing, or the contract doesn't say. Check your contract and fill these in, or choose “Not in contract”.
             </p>
           )}
         </div>
@@ -96,23 +113,24 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
 
       {st === 0 && (
         <>
-          <Field loan={loan} k="principal" set={set} hint="Ví dụ: 1,5 tỷ hoặc 700 triệu">
+          <Field loan={loan} k="principal" set={set} hint="E.g. 1.5b or 700m">
             <TextNum
               init={loan.fields.principal === 'empty' ? '' : numStr(loan.principal)}
               parse={(s) => {
                 const v = parseAmount(s)
                 return v != null && v >= 1_000_000 ? v : null
               }}
-              unit="đồng"
+              unit="VND"
               onValue={(v) => set(v == null ? {} : { principal: v }, 'principal', v == null ? 'empty' : 'confirmed')}
               preview={(v) => dong(v)}
             />
           </Field>
-          <Field loan={loan} k="disbursedOn" set={set} hint="Chưa giải ngân thì nhập ngày dự kiến.">
+          <Field loan={loan} k="disbursedOn" set={set} hint="If not disbursed yet, enter the expected date.">
             <input
               className="in"
               type="date"
               aria-label="Ngày giải ngân"
+              aria-label="Disbursement date"
               defaultValue={loan.fields.disbursedOn === 'empty' ? '' : loan.disbursedOn}
               onChange={(e) => {
                 const v = e.target.value
@@ -127,9 +145,9 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                 const v = Number(s.trim())
                 return Number.isInteger(v) && v >= 1 && v <= 420 ? v : null
               }}
-              unit="tháng"
+              unit="months"
               onValue={(v) => set(v == null ? {} : { termMonths: v }, 'termMonths', v == null ? 'empty' : 'confirmed')}
-              preview={(v) => (v % 12 === 0 ? `${v / 12} năm` : `${Math.floor(v / 12)} năm ${v % 12} tháng`)}
+              preview={(v) => (v % 12 === 0 ? `${v / 12} years` : `${Math.floor(v / 12)} years ${v % 12} months`)}
             />
           </Field>
           <Field loan={loan} k="method" set={set}>
@@ -138,17 +156,17 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                 className={loan.fields.method !== 'empty' && loan.method === 'equal_principal' ? 'on' : ''}
                 onClick={() => set({ method: 'equal_principal' }, 'method', 'confirmed')}
               >
-                Gốc đều
+                Equal principal
                 <br />
-                <small style={{ fontWeight: 700, color: 'var(--mute)' }}>tiền trả giảm dần</small>
+                <small style={{ fontWeight: 700, color: 'var(--mute)' }}>payments fall over time</small>
               </button>
               <button
                 className={loan.fields.method !== 'empty' && loan.method === 'annuity' ? 'on' : ''}
                 onClick={() => set({ method: 'annuity' }, 'method', 'confirmed')}
               >
-                Trả đều
+                Annuity
                 <br />
-                <small style={{ fontWeight: 700, color: 'var(--mute)' }}>mỗi kỳ gần như nhau</small>
+                <small style={{ fontWeight: 700, color: 'var(--mute)' }}>about the same each month</small>
               </button>
             </div>
           </Field>
@@ -156,10 +174,10 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       )}
 
       {st === 1 && (
-        <Field loan={loan} k="promo" set={set} hint="Có nhiều bậc (ví dụ 9,5% năm đầu, 10,5% năm hai) thì thêm bậc.">
+        <Field loan={loan} k="promo" set={set} hint="If there are several tiers (e.g. 9.5% in year one, 10.5% in year two), add a tier.">
           <Tiers
             init={loan.fields.promo === 'empty' ? [{ a: '12', b: '' }] : loan.promo.map((t) => ({ a: String(t.months), b: rateStr(t.rate) }))}
-            labels={['Số tháng', 'Lãi %/năm']}
+            labels={['Months', 'Rate % a year']}
             parse={(rows) => {
               const out: PromoTier[] = []
               for (const r of rows) {
@@ -171,18 +189,20 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
               return out.length ? out : null
             }}
             onValue={(v) => set(v ? { promo: v } : {}, 'promo', v ? 'confirmed' : 'empty')}
-            addLabel="Thêm bậc ưu đãi"
+            addLabel="Add promo tier"
           />
         </Field>
       )}
 
       {st === 2 && (
         <>
-          <Field loan={loan} k="baseRate" set={set} hint="Tên lãi cơ sở và nơi ngân hàng công bố thường nằm trong điều khoản lãi suất.">
+          <Field loan={loan} k="baseRate" set={set} hint="The base rate's name and where the bank publishes it are usually in the interest rate clause.">
             <input
               className="in sm"
               placeholder="Tên, ví dụ: lãi cơ sở cho vay mua nhà"
               aria-label="Tên lãi cơ sở"
+              placeholder="Name, e.g. home loan base rate"
+              aria-label="Base rate name"
               defaultValue={loan.baseName}
               onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, baseName: v })) }}
               style={{ marginBottom: 8 }}
@@ -193,15 +213,16 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                 const v = parseRate(s)
                 return v != null && v >= 0 && v <= 40 ? v : null
               }}
-              unit="%/năm hiện tại"
+              unit="% a year now"
               onValue={(v) => set(v == null ? {} : { baseRate: v }, 'baseRate', v == null ? 'empty' : 'confirmed')}
             />
             <div className="inrow" style={{ marginTop: 8 }}>
-              <span className="unit">Mức này của ngày</span>
+              <span className="unit">As of</span>
               <input
                 className="in sm"
                 type="date"
                 aria-label="Lãi cơ sở là mức của ngày"
+                aria-label="Base rate as of date"
                 defaultValue={loan.baseAsOf}
                 onChange={(e) => { const v = e.target.value; if (isISODate(v)) upsert((l) => ({ ...l, baseAsOf: v })) }}
               />
@@ -214,7 +235,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                 const v = parseRate(s)
                 return v != null && v >= 0 && v <= 20 ? v : null
               }}
-              unit="điểm %"
+              unit="% points"
               onValue={(v) => set(v == null ? {} : { margin: v }, 'margin', v == null ? 'empty' : 'confirmed')}
             />
           </Field>
@@ -225,7 +246,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                 const v = Number(s.trim())
                 return Number.isInteger(v) && v >= 1 && v <= 24 ? v : null
               }}
-              unit="tháng một lần"
+              unit="months between resets"
               onValue={(v) => set(v == null ? {} : { resetEveryMonths: v }, 'resetEveryMonths', v == null ? 'empty' : 'confirmed')}
             />
           </Field>
@@ -236,7 +257,7 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                 const v = parseRate(s)
                 return v != null && v >= 0 && v <= 40 ? v : null
               }}
-              unit="%/năm"
+              unit="% a year"
               onValue={(v) => set({ floorRate: v }, 'floorRate', v == null ? 'empty' : 'confirmed')}
             />
           </Field>
@@ -245,14 +266,14 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
 
       {st === 3 && (
         <>
-          <Field loan={loan} k="prepayFees" set={set} hint="Ví dụ: từ năm 1 là 3%, từ năm 3 là 2%. Phí tính trên số tiền trả trước.">
+          <Field loan={loan} k="prepayFees" set={set} hint="E.g. 3% from year 1, 2% from year 3. The fee is charged on the amount prepaid.">
             <Tiers
               init={
                 loan.fields.prepayFees === 'empty'
                   ? [{ a: '1', b: '' }]
                   : loan.prepayFees.map((t) => ({ a: String(t.fromYear), b: rateStr(t.pct) }))
               }
-              labels={['Từ năm thứ', 'Phí %']}
+              labels={['From year', 'Fee %']}
               parse={(rows) => {
                 const out: PrepayFee[] = []
                 for (const r of rows) {
@@ -264,14 +285,14 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                 return out.length ? out : null
               }}
               onValue={(v) => set(v ? { prepayFees: v } : {}, 'prepayFees', v ? 'confirmed' : 'empty')}
-              addLabel="Thêm bậc phí"
+              addLabel="Add fee tier"
             />
           </Field>
-          <Field loan={loan} k="otherCloseFees" set={set} hint="Không có thì nhập 0." notInContract={{ otherCloseFees: 0 }}>
+          <Field loan={loan} k="otherCloseFees" set={set} hint="Enter 0 if none." notInContract={{ otherCloseFees: 0 }}>
             <TextNum
               init={loan.fields.otherCloseFees === 'confirmed' || loan.fields.otherCloseFees === 'ai' ? numStr(loan.otherCloseFees) || '0' : ''}
               parse={(s) => (s.trim() === '0' ? 0 : parseAmount(s))}
-              unit="đồng"
+              unit="VND"
               onValue={(v) => set(v == null ? {} : { otherCloseFees: v }, 'otherCloseFees', v == null ? 'empty' : 'confirmed')}
             />
           </Field>
@@ -284,44 +305,45 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
         <>
           <div className="fld">
             <div className="fld-h">
-              <b>Đặt tên cho khoản vay</b>
+              <b>Name this loan</b>
             </div>
             <input className="in" aria-label="Tên khoản vay" defaultValue={loan.name} maxLength={40} onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, name: v || 'Khoản vay' })) }} />
+            <input className="in" aria-label="Loan name" defaultValue={loan.name} maxLength={40} onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, name: v || 'Loan' })) }} />
           </div>
           <div className="fld">
             <div className="fld-h">
-              <b>Thu nhập và chi tiêu</b>
+              <b>Income and spending</b>
             </div>
             <p className="hint" style={{ marginTop: 0 }}>
-              Không bắt buộc. Bạn nhập thu nhập một lần ở mục Thu chi, Floaty dùng chung cho mọi khoản vay để xem tiền trả nợ chiếm bao nhiêu phần thu nhập.
+              Optional. Enter your income once under Budget; Floaty uses it across all loans to show what share of income goes to payments.
             </p>
             <a className="chip" href="#/thu-chi" style={{ display: 'inline-block', marginTop: 10, textDecoration: 'none' }}>
-              Mở Thu chi
+              Open Budget
             </a>
           </div>
         </>
       )}
 
       <a className="btn" href={next}>
-        {st < STEPS.length - 1 ? 'Tiếp' : 'Xong'}
+        {st < STEPS.length - 1 ? 'Next' : 'Done'}
       </a>
       {st < STEPS.length - 1 && (
         <a className="btn sec" href={`#/vay/${loan.id}`}>
-          Lưu và xem khoản vay
+          Save and view loan
         </a>
       )}
-      <p className="note">Floaty lưu ngay mỗi thay đổi, trên máy này.</p>
+      <p className="note">Floaty saves every change right away, on this device.</p>
     </>
   )
 }
 
 const TITLES = [
-  'Khoản vay cơ bản',
-  'Lãi ưu đãi',
-  'Sau khi hết ưu đãi',
-  'Phí khi trả trước hạn',
-  'Điều kiện bảo hiểm',
-  'Gần xong rồi',
+  'Loan basics',
+  'Promo rate',
+  'After the promo ends',
+  'Fees for paying early',
+  'Insurance terms',
+  'Almost done',
 ]
 
 const TERM: Partial<Record<FieldKey, string>> = {
@@ -332,7 +354,7 @@ const TERM: Partial<Record<FieldKey, string>> = {
   resetEveryMonths: 'chu-ky',
   prepayFees: 'phi-tra-truoc',
 }
-const SRC_LABEL: Record<Source, string> = { contract: 'Hợp đồng', bank: 'Ngân hàng báo', self: 'Tự nhập' }
+const SRC_LABEL: Record<Source, string> = { contract: 'Contract', bank: 'Bank', self: 'Me' }
 
 function Field({
   loan,
@@ -361,20 +383,20 @@ function Field({
       </div>
       {s === 'not_in_contract' ? (
         <p className="hint" style={{ marginTop: 0 }}>
-          Bạn đã đánh dấu hợp đồng không ghi điều này. Bạn có thể hỏi ngân hàng: “{meta.question}”
+          You marked this as not in the contract. You could ask your bank: “{meta.question}”
         </p>
       ) : (
         <FieldLabel.Provider value={meta.label}>{children}</FieldLabel.Provider>
       )}
       {s === 'ai' && quote && (
         <div className="quote">
-          <b>AI đọc được:</b> “{quote}”
+          <b>AI read:</b> “{quote}”
         </div>
       )}
       {hint && s !== 'not_in_contract' && <p className="hint">{hint}</p>}
       {s === 'confirmed' && (
-        <div className="src" role="group" aria-label={`Nguồn của ${meta.label}`}>
-          Số này lấy từ:
+        <div className="src" role="group" aria-label={`Source of ${meta.label}`}>
+          This number comes from:
           {(['contract', 'bank', 'self'] as Source[]).map((src) => (
             <button
               key={src}
@@ -390,18 +412,18 @@ function Field({
       )}
       <div className="acts">
         {s === 'ai' && (
-          <button className="chip okc" onClick={() => set({}, k, 'confirmed')} title="Số này đúng như hợp đồng">
-            Đúng rồi
+          <button className="chip okc" onClick={() => set({}, k, 'confirmed')} title="This matches the contract">
+            Correct
           </button>
         )}
         {meta.checklist &&
           (s === 'not_in_contract' ? (
             <button className="chip" onClick={() => set({}, k, 'empty')}>
-              Bỏ đánh dấu, tôi sẽ nhập
+              Unmark, I'll enter it
             </button>
           ) : (
             <button className="chip" onClick={() => set(notInContract ?? {}, k, 'not_in_contract')}>
-              Hợp đồng không ghi
+              Not in contract
             </button>
           ))}
       </div>
@@ -442,7 +464,7 @@ function TextNum({
         />
         {unit && <span className="unit">{unit}</span>}
       </div>
-      {bad && <p className="err">Floaty chưa hiểu số này. Bạn viết lại, ví dụ 9,5 hoặc 700 triệu.</p>}
+      {bad && <p className="err">Floaty can't read this number. Try again, e.g. 9.5 or 700m.</p>}
       {!bad && v != null && preview && <p className="hint">= {preview(v)}</p>}
     </>
   )
@@ -480,13 +502,13 @@ function Tiers<T>({
             <input className="in sm" inputMode="decimal" value={r.b} onChange={(e) => update(rows.map((x, j) => (j === i ? { ...x, b: e.target.value } : x)))} />
           </label>
           {rows.length > 1 && (
-            <button className="chip" style={{ alignSelf: 'flex-end', height: 44 }} aria-label="Xoá bậc này" onClick={() => update(rows.filter((_, j) => j !== i))}>
+            <button className="chip" style={{ alignSelf: 'flex-end', height: 44 }} aria-label="Remove this tier" onClick={() => update(rows.filter((_, j) => j !== i))}>
               ✕
             </button>
           )}
         </div>
       ))}
-      {bad && <p className="err">Có ô chưa đúng. Số tháng và số năm là số nguyên (ví dụ 12), lãi và phí là số % (ví dụ 9,5).</p>}
+      {bad && <p className="err">Some fields are invalid. Months and years are whole numbers (e.g. 12); rates and fees are percentages (e.g. 9.5).</p>}
       <button className="link" onClick={() => setRows([...rows, { a: '', b: '' }])}>
         + {addLabel}
       </button>
@@ -517,47 +539,47 @@ function InsuranceField({ loan, set }: { loan: Loan; set: Setter }) {
       loan={loan}
       k="insurance"
       set={set}
-      hint={loan.kind === 'car' ? 'Vay mua xe thường bắt buộc bảo hiểm vật chất xe. Có hợp đồng cộng thêm biên độ nếu bạn tự mua ở nơi khác.' : undefined}
+      hint={loan.kind === 'car' ? 'Car loans usually require vehicle damage insurance. Some contracts add to the margin if you buy it elsewhere.' : undefined}
     >
-      <span className="lbl" style={{ marginBottom: 6 }}>Khoản vay có bắt buộc mua bảo hiểm không?</span>
+      <span className="lbl" style={{ marginBottom: 6 }}>Is insurance required for this loan?</span>
       <div className="seg">
         <button className={loan.fields.insurance !== 'empty' && ins.required ? 'on' : ''} onClick={() => commit({ required: true })}>
-          Có
+          Yes
         </button>
         <button className={loan.fields.insurance !== 'empty' && !ins.required ? 'on' : ''} onClick={() => commit({ required: false })}>
-          Không
+          No
         </button>
       </div>
       {ins.required && (
         <>
           <label>
-            <span className="lbl" style={{ marginTop: 12 }}>Phí mỗi năm nếu mua qua ngân hàng</span>
+            <span className="lbl" style={{ marginTop: 12 }}>Premium per year if bought through the bank</span>
             <div className="inrow">
               <input className="in sm" inputMode="decimal" value={prem} onChange={(e) => (setPrem(e.target.value), commit({}, { prem: e.target.value }))} />
-              <span className="unit">đồng</span>
+              <span className="unit">VND</span>
             </div>
           </label>
           <label>
-            <span className="lbl" style={{ marginTop: 10 }}>Biên độ cộng thêm nếu tự mua ở nơi khác</span>
+            <span className="lbl" style={{ marginTop: 10 }}>Extra margin if bought elsewhere</span>
             <div className="inrow">
               <input className="in sm" inputMode="decimal" value={extra} onChange={(e) => (setExtra(e.target.value), commit({}, { extra: e.target.value }))} />
-              <span className="unit">điểm %</span>
+              <span className="unit">% points</span>
             </div>
           </label>
           <label>
-            <span className="lbl" style={{ marginTop: 10 }}>Phí mỗi năm nếu tự mua (nếu đã hỏi giá)</span>
+            <span className="lbl" style={{ marginTop: 10 }}>Premium per year if bought elsewhere (if you have a quote)</span>
             <div className="inrow">
               <input className="in sm" inputMode="decimal" value={out} onChange={(e) => (setOut(e.target.value), commit({}, { out: e.target.value }))} />
-              <span className="unit">đồng</span>
+              <span className="unit">VND</span>
             </div>
           </label>
-          <span className="lbl" style={{ marginTop: 12, marginBottom: 6 }}>Hiện bạn mua ở đâu?</span>
+          <span className="lbl" style={{ marginTop: 12, marginBottom: 6 }}>Where do you buy it now?</span>
           <div className="seg">
             <button className={ins.viaBank ? 'on' : ''} onClick={() => commit({ viaBank: true })}>
-              Qua ngân hàng
+              Through the bank
             </button>
             <button className={!ins.viaBank ? 'on' : ''} onClick={() => commit({ viaBank: false })}>
-              Tự mua
+              Elsewhere
             </button>
           </div>
         </>
