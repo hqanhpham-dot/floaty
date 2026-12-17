@@ -65,11 +65,6 @@ export function whatIf(loan: Loan, today: string, inp: WhatIfInput): WhatIfCheck
   if (!(inp.floatRate + inp.rateDelta >= 0 && inp.floatRate + inp.rateDelta <= 40)) errors.push('The rate after adding the increase must be 0–40% a year.')
   if (!(inp.monthly >= 0) || !(inp.once >= 0)) errors.push('Extra payments can\'t be negative.')
   const from = Math.min(periodsDue(loan, today), loan.termMonths)
-  if (from >= loan.termMonths) errors.push('Khoản vay đã tới hạn cuối.')
-  // Trả thêm sớm nhất là ngay sau kỳ trả tới; kỳ đã qua không trả thêm được nữa.
-  const first = from + 1
-  if (!(inp.startAfter >= from) || inp.startAfter >= loan.termMonths - 1) errors.push('Thời điểm bắt đầu trả thêm hằng tháng phải sau kỳ đã tới hạn và trước kỳ cuối.')
-  if (inp.once > 0 && (!(inp.onceAfter >= first) || inp.onceAfter >= loan.termMonths)) errors.push('Kỳ trả thêm một lần phải từ kỳ ' + first + ' và trước kỳ cuối.')
   if (from >= loan.termMonths) errors.push('The loan has reached its final payment.')
   // Trả thêm sớm nhất là ngay sau kỳ trả tới; kỳ đã qua không trả thêm được nữa.
   const first = from + 1

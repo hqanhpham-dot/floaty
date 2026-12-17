@@ -164,7 +164,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     return json(200, { fields })
   } catch {
-    console.warn('floaty-ai: hết thời gian chờ Gemini')
     console.warn('floaty-ai: Gemini timed out')
     return json(504, { error: 'ai_timeout' })
   } finally {

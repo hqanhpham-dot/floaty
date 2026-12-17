@@ -20,8 +20,6 @@ export function NewLoan() {
 
   return (
     <>
-      <Top back="#/" where="Thêm khoản vay" />
-      <h1>{!has ? 'Bạn đang ở bước nào?' : kind ? 'Bạn muốn nhập thế nào?' : 'Bạn vay để mua gì?'}</h1>
       <Top back="#/" where="Add a loan" />
       <h1>{!has ? 'Where are you in the process?' : kind ? 'How would you like to enter it?' : 'What is the loan for?'}</h1>
       {!has ? (
@@ -31,8 +29,6 @@ export function NewLoan() {
               ✓
             </span>
             <span>
-              <b>Tôi đã có khoản vay</b>
-              <span>Đã ký hoặc đã giải ngân. Floaty theo dõi kỳ trả, mốc hết ưu đãi và lãi mới.</span>
               <b>I already have a loan</b>
               <span>Signed or already disbursed. Floaty tracks your payments, promo end date and new rates.</span>
             </span>
@@ -42,8 +38,6 @@ export function NewLoan() {
               ⇄
             </span>
             <span>
-              <b>Tôi đang chuẩn bị vay</b>
-              <span>Đặt vài gói vay ngân hàng chào cạnh nhau để so tiền trả mỗi tháng và cả kỳ.</span>
               <b>I'm getting ready to borrow</b>
               <span>Put the offers banks give you side by side to compare monthly payments and total cost.</span>
             </span>
@@ -96,7 +90,6 @@ export function NewLoan() {
           <button className="link" style={{ margin: '8px 4px' }} onClick={() => setKind(null)}>
             Choose a different loan type
           </button>
-          <p className="note">Mẹo: nhập nhanh trước để thấy ngay tiền trả khi hết ưu đãi, phần còn lại bổ sung sau.</p>
           <p className="note">Tip: use quick entry first to see your monthly payment right away, then add the rest.</p>
         </>
       )}
@@ -139,14 +132,6 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
     setTimeout(() => finish(DEMO_RESULT[kind]), 600)
   }
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return
-    if (!f.type.startsWith('image/')) {
-      setErr('Floaty chỉ đọc được ảnh (JPG, PNG, WebP). File PDF thì chụp màn hình trang có con số rồi gửi ảnh.')
-      return
-    }
-    if (f.size > 25 * 1024 * 1024) {
-      setErr('Ảnh lớn hơn 25 MB. Bạn chụp lại hoặc cắt bớt rồi thử lại.')
   const readWithAi = async () => {
     if (!navigator.onLine) {
       setErr('You\'re offline, so the AI can\'t read the sample. Use the prepared reading below, or try again when you\'re online.')
@@ -189,8 +174,6 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
       <div className="hero">
         <Mascot size={120} mood="think" />
         <div className="spinner" aria-hidden="true" />
-        <h1>Đang đọc hợp đồng…</h1>
-        <p className="lead">Thường mất 10–30 giây. Đọc xong, bạn kiểm lại từng ô trước khi Floaty tính.</p>
         <h1>Reading the sample contract…</h1>
         <p className="lead">This usually takes 10–30 seconds. Afterwards, you check each field before Floaty uses it.</p>
       </div>
@@ -215,14 +198,6 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
           it read it from. You check every field before Floaty uses it.
         </p>
       </div>
-      <label className="check">
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>Tôi đã che thông tin cá nhân và đồng ý gửi ảnh để đọc.</span>
-      </label>
-      <label className="btn" style={{ opacity: agree ? 1 : 0.45, cursor: agree ? 'pointer' : 'not-allowed' }}>
-        Chọn hoặc chụp ảnh
-        <input className="sr" type="file" accept="image/*" capture="environment" disabled={!agree} onChange={(e) => onFile(e.target.files?.[0])} />
-      </label>
       <button className="btn" onClick={readWithAi} disabled={!online} style={{ opacity: online ? 1 : 0.45 }}>
         Read the sample contract with AI
       </button>
@@ -231,8 +206,6 @@ export function PhotoRead({ kind }: { kind: LoanKind }) {
           {err}
         </p>
       )}
-      <button className="btn sec" onClick={useSample}>
-        Thử với hợp đồng mẫu
       <button className="btn sec" onClick={usePrepared}>
         Use the prepared reading
       </button>

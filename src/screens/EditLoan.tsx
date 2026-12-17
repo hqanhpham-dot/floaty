@@ -13,8 +13,6 @@ const FieldLabel = createContext('')
 
 const GROUP_STEP: Record<string, number> = { basic: 0, promo: 1, float: 2, fees: 3, insurance: 4, you: 5 }
 
-const numStr = (n: number) => (n ? n.toLocaleString('vi-VN') : '')
-const rateStr = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','))
 const numStr = (n: number) => (n ? n.toLocaleString('en-US') : '')
 const rateStr = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : String(n))
 
@@ -65,16 +63,6 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
       {aiCount > 0 && (
         <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }} role="status">
           <b>
-            Bạn đã kiểm {aiChecked}/{aiRead.length} ô AI đọc · còn {aiCount} ô chờ kiểm
-          </b>
-          <progress className="ai-prog" max={aiRead.length} value={aiChecked} aria-label="Tiến độ kiểm các ô AI đọc" />
-          <p>
-            AI có thể đọc nhầm. Với mỗi ô có nhãn “AI đề xuất”: so với câu AI trích từ hợp đồng, đúng thì bấm “Đúng rồi”, sai thì sửa lại. Ô chưa kiểm
-            chưa được dùng để tính.
-          </p>
-          {aiPendingSteps.length > 0 && (
-            <p>
-              Còn ô chờ kiểm ở:{' '}
             You checked {aiChecked}/{aiRead.length} AI-read fields · {aiCount} still to check
           </b>
           <progress className="ai-prog" max={aiRead.length} value={aiChecked} aria-label="Progress checking AI-read fields" />
@@ -90,7 +78,6 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
                   {j > 0 && ', '}
                   {x.i === st ? (
                     <b>
-                      bước này ({x.n})
                       this step ({x.n})
                     </b>
                   ) : (
@@ -129,7 +116,6 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
             <input
               className="in"
               type="date"
-              aria-label="Ngày giải ngân"
               aria-label="Disbursement date"
               defaultValue={loan.fields.disbursedOn === 'empty' ? '' : loan.disbursedOn}
               onChange={(e) => {
@@ -199,8 +185,6 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
           <Field loan={loan} k="baseRate" set={set} hint="The base rate's name and where the bank publishes it are usually in the interest rate clause.">
             <input
               className="in sm"
-              placeholder="Tên, ví dụ: lãi cơ sở cho vay mua nhà"
-              aria-label="Tên lãi cơ sở"
               placeholder="Name, e.g. home loan base rate"
               aria-label="Base rate name"
               defaultValue={loan.baseName}
@@ -221,7 +205,6 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
               <input
                 className="in sm"
                 type="date"
-                aria-label="Lãi cơ sở là mức của ngày"
                 aria-label="Base rate as of date"
                 defaultValue={loan.baseAsOf}
                 onChange={(e) => { const v = e.target.value; if (isISODate(v)) upsert((l) => ({ ...l, baseAsOf: v })) }}
@@ -307,7 +290,6 @@ export function EditLoan({ loan, step }: { loan: Loan; step: number }) {
             <div className="fld-h">
               <b>Name this loan</b>
             </div>
-            <input className="in" aria-label="Tên khoản vay" defaultValue={loan.name} maxLength={40} onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, name: v || 'Khoản vay' })) }} />
             <input className="in" aria-label="Loan name" defaultValue={loan.name} maxLength={40} onChange={(e) => { const v = e.target.value; upsert((l) => ({ ...l, name: v || 'Loan' })) }} />
           </div>
           <div className="fld">

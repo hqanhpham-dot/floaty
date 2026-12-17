@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { fmtVN } from '../domain/dates'
 import { periodsDue } from '../domain/calc'
-import { planningFloatRate, loanNow, paidAssumption, paidStatus } from '../domain/forecast'
 import { bankBalanceCheck, bankBalanceNote, planningFloatRate, loanNow, paidAssumption, paidStatus } from '../domain/forecast'
 import { actualVsEstimate, PAY_LABEL, periodPays } from '../domain/payments'
 import { canSchedule, isConfirmed, loanState } from '../domain/fields'
@@ -89,8 +88,6 @@ export function CheckInScreen({ loan }: { loan: Loan }) {
         <li>
           <b>Where your loan stands</b>
           <p>
-            Dư nợ theo lịch khoảng <b>{money(n.balance)}</b>. {paidAssumption(paidStatus(loan, today))} Số dư thật xem trong ứng dụng ngân hàng.
-            {next && (next.expected != null ? ` Kỳ tới ${fmtVN(next.date)}: khoảng ${money(next.expected)}.` : ` Kỳ tới ${fmtVN(next.date)}: chưa biết số tiền vì chưa có lãi.`)}
             Scheduled balance about <b>{money(n.balance)}</b>. {paidAssumption(paidStatus(loan, today))}{' '}
             {(() => {
               const bb = bankBalanceCheck(loan, today)

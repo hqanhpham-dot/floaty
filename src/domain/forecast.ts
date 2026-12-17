@@ -251,13 +251,6 @@ export function paidStatus(loan: Loan, today: string): PaidStatus {
 
 /** Một câu nói rõ dư nợ theo lịch dựa trên giả định nào, theo những gì người dùng đã ghi. */
 export function paidAssumption(s: PaidStatus): string {
-  if (s.due === 0) return 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.'
-  if (!s.tracking) return `Đã tới hạn ${s.due} kỳ. Bạn chưa ghi lần trả nào, nên Floaty đang giả định cả ${s.due} kỳ đều đã trả đủ, đúng hạn.`
-  const parts = [`Đã tới hạn ${s.due} kỳ, bạn ghi trả đủ ${s.paid} kỳ`]
-  if (s.partial) parts.push(`${s.partial} kỳ trả một phần`)
-  if (s.overdue) parts.push(`${s.overdue} kỳ qua hạn chưa ghi`)
-  if (s.notTracked) parts.push(`${s.notTracked} kỳ trước khi bắt đầu ghi`)
-  const tail = s.partial || s.overdue ? ' Dư nợ thật có thể cao hơn số theo lịch, cộng thêm lãi phạt nếu hợp đồng có.' : ''
   if (s.due === 0) return 'The first payment isn\'t due yet, so the balance equals the loan amount.'
   if (!s.tracking) return `${s.due === 1 ? '1 payment has' : `${s.due} payments have`} fallen due. You haven\'t logged any, so Floaty assumes ${s.due === 1 ? 'it was' : `all ${s.due} were`} paid in full and on time.`
   const parts = [`${s.due === 1 ? '1 payment has' : `${s.due} payments have`} fallen due; you logged ${s.paid} as paid in full`]
@@ -282,15 +275,6 @@ export function householdPaidNote(loans: Loan[], today: string): { text: string;
     .map((x) => ({
       loanId: x.l.id,
       name: x.l.name,
-      text: [x.s.overdue ? `${x.s.overdue} kỳ qua hạn chưa ghi trả` : '', x.s.partial ? `${x.s.partial} kỳ trả một phần` : ''].filter(Boolean).join(', '),
-    }))
-  let text: string
-  if (withDue.length === 0) text = 'Chưa tới kỳ trả đầu tiên, nên dư nợ bằng số tiền vay.'
-  else if (untracked.length === withDue.length) text = 'Dư nợ theo lịch, giả định bạn đã trả đủ mọi kỳ tới hạn. Bạn chưa ghi lần trả nào nên Floaty chưa kiểm được điều này.'
-  else if (untracked.length) text = `Dư nợ theo lịch. ${untracked.length} khoản vay chưa ghi lần trả nào, Floaty đang giả định đã trả đủ.`
-  else text = 'Dư nợ theo lịch, đối chiếu với các lần trả bạn đã ghi.'
-  return { text, issues }
-}
       text: [x.s.overdue ? `${x.s.overdue} past-due ${x.s.overdue === 1 ? 'payment' : 'payments'} not logged` : '', x.s.partial ? `${x.s.partial} partly paid` : ''].filter(Boolean).join(', '),
     }))
   let text: string
