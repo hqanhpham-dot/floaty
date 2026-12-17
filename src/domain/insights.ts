@@ -59,6 +59,8 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
         const d = n.next.payment - other.payment
         items.push({
           key: 'rate',
+          title: 'Lãi đổi ảnh hưởng ra sao',
+          text: `Lãi từ ${pct(prevRate)} ${last.rate >= prevRate ? 'lên' : 'xuống'} ${pct(last.rate)} (áp dụng ${last.effectiveOn.split('-').reverse().join('/')}) làm kỳ tới ${d >= 0 ? 'tăng' : 'giảm'} khoảng ${money(Math.abs(d))}.`,
           title: 'How the rate change moved your payment',
           text: `The rate went ${last.rate >= prevRate ? 'up' : 'down'} from ${pct(prevRate)} to ${pct(last.rate)} (effective ${fmtVN(last.effectiveOn)}), so your next payment ${d >= 0 ? 'rises' : 'falls'} by about ${money(Math.abs(d))}.`,
           basis: 'recorded',

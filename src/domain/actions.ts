@@ -1,5 +1,8 @@
 /** Việc cần làm: tính từ ngày, trạng thái ô và lịch sử lãi. Không đoán, chỉ nhắc theo dữ liệu đã có. */
 import { addMonths, daysBetween, fmtVN } from './dates'
+import { feePct, promoMonths } from './calc'
+import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
+import { money, pct } from './format'
 import { feePct, periodsDue, promoMonths } from './calc'
 import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
 import { money, pct, plural } from './format'
@@ -113,6 +116,9 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: 'pay-overdue',
         level: 'high',
         date: overdue[0].date,
+        title: overdue.length === 1 ? `Kỳ ${overdue[0].k} chưa ghi trả (${fmtVN(overdue[0].date)})` : `${overdue.length} kỳ đã qua hạn chưa ghi trả`,
+        reason: `${loan.name}: nếu đã trả, ghi lại để Floaty theo dõi đúng. Nếu chưa, liên hệ ngân hàng sớm để tránh phí phạt.`,
+        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
         title: overdue.length === 1 ? `Payment ${overdue[0].k} not logged (${fmtVN(overdue[0].date)})` : `${overdue.length} past-due payments not logged`,
         reason: `${loan.name}: if you paid, log it so Floaty tracks it correctly. If not, contact your bank soon to ask what happens next and whether there is a late fee.`,
         cta: { label: 'Open payments', href: `${base}/da-tra` },
@@ -122,6 +128,9 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: 'pay-partial',
         level: 'watch',
         date: partial[0].date,
+        title: `Kỳ ${partial[0].k} mới ghi trả một phần`,
+        reason: `${loan.name}: đã ghi ${money(partial[0].paid)}, theo lịch là ${money(partial[0].expected ?? 0)}. Kiểm lại với sao kê ngân hàng.`,
+        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
         title: `Payment ${partial[0].k} logged as partial`,
         reason: `${loan.name}: you logged ${money(partial[0].paid)}, the schedule says ${money(partial[0].expected ?? 0)}. Check it against your bank statement.`,
         cta: { label: 'Open payments', href: `${base}/da-tra` },
