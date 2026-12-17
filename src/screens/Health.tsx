@@ -32,11 +32,6 @@ export function HealthScreen({ loan }: { loan: Loan }) {
       <div className="status-strip" role="status">
         {first.length > 0 ? (
           <p style={{ margin: 0 }}>
-            <b>Nên xem trước:</b> {first.map((c) => c.title.toLowerCase()).join(', ')}. Các mục được xếp từ cần chú ý nhất xuống.
-          </p>
-        ) : (
-          <p style={{ margin: 0 }}>
-            <b>Chưa có mục nào cần chú ý</b> theo các mốc Floaty đặt.
             <b>Look at first:</b> {first.map((c) => `“${c.title}”`).join(', ')}. Items are sorted from most to least urgent.
           </p>
         ) : (
@@ -46,7 +41,6 @@ export function HealthScreen({ loan }: { loan: Loan }) {
         )}
         {missing.length > 0 && (
           <p className="hint" style={{ margin: '6px 0 0' }}>
-            Thiếu số để đánh giá: {missing.map((c) => c.title.toLowerCase()).join(', ')}.
             Not enough data for: {missing.map((c) => c.title.toLowerCase()).join(', ')}.
           </p>
         )}
@@ -62,13 +56,6 @@ export function HealthScreen({ loan }: { loan: Loan }) {
             </h2>
             <LevelPill level={c.level}>{LEVEL_LABEL[c.level]}</LevelPill>
           </div>
-          <p className="h-lbl">Hiện tại</p>
-          <p style={{ margin: '2px 0 0', fontSize: 15 }}>{c.reason}</p>
-          <p className="h-lbl">Vì sao quan trọng</p>
-          <p className="hint" style={{ margin: '2px 0 0' }}>
-            {c.why}
-          </p>
-          {(c.key === 'afford' || c.key === 'cash') && <p className="hint">Tính chung cho cả nhà, gồm mọi khoản vay bạn đã nhập.</p>}
           <p className="h-lbl">Now</p>
           <p style={{ margin: '2px 0 0', fontSize: 15 }}>{c.reason}</p>
           <p className="h-lbl">Why it matters</p>
@@ -82,7 +69,6 @@ export function HealthScreen({ loan }: { loan: Loan }) {
             </summary>
             <p className="hint">{c.basis}</p>
           </details>
-          {c.actions.length > 0 && <p className="h-lbl">Việc có thể làm</p>}
           {c.actions.length > 0 && <p className="h-lbl">What you can do</p>}
           {c.actions.length > 0 && (
             <div className="acts" style={{ marginTop: 4 }}>
@@ -96,8 +82,6 @@ export function HealthScreen({ loan }: { loan: Loan }) {
         </section>
       ))}
       <p className="note">
-        Đây là chỉ số tham khảo Floaty tự tính từ số bạn nhập, không phải đánh giá tín dụng của ngân hàng hay CIC. Các mốc trong “Cách
-        tính” chỉ để nhắc bạn để ý, không phải quy định hay lời khuyên tài chính.
         These are reference indicators Floaty calculates from your numbers, not a credit assessment by a bank or the credit bureau (CIC). The marks under “How Floaty calculates” are reminders, not regulations or financial advice.
       </p>
     </>

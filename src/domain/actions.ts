@@ -1,8 +1,5 @@
 /** Việc cần làm: tính từ ngày, trạng thái ô và lịch sử lãi. Không đoán, chỉ nhắc theo dữ liệu đã có. */
 import { addMonths, daysBetween, fmtVN } from './dates'
-import { feePct, promoMonths } from './calc'
-import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
-import { money, pct } from './format'
 import { feePct, periodsDue, promoMonths } from './calc'
 import { canSchedule, checklistItems, isConfirmed, loanState } from './fields'
 import { money, pct, plural } from './format'
@@ -68,9 +65,6 @@ export function loanActions(loan: Loan, today: string): Action[] {
         date: pe,
         title: `Promo rate ends soon (${fmtVN(pe)})`,
         reason: jump
-          ? `${loan.name}: mỗi kỳ sẽ trả khoảng ${money(jump.after)}, thay vì ${money(jump.before)} như bây giờ.`
-          : `${loan.name}: chưa biết hết ưu đãi lãi bao nhiêu, vì còn thiếu lãi cơ sở hoặc biên độ.`,
-        cta: jump ? { label: 'Mô phỏng lãi suất', href: `${base}/kich-ban` } : { label: 'Bổ sung lãi sau ưu đãi', href: `${base}/nhap/2` },
           ? `${loan.name}: estimated payment becomes about ${money(jump.after)} per month instead of ${money(jump.before)} now.`
           : `${loan.name}: Floaty can't estimate the payment after the promo yet because the base rate or margin is missing.`,
         cta: jump ? { label: 'Try rate changes', href: `${base}/kich-ban` } : { label: 'Add the post-promo rate', href: `${base}/nhap/2` },
@@ -101,9 +95,6 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: `fee-${m.date}`,
         level: 'info',
         date: m.date,
-        title: `Phí trả trước sắp giảm (${fmtVN(m.date)})`,
-        reason: `${loan.name}: từ ${pct(feePct(loan, k))} xuống ${pct(feePct(loan, k + 1))}. Nếu định trả bớt, đợi qua ngày này sẽ đỡ phí.`,
-        cta: { label: 'Tối ưu khoản vay', href: `${base}/so-sanh` },
         title: `Prepayment fee drops soon (${fmtVN(m.date)})`,
         reason: `${loan.name}: from ${pct(feePct(loan, k))} to ${pct(feePct(loan, k + 1))}. If you plan to prepay, the fee is lower after this date.`,
         cta: { label: 'Compare: keep, prepay or refinance', href: `${base}/so-sanh` },
@@ -122,9 +113,6 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: 'pay-overdue',
         level: 'high',
         date: overdue[0].date,
-        title: overdue.length === 1 ? `Kỳ ${overdue[0].k} chưa ghi trả (${fmtVN(overdue[0].date)})` : `${overdue.length} kỳ đã qua hạn chưa ghi trả`,
-        reason: `${loan.name}: nếu đã trả, ghi lại để Floaty theo dõi đúng. Nếu chưa, liên hệ ngân hàng sớm để tránh phí phạt.`,
-        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
         title: overdue.length === 1 ? `Payment ${overdue[0].k} not logged (${fmtVN(overdue[0].date)})` : `${overdue.length} past-due payments not logged`,
         reason: `${loan.name}: if you paid, log it so Floaty tracks it correctly. If not, contact your bank soon to ask what happens next and whether there is a late fee.`,
         cta: { label: 'Open payments', href: `${base}/da-tra` },
@@ -134,9 +122,6 @@ export function loanActions(loan: Loan, today: string): Action[] {
         key: 'pay-partial',
         level: 'watch',
         date: partial[0].date,
-        title: `Kỳ ${partial[0].k} mới ghi trả một phần`,
-        reason: `${loan.name}: đã ghi ${money(partial[0].paid)}, theo lịch là ${money(partial[0].expected ?? 0)}. Kiểm lại với sao kê ngân hàng.`,
-        cta: { label: 'Mở các lần trả', href: `${base}/da-tra` },
         title: `Payment ${partial[0].k} logged as partial`,
         reason: `${loan.name}: you logged ${money(partial[0].paid)}, the schedule says ${money(partial[0].expected ?? 0)}. Check it against your bank statement.`,
         cta: { label: 'Open payments', href: `${base}/da-tra` },

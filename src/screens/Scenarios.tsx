@@ -17,7 +17,6 @@ export function Scenarios({ loan }: { loan: Loan }) {
   // Mức gốc để thử: công thức trong hợp đồng, nếu không có thì mức lãi bạn đã ghi. Không có cả hai thì để trống, không tự đặt số.
   const logged = formula ? null : planningFloatRate(loan, today)
   const r0 = formula ? floatingRate(loan) : (logged?.rate ?? null)
-  const [rates, setRates] = useState<string[]>(r0 != null ? [r0, r0 + 2, r0 + 4].map((r) => String(round2(r)).replace('.', ',')) : ['', '', ''])
   const [rates, setRates] = useState<string[]>(r0 != null ? [r0, r0 + 2, r0 + 4].map((r) => String(round2(r))) : ['', '', ''])
   const [drop, setDrop] = useState(false)
   const ready = canSchedule(loan)
@@ -38,12 +37,6 @@ export function Scenarios({ loan }: { loan: Loan }) {
     )
 
   const labels = formula
-    ? ['Theo công thức, lãi cơ sở như hiện nay', 'Nếu lãi cơ sở tăng 2 điểm', 'Nếu lãi cơ sở tăng 4 điểm']
-    : r0 != null
-      ? ['Mức lãi bạn đã ghi', 'Nếu cao hơn 2 điểm', 'Nếu cao hơn 4 điểm']
-      : ['Mức thử 1', 'Mức thử 2', 'Mức thử 3']
-  const parsed = rates.map((s) => parseRate(s))
-  const results = parsed.map((r) => (r != null && r > 0 && r < 40 ? scenario(loan, r) : null))
     ? ['By formula, base rate as today', 'If the base rate rises 2 points', 'If the base rate rises 4 points']
     : r0 != null
       ? ['The rate you logged', 'If 2 points higher', 'If 4 points higher']
@@ -60,10 +53,6 @@ export function Scenarios({ loan }: { loan: Loan }) {
       <h1>If the post-promo rate is…</h1>
       <p className="lead">
         {formula
-          ? `Theo hợp đồng bạn đã kiểm: lãi cơ sở ${pct(loan.baseRate)} + biên độ ${pct(loan.margin)}${loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)} vì tự mua bảo hiểm`}${loan.floorRate != null ? `, không thấp hơn ${pct(loan.floorRate)}` : ''}. Lãi cơ sở lấy ngày ${fmtVN(loan.baseAsOf)}.`
-          : r0 != null
-            ? `Bạn chưa có lãi cơ sở và biên độ, nên Floaty lấy mức lãi bạn đã ghi (${pct(r0)}) làm mốc. Bạn sửa số % ở từng thẻ để thử.`
-            : 'Bạn chưa có lãi cơ sở, biên độ hay mức lãi ngân hàng báo. Nhập vài mức lãi bạn muốn thử vào từng thẻ, ví dụ mức ngân hàng đang áp dụng cho khoản vay mới.'}
           ? `From the contract you checked: base rate ${pct(loan.baseRate)} + margin ${pct(loan.margin)}${loan.insurance.viaBank || !loan.insurance.extraMarginIfOutside ? '' : ` + ${pct(loan.insurance.extraMarginIfOutside)} for buying your own insurance`}${loan.floorRate != null ? `, not below ${pct(loan.floorRate)}` : ''}. Base rate as of ${fmtVN(loan.baseAsOf)}.`
           : r0 != null
             ? `You don\'t have a base rate and margin yet, so Floaty starts from the rate you logged (${pct(r0)}). Edit the % on each card to test.`
@@ -106,12 +95,6 @@ export function Scenarios({ loan }: { loan: Loan }) {
                 <i style={{ width: `${(r.firstFloat.payment / maxPay) * 100}%` }} />
               </div>
               <div className="meta">
-                <span>Nhiều hơn kỳ đầu {money(r.firstFloat.payment - promoPay)}</span>
-                <span>Tổng tiền lãi cả thời hạn vay: {money(r.totalInterest)}</span>
-                {loan.fields.insurance !== 'confirmed' && loan.fields.insurance !== 'not_in_contract' ? (
-                  <span>Chưa tính bảo hiểm (bạn chưa kiểm điều kiện bảo hiểm)</span>
-                ) : (
-                  r.insuranceTotal > 0 && <span>Bảo hiểm cả thời hạn vay: {money(r.insuranceTotal)}</span>
                 <span>{money(r.firstFloat.payment - promoPay)} more than the first payment</span>
                 <span>Total interest over the term: {money(r.totalInterest)}</span>
                 {loan.fields.insurance !== 'confirmed' && loan.fields.insurance !== 'not_in_contract' ? (
@@ -152,9 +135,6 @@ export function Scenarios({ loan }: { loan: Loan }) {
 
       {loan.fields.insurance === 'confirmed' && loan.insurance.required && formula && <InsuranceCompare loan={loan} />}
       <details className="card" style={{ boxShadow: 'none' }}>
-        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty đang giả định những gì về lãi</summary>
-        <ul className="hint">
-          <li>Mỗi thẻ giữ một mức lãi cố định từ khi hết ưu đãi tới hết thời hạn vay, để dễ so. Các thẻ không dùng mức lãi bạn đã ghi cho từng kỳ.</li>
         <summary style={{ fontWeight: 900, cursor: 'pointer' }}>What Floaty assumes about rates</summary>
         <ul className="hint">
           <li>

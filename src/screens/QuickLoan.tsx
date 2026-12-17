@@ -73,7 +73,6 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       <div className="card">
         <label className="lbl" htmlFor="q-amt">Loan amount</label>
         <div className="inrow">
-          <input id="q-amt" className="in" inputMode="decimal" placeholder={kind === 'home' ? '1,5 tỷ' : '700 triệu'} value={amount} onChange={(e) => setAmount(e.target.value)} {...desc('amount')} />
           <input id="q-amt" className="in" inputMode="decimal" placeholder={kind === 'home' ? '1.5b' : '700m'} value={amount} onChange={(e) => setAmount(e.target.value)} {...desc('amount')} />
         </div>
         {p != null && p >= 1_000_000 && <p className="hint">= {dong(p)}</p>}
@@ -81,8 +80,6 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       </div>
 
       <div className="card">
-        <span className="lbl">Kỳ hạn vay</span>
-        <div className="acts" role="group" aria-label="Kỳ hạn" {...desc('term')}>
         <span className="lbl">Loan term</span>
         <div className="acts" role="group" aria-label="Loan term" {...desc('term')}>
           {years.map((y) => (
@@ -99,10 +96,6 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
           <Term k="lai-uu-dai">Promo rate</Term>
         </span>
         <div className="inrow">
-          <input className="in" inputMode="decimal" placeholder="8,5" value={rate} onChange={(e) => setRate(e.target.value)} aria-label="Lãi ưu đãi, % mỗi năm" {...desc('rate')} />
-          <span className="unit">%/năm, trong</span>
-          <input className="in" inputMode="numeric" style={{ maxWidth: 90 }} value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} aria-label="Số tháng ưu đãi" {...desc('months')} />
-          <span className="unit">tháng</span>
           <input className="in" inputMode="decimal" placeholder="8.5" value={rate} onChange={(e) => setRate(e.target.value)} aria-label="Promo rate, % a year" {...desc('rate')} />
           <span className="unit">% a year, for</span>
           <input className="in" inputMode="numeric" style={{ maxWidth: 90 }} value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} aria-label="Promo months" {...desc('months')} />
@@ -113,7 +106,6 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       </div>
 
       <div className="card">
-        <label className="lbl" htmlFor="q-date">Ngày giải ngân</label>
         <label className="lbl" htmlFor="q-date">Disbursement date</label>
         <input id="q-date" className="in sm" type="date" value={date} disabled={notYet} onChange={(e) => setDate(e.target.value)} {...desc('date')} />
         <label className="hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
@@ -124,8 +116,6 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       </div>
 
       <div className="card">
-        <span className="lbl">Cách trả nợ</span>
-        <div className="seg" role="group" aria-label="Cách trả nợ" {...desc('method')}>
         <span className="lbl">Repayment method</span>
         <div className="seg" role="group" aria-label="Repayment method" {...desc('method')}>
           <button type="button" className={method === 'equal_principal' ? 'on' : ''} onClick={() => setMethod('equal_principal')} aria-pressed={method === 'equal_principal'}>
@@ -148,8 +138,6 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
       <button className="btn" onClick={create}>
         Create loan
       </button>
-      {tried && !ok && <p className="err" role="alert">Còn {Object.values(errs).filter(Boolean).length} ô cần sửa ở trên.</p>}
-      <p className="note">Các số này được ghi là “bạn tự nhập”. Khi có hợp đồng, bạn đối chiếu lại ở mục Kiểm hợp đồng.</p>
       {tried && !ok && <p className="err" role="alert">{plural(Object.values(errs).filter(Boolean).length, 'field above needs', 'fields above need')} fixing.</p>}
       <p className="note">These numbers are marked “You entered”. When you have the contract, check them under Contract check.</p>
     </>
