@@ -58,6 +58,7 @@ P1, trải nghiệm:
 
 ## Còn lại / vấn đề đã biết
 - Chưa thử trên điện thoại thật (cần người dùng).
+- `GEMINI_API_KEY` có tên trên Vercel (`floaty-ibow`) nhưng giá trị trống: thử trên bản live 14/12/2026 trả 503 `not_configured`. Chủ tài khoản cần tạo khoá miễn phí ở Google AI Studio và dán vào Vercel; app vẫn chạy đủ, phần AI mời nhập tay.
 - `GEMINI_API_KEY` đã đặt trên Vercel (14/12/2026). Thử trên bản live: hợp đồng mẫu nhà đọc đúng 10 ô trong 14 giây, hợp đồng mẫu xe 10 ô trong 29 giây; lần gọi đầu có thể chậm hơn, nên chờ tối đa 45 giây.
 - Dư nợ vẫn là "theo lịch": các lần trả ghi lại chỉ dùng để cảnh báo, chưa tính lại dư nợ (cần quy tắc phạt/thứ tự trừ nợ của từng ngân hàng).
 - Thẻ kịch bản giữ một mức lãi tới hết hạn, chưa dùng từng mức lãi đã ghi theo kỳ.
