@@ -3,6 +3,7 @@ import { useStore } from '../App'
 import { fmtVN } from '../domain/dates'
 import { periodsDue } from '../domain/calc'
 import { planningFloatRate, loanNow, paidAssumption, paidStatus } from '../domain/forecast'
+import { bankBalanceCheck, bankBalanceNote, planningFloatRate, loanNow, paidAssumption, paidStatus } from '../domain/forecast'
 import { actualVsEstimate, PAY_LABEL, periodPays } from '../domain/payments'
 import { canSchedule, isConfirmed, loanState } from '../domain/fields'
 import { money, pct } from '../domain/format'
@@ -20,10 +21,10 @@ export function CheckInScreen({ loan }: { loan: Loan }) {
     return (
       <>
         <Top back={base} where={loan.name} />
-        <h1>Kiểm tra tháng này</h1>
-        <p className="lead">Mục này dành cho khoản vay đang trả. Bạn cần nhập đủ số tiền vay, kỳ hạn, lãi ưu đãi và ngày giải ngân trước.</p>
+        <h1>This month's check-in</h1>
+        <p className="lead">This is for loans you are repaying. Enter the loan amount, term, promo rate and disbursement date first.</p>
         <a className="btn" href={`${base}/nhap/0`}>
-          Nhập thông tin khoản vay
+          Enter loan details
         </a>
       </>
     )
@@ -41,58 +42,64 @@ export function CheckInScreen({ loan }: { loan: Loan }) {
   return (
     <>
       <Top back={base} where={loan.name} />
-      <h1>Kiểm tra tháng này</h1>
-      <p className="lead">Ba việc nhỏ, mất vài phút. Bạn mở tin nhắn hoặc ứng dụng ngân hàng bên cạnh để đối chiếu.</p>
-      {loan.lastCheckIn && <p className="hint">Lần kiểm tra trước: {fmtVN(loan.lastCheckIn)}.</p>}
+      <h1>This month's check-in</h1>
+      <p className="lead">Three small steps, a few minutes. Keep your bank's messages or app open alongside to compare.</p>
+      {loan.lastCheckIn && <p className="hint">Last check-in: {fmtVN(loan.lastCheckIn)}.</p>}
 
       <ol className="checkin">
         <li className={rateOk ? 'done' : ''}>
-          <b>Lãi ngân hàng đang tính</b>
+          <b>The rate your bank is charging</b>
           {s === 'promo' ? (
-            <p>Bạn đang trong thời gian ưu đãi, lãi {nowRate != null ? pct(nowRate) : 'theo hợp đồng'}. Thường chưa có gì đổi.</p>
+            <p>You are in the promo period, at {nowRate != null ? pct(nowRate) : 'the contract rate'}. Usually nothing has changed.</p>
           ) : (
             <p>
-              Floaty đang dùng {fr ? pct(fr.rate) : 'chưa có mức lãi'}
-              {fr?.source === 'log' ? (fr.fromOffer ? ', là mức ngân hàng chào khi bạn chọn gói vay.' : `, mức bạn ghi từ ${fmtVN(fr.effectiveOn!)}.`) : fr ? ', tính theo công thức trong hợp đồng.' : '.'} Ngân hàng có báo
-              lãi mới không?
+              Floaty is using {fr ? pct(fr.rate) : 'no rate yet'}
+              {fr?.source === 'log' ? (fr.fromOffer ? ', the rate the bank offered when you chose this loan.' : `, the rate you logged from ${fmtVN(fr.effectiveOn!)}.`) : fr ? ', from the contract formula.' : '.'} Has your bank told you
+              about a new rate?
             </p>
           )}
           <div className="acts">
             <a className="chip" href={`${base}/lai-moi`}>
-              Có, ghi lãi mới
+              Yes, log new rate
             </a>
             <button className={`chip ${rateOk ? 'on' : ''}`} aria-pressed={rateOk} onClick={() => setRateOk(true)}>
-              {s === 'promo' ? 'Đã xem, không đổi' : 'Không đổi'}
+              {s === 'promo' ? 'Checked, no change' : 'No change'}
             </button>
           </div>
         </li>
 
         <li className={lastDone ? 'done' : ''}>
-          <b>Lần trả gần nhất</b>
+          <b>Latest payment</b>
           {last ? (
             <p>
-              Kỳ {last.k}, đến hạn {fmtVN(last.date)}: {PAY_LABEL[last.status].toLowerCase()}
-              {last.expected != null ? `. Floaty ước tính ${money(last.expected)}` : ''}
-              {last.paid > 0 ? `, bạn đã ghi ${money(last.paid)}` : ''}.
+              Payment {last.k}, due {fmtVN(last.date)}: {PAY_LABEL[last.status].toLowerCase()}
+              {last.expected != null ? `. Floaty estimates ${money(last.expected)}` : ''}
+              {last.paid > 0 ? `, you logged ${money(last.paid)}` : ''}.
             </p>
           ) : (
-            <p>Chưa tới kỳ trả đầu tiên.</p>
+            <p>The first payment isn't due yet.</p>
           )}
           {last && !lastDone && (
             <a className="chip" href={`${base}/da-tra`}>
-              Ghi lần trả
+              Log a payment
             </a>
           )}
         </li>
 
         <li>
-          <b>Tình hình khoản vay</b>
+          <b>Where your loan stands</b>
           <p>
             Dư nợ theo lịch khoảng <b>{money(n.balance)}</b>. {paidAssumption(paidStatus(loan, today))} Số dư thật xem trong ứng dụng ngân hàng.
             {next && (next.expected != null ? ` Kỳ tới ${fmtVN(next.date)}: khoảng ${money(next.expected)}.` : ` Kỳ tới ${fmtVN(next.date)}: chưa biết số tiền vì chưa có lãi.`)}
+            Scheduled balance about <b>{money(n.balance)}</b>. {paidAssumption(paidStatus(loan, today))}{' '}
+            {(() => {
+              const bb = bankBalanceCheck(loan, today)
+              return bb ? bankBalanceNote(bb) : 'Check your real balance in your bank app, then enter it under “Payments” so Floaty can compare it with the schedule.'
+            })()}
+            {next && (next.expected != null ? ` Next payment ${fmtVN(next.date)}: about ${money(next.expected)}.` : ` Next payment ${fmtVN(next.date)}: amount unknown because there is no rate yet.`)}
           </p>
           <a className="chip" href={`${base}/bao-cao`}>
-            Xem tóm tắt khoản vay
+            See loan summary
           </a>
         </li>
       </ol>
@@ -106,9 +113,9 @@ export function CheckInScreen({ loan }: { loan: Loan }) {
           window.location.hash = base
         }}
       >
-        Xong tháng này
+        Done for this month
       </button>
-      <p className="hint">Floaty chỉ lưu ngày bạn kiểm tra. Floaty không gửi thông báo, nên tháng sau bạn mở app để kiểm tra tiếp.</p>
+      <p className="hint">Floaty only saves the date of your check-in. It doesn't send notifications, so open the app again next month.</p>
       <Estimate />
     </>
   )

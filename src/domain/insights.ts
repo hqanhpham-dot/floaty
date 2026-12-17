@@ -6,6 +6,7 @@ import { checklistItems, loanState } from './fields'
 import { loanNow } from './forecast'
 import { schedule } from './calc'
 import { pct } from './format'
+import { fmtVN } from './dates'
 import type { Loan } from './types'
 
 export interface Insight {
@@ -15,7 +16,7 @@ export interface Insight {
   basis: 'estimate' | 'recorded' | 'missing'
 }
 
-export const BASIS_LABEL: Record<Insight['basis'], string> = { estimate: 'Floaty ước tính', recorded: 'Theo số bạn ghi', missing: 'Còn thiếu số' }
+export const BASIS_LABEL: Record<Insight['basis'], string> = { estimate: 'Floaty estimate', recorded: 'From your records', missing: 'Data missing' }
 
 export function insights(loan: Loan, today: string, money: (n: number) => string): { items: Insight[]; unconfirmed: number } {
   const unconfirmed = checklistItems(loan).filter((f) => loan.fields[f.key] !== 'confirmed').length
@@ -26,8 +27,8 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
   const paidEst = loan.principal - n.balance
   items.push({
     key: 'balance',
-    title: 'Bạn đã trả bớt được bao nhiêu nợ',
-    text: `Từ ${money(loan.principal)}, số còn nợ ước tính còn khoảng ${money(n.balance)}, đã giảm ${Math.round((paidEst / loan.principal) * 100)}%.`,
+    title: 'How much you have paid down',
+    text: `From ${money(loan.principal)}, the scheduled balance is now about ${money(n.balance)}, down ${Math.round((paidEst / loan.principal) * 100)}%.`,
     basis: 'estimate',
   })
   const recP = loan.payments.reduce((t, p) => t + (p.principal ?? 0), 0)
@@ -35,15 +36,15 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
   if (loan.payments.length && recP > 0) {
     items.push({
       key: 'principal',
-      title: 'Gốc đã trả',
-      text: `Theo sao kê bạn ghi: ${money(recP)} tiền gốc.${missing ? ` ${missing} lần trả chưa tách phần gốc nên chưa cộng.` : ''} Theo ước tính thì khoảng ${money(paidEst)}.`,
+      title: 'Principal paid',
+      text: `From the statements you logged: ${money(recP)} of principal.${missing ? ` ${missing} ${missing === 1 ? 'payment has' : 'payments have'} no principal split, so they aren\'t counted.` : ''} Floaty\'s estimate is about ${money(paidEst)}.`,
       basis: 'recorded',
     })
   } else {
     items.push({
       key: 'principal',
-      title: 'Gốc đã trả',
-      text: `Khoảng ${money(paidEst)} theo ước tính. Khi ghi lần trả, bạn tách phần gốc theo sao kê để có số của chính bạn.`,
+      title: 'Principal paid',
+      text: `About ${money(paidEst)} by estimate. When you log a payment, split out the principal from your statement to get your own figure.`,
       basis: 'estimate',
     })
   }
@@ -58,23 +59,23 @@ export function insights(loan: Loan, today: string, money: (n: number) => string
         const d = n.next.payment - other.payment
         items.push({
           key: 'rate',
-          title: 'Lãi đổi làm tiền trả đổi thế nào',
-          text: `Lãi từ ${pct(prevRate)} ${last.rate >= prevRate ? 'lên' : 'xuống'} ${pct(last.rate)} (áp dụng ${last.effectiveOn.split('-').reverse().join('/')}) làm kỳ tới ${d >= 0 ? 'tăng' : 'giảm'} khoảng ${money(Math.abs(d))}.`,
+          title: 'How the rate change moved your payment',
+          text: `The rate went ${last.rate >= prevRate ? 'up' : 'down'} from ${pct(prevRate)} to ${pct(last.rate)} (effective ${fmtVN(last.effectiveOn)}), so your next payment ${d >= 0 ? 'rises' : 'falls'} by about ${money(Math.abs(d))}.`,
           basis: 'recorded',
         })
       }
     }
   } else if (s === 'floating' && !last) {
-    items.push({ key: 'rate', title: 'Lãi đổi làm tiền trả đổi thế nào', text: 'Đã hết ưu đãi nhưng bạn chưa ghi mức lãi ngân hàng báo.', basis: 'missing' })
+    items.push({ key: 'rate', title: 'How the rate change moved your payment', text: 'The promo has ended but you haven\'t logged the rate your bank quoted.', basis: 'missing' })
   }
   if (n.next) {
     const unknown = n.unknown.has(n.next.k)
     items.push({
       key: 'next',
-      title: 'Kỳ trả tới',
+      title: 'Next payment',
       text: unknown
-        ? `Kỳ ${n.next.k} ngày ${n.next.date.split('-').reverse().join('/')}, chưa biết số tiền vì chưa biết lãi sau ưu đãi.`
-        : `Kỳ ${n.next.k} ngày ${n.next.date.split('-').reverse().join('/')}: khoảng ${money(n.next.payment)}.`,
+        ? `Payment ${n.next.k} on ${fmtVN(n.next.date)}; amount unknown because the post-promo rate is unknown.`
+        : `Payment ${n.next.k} on ${fmtVN(n.next.date)}: about ${money(n.next.payment)}.`,
       basis: unknown ? 'missing' : 'estimate',
     })
   }

@@ -11,7 +11,7 @@ const { chromium } = require('playwright-core')
   await p.reload()
   await p.waitForTimeout(800)
   const txt = await p.locator('body').innerText()
-  const okOffline = txt.includes('Floaty') && txt.includes('không có mạng')
+  const okOffline = txt.includes('Floaty') && txt.includes("You're offline")
   console.log('offline reload ok:', okOffline)
   if (!okOffline) process.exitCode = 1
   await p.goto('http://localhost:4173/#/them/anh/nha').catch(() => {})

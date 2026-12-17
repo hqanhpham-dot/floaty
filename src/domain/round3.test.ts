@@ -73,6 +73,10 @@ describe('kỳ đến hạn và kỳ đã trả là hai chuyện khác nhau', ()
   })
   it('chưa tới kỳ đầu: dư nợ bằng số tiền vay', () => {
     expect(paidAssumption(paidStatus(fresh, T))).toContain('Chưa tới kỳ trả đầu tiên')
+    expect(paidAssumption(s)).toContain('assumes all 22')
+  })
+  it('chưa tới kỳ đầu: dư nợ bằng số tiền vay', () => {
+    expect(paidAssumption(paidStatus(fresh, T))).toContain('first payment isn\'t due yet')
   })
   it('ghi trả đủ, trả thiếu và bỏ sót: đếm riêng từng loại và cảnh báo dư nợ thật có thể cao hơn', () => {
     const rows = loanNow(home, T).rows
@@ -83,6 +87,9 @@ describe('kỳ đến hạn và kỳ đã trả là hai chuyện khác nhau', ()
     expect(t).toContain('1 kỳ trả một phần')
     expect(t).toContain('1 kỳ qua hạn chưa ghi')
     expect(t).toContain('có thể cao hơn')
+    expect(t).toContain('1 partly paid')
+    expect(t).toContain('1 past due and not logged')
+    expect(t).toContain('may be higher')
   })
 })
 
@@ -110,11 +117,13 @@ describe('tổng chi phí: bảo hiểm, phí, ca biên', () => {
     const r = compare(l, base)
     if (!r.ok) throw new Error(r.missing.join())
     expect(r.notCounted.join()).toContain('bảo hiểm')
+    expect(r.notCounted.join()).toContain('insurance')
   })
   it('khoản vay mới chưa nhập bảo hiểm: liệt kê là chưa cộng', () => {
     const r = compare(car, { ...base, newLoan: { promo: [], floatRate: 12, fees: 0, termMonths: 60, insurancePerYear: null } })
     if (!r.ok) throw new Error(r.missing.join())
     expect(r.notCounted.join()).toContain('khoản vay mới')
+    expect(r.notCounted.join()).toContain('new loan')
   })
 })
 
@@ -138,5 +147,60 @@ describe('giả định về lãi thả nổi được nói rõ', () => {
   it('chưa kiểm chu kỳ điều chỉnh: không bịa số tháng', () => {
     const l: Loan = { ...home, fields: { ...home.fields, resetEveryMonths: 'ai' } }
     expect(floatAssumptions(l, { rate: 12, source: 'input' }).join(' ')).toContain('bạn chưa kiểm')
+    expect(a).toContain('fixed to the end of the term')
+    expect(a).toContain('every 3 months')
+    expect(a).toContain('no floor rate')
+  })
+  it('mức thử thấp hơn lãi sàn: cảnh báo', () => {
+    const l: Loan = { ...home, floorRate: 11, fields: { ...home.fields, floorRate: 'confirmed' } }
+    expect(belowFloor(l, 10)).toContain('floor')
+    expect(belowFloor(l, 12)).toBeNull()
+    expect(floatAssumptions(l, { rate: 10, source: 'input' }).join(' ')).toContain('below the 11% floor rate')
+  })
+  it('chưa kiểm chu kỳ điều chỉnh: không bịa số tháng', () => {
+    const l: Loan = { ...home, fields: { ...home.fields, resetEveryMonths: 'ai' } }
+    expect(floatAssumptions(l, { rate: 12, source: 'input' }).join(' ')).toContain('not checked yet')
+  })
+})
+
+describe('kịch bản dùng mức lãi đã ghi cho kỳ đã qua', () => {
+  it('kỳ thả nổi đã qua giữ mức đã ghi, kỳ từ hôm nay dùng mức thử', async () => {
+    const { scenario } = await import('./calc')
+    const loan: Loan = {
+      ...home,
+      disbursedOn: '2024-01-10',
+      termMonths: 60,
+      promo: [{ months: 6, rate: 7 }],
+      rateLog: [{ effectiveOn: '2024-07-10', rate: 11, baseRate: null, recordedAt: '2024-07-01', payment: null }],
+    }
+    const today = '2026-12-14'
+    const withPast = scenario(loan, 15, { rateLog: loan.rateLog, today })
+    const plain = scenario(loan, 15)
+    // Có kỳ đã qua với 11% thay vì 15%, nên tổng lãi thấp hơn
+    expect(withPast.totalInterest).toBeLessThan(plain.totalInterest)
+    const rows = schedule(loan, { floatRate: 15, rateLog: loan.rateLog, logBefore: today })
+    expect(rows[6].rate).toBe(11)
+    const i = rows.findIndex((r) => r.date > today)
+    // Kỳ đang chạy bắt đầu trước hôm nay nên vẫn là mức đã ghi; kỳ sau bắt đầu từ hôm nay trở đi mới dùng mức thử.
+    expect(rows[i].rate).toBe(11)
+    expect(rows[i + 1].rate).toBe(15)
+    // Không có lần ghi nào thì như cũ
+    expect(scenario({ ...loan, rateLog: [] }, 15, { rateLog: [], today }).totalInterest).toBe(plain.totalInterest)
+  })
+})
+
+describe('dư nợ ngân hàng báo', () => {
+  it('so với dư nợ theo lịch cùng ngày, chỉ báo lệch, không đổi lịch', async () => {
+    const { bankBalanceCheck, bankBalanceNote } = await import('./forecast')
+    expect(bankBalanceCheck(home, T)).toBeNull()
+    const sched = loanNow(home, '2026-12-01').balance
+    const near = bankBalanceCheck({ ...home, bankBalance: { amount: sched + 100_000, asOf: '2026-12-01' } }, T)!
+    expect(near.scheduled).toBe(sched)
+    expect(near.off).toBe(false)
+    const far = bankBalanceCheck({ ...home, bankBalance: { amount: sched + 30_000_000, asOf: '2026-12-01' } }, T)!
+    expect(far.off).toBe(true)
+    expect(bankBalanceNote(far)).toMatch(/higher than the scheduled balance/)
+    // Lịch không đổi
+    expect(loanNow({ ...home, bankBalance: { amount: 1, asOf: '2026-12-01' } }, T).balance).toBe(loanNow(home, T).balance)
   })
 })

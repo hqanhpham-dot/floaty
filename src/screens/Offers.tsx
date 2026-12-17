@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../App'
-import { compareOffers, hasFormula, missingFor, OFFER_LABEL, offerToLoan } from '../domain/offers'
+import { compareOffers, hasFormula, missingFor, needsFloat, OFFER_LABEL, offerToLoan } from '../domain/offers'
 import { dong, money, parseAmount, parseRate, pct } from '../domain/format'
 import { blankOffer } from '../domain/store'
 import { STRESS } from '../domain/health'
@@ -8,12 +8,12 @@ import type { LoanKind, Offer, OfferKey, OfferSource } from '../domain/types'
 import { LevelPill, Term, Top } from '../ui/parts'
 
 const SOURCE_LABEL: Record<OfferSource, string> = {
-  contract: 'Hợp đồng',
-  bank: 'Ngân hàng báo',
-  self: 'Tự nhập',
-  unknown: 'Chưa rõ',
+  contract: 'Contract',
+  bank: 'Bank',
+  self: 'Me',
+  unknown: 'Not sure',
 }
-const SOURCE_SHORT: Record<OfferSource, string> = { contract: 'HĐ', bank: 'NH', self: 'Tự', unknown: '?' }
+const SOURCE_SHORT: Record<OfferSource, string> = { contract: 'C', bank: 'B', self: 'Me', unknown: '?' }
 
 export function OffersList() {
   const { offers, today, upsertOffer, loadSamples, removeOffer, loans } = useStore()
@@ -36,6 +36,17 @@ export function OffersList() {
         <p>
           Phần này không tính dư nợ hiện tại hay phí trả nợ trước hạn của khoản đang vay. Để so giữ nguyên, trả bớt gốc hay chuyển ngân hàng, mở khoản vay của bạn rồi chọn
           “Giữ, trả bớt hay chuyển”.
+      <p className="hi">Before you sign</p>
+      <h1>Compare new loan offers</h1>
+      <p className="lead">
+        For when you have not signed yet, or want to see what banks are offering. Floaty works out every offer the same way. It does not rate any offer as better; it only shows where each one saves
+        and where it costs.
+      </p>
+      <div className="mode-note" role="note">
+        <b>Already have a loan and want to pay less?</b>
+        <p>
+          This page does not count the balance or prepayment fee of a loan you already have. To compare keeping it, paying some off, or switching banks, open your loan and choose
+          “Keep, prepay or refinance?”.
         </p>
         {loansActive.length > 0 && (
           <p>
@@ -54,8 +65,8 @@ export function OffersList() {
         <div className="list">
           <div className="li">
             <span>
-              <b>Chưa có gói vay nào</b>
-              <p>Bạn cần ít nhất 2 gói để so. Số liệu lấy từ bảng tư vấn hoặc bản hợp đồng nháp ngân hàng gửi.</p>
+              <b>No offers yet</b>
+              <p>You need at least 2 offers to compare. Take the numbers from the bank’s quote or draft contract.</p>
             </span>
           </div>
         </div>
@@ -66,15 +77,15 @@ export function OffersList() {
             return (
               <div key={o.id} className="li">
                 <a href={`#/goi-vay/${o.id}`} style={{ flex: 1, textDecoration: 'none', color: 'inherit' }}>
-                  <b>{o.bank.trim() || 'Gói chưa đặt tên'}</b>
+                  <b>{o.bank.trim() || 'Unnamed offer'}</b>
                   <p>
-                    {o.principal ? money(o.principal) : 'Chưa có số tiền'}
-                    {o.sources.promo !== 'unknown' && ` · ưu đãi ${pct(o.promo[0].rate)} trong ${o.promo[0].months} tháng`}
+                    {o.principal ? money(o.principal) : 'No amount yet'}
+                    {o.sources.promo !== 'unknown' && ` · promo ${pct(o.promo[0].rate)} for ${o.promo[0].months} months`}
                   </p>
-                  {miss.length > 0 ? <LevelPill level="unknown">Còn thiếu {miss.length} số</LevelPill> : <LevelPill level="good">Đủ để so</LevelPill>}
+                  {miss.length > 0 ? <LevelPill level="unknown">{miss.length} missing</LevelPill> : <LevelPill level="good">Ready to compare</LevelPill>}
                 </a>
-                <button className="link" onClick={() => removeOffer(o.id)} aria-label={`Xoá ${o.bank || 'gói vay'}`}>
-                  Xoá
+                <button className="link" onClick={() => removeOffer(o.id)} aria-label={`Delete ${o.bank || 'offer'}`}>
+                  Delete
                 </button>
               </div>
             )
@@ -82,27 +93,27 @@ export function OffersList() {
         </div>
       )}
       <button className="btn" onClick={add}>
-        Thêm gói vay
+        Add an offer
       </button>
       {offers.length >= 2 && (
         <a className="btn sec" href="#/goi-vay/so">
-          So {offers.length} gói
+          Compare {offers.length} offers
         </a>
       )}
       {!offers.some((o) => o.isSample) && (
         <button className="btn sec" onClick={loadSamples}>
-          Thử với hai gói mẫu
+          Try two sample offers
         </button>
       )}
-      <p className="note">Hai gói mẫu lấy từ tin báo tháng 12/2026 (Dân Trí, Thương gia). Lãi có thể đã đổi, bạn hỏi lại ngân hàng trước khi quyết định.</p>
+      <p className="note">The two sample offers come from news reports in Dec 2026 (Dân Trí, Thương gia). Rates may have changed; check with the bank before you decide.</p>
     </>
   )
 }
 
 function SourcePick({ value, onChange }: { value: OfferSource; onChange: (s: OfferSource) => void }) {
   return (
-    <div className="src" role="group" aria-label="Nguồn số liệu">
-      Số này lấy từ:
+    <div className="src" role="group" aria-label="Source of this number">
+      Source:
       {(['contract', 'bank', 'self', 'unknown'] as OfferSource[]).map((s) => (
         <button key={s} type="button" className={value === s ? 'on' : ''} aria-pressed={value === s} onClick={() => onChange(s)}>
           {SOURCE_LABEL[s]}
@@ -135,7 +146,7 @@ function NumIn({ init, parse, onValue, unit, label, placeholder }: { init: strin
   )
 }
 
-const rs = (n: number | null) => (n == null ? '' : String(n).replace('.', ','))
+const rs = (n: number | null) => (n == null ? '' : String(n))
 const ns = (n: number) => (n ? n.toLocaleString('vi-VN') : '')
 const rate = (s: string) => {
   const v = parseRate(s)
@@ -167,62 +178,62 @@ export function OfferEdit({ offer }: { offer: Offer }) {
 
   return (
     <>
-      <Top back="#/goi-vay" where="Gói vay" />
-      <h1>{o.bank.trim() || 'Gói vay mới'}</h1>
-      <p className="lead">Ô nào chưa biết thì để “Chưa rõ”. Chọn nguồn để sau này nhớ con số lấy từ đâu.</p>
+      <Top back="#/goi-vay" where="Offers" />
+      <h1>{o.bank.trim() || 'New offer'}</h1>
+      <p className="lead">Leave anything you don’t know as “Not sure”. Pick a source so you remember where each number came from.</p>
       {o.note && (
         <div className="warn-box" style={{ marginTop: 0, marginBottom: 12, background: 'var(--sky-s)' }}>
-          <b>Số này lấy từ đâu</b>
+          <b>Where the numbers come from</b>
           <p>{o.note}</p>
         </div>
       )}
       <div className="card">
-        <label className="lbl" htmlFor="bank">Tên ngân hàng hoặc gói</label>
-        <input id="bank" className="in sm" value={o.bank} onChange={(e) => set({ bank: e.target.value })} placeholder="Ví dụ: Ngân hàng X, gói nhà ở 2027" />
+        <label className="lbl" htmlFor="bank">Bank or offer name</label>
+        <input id="bank" className="in sm" value={o.bank} onChange={(e) => set({ bank: e.target.value })} placeholder="e.g. Bank X, 2027 home loan" />
       </div>
 
       {row('principal', <>
-        <NumIn label="Số tiền vay" init={ns(o.principal)} parse={(s) => { const v = parseAmount(s); return v != null && v >= 1e6 ? v : null }} onValue={(v) => v != null && set({ principal: v }, 'principal')} placeholder="1,5 tỷ" />
+        <NumIn label="Loan amount" init={ns(o.principal)} parse={(s) => { const v = parseAmount(s); return v != null && v >= 1e6 ? v : null }} onValue={(v) => v != null && set({ principal: v }, 'principal')} placeholder="1.5b" />
         {o.principal > 0 && <p className="hint">= {dong(o.principal)}</p>}
       </>)}
       {row('termMonths', <>
-        <NumIn label="Thời hạn vay" init={o.termMonths ? String(o.termMonths / 12).replace('.', ',') : ''} parse={(s) => { const v = parseRate(s); return v != null && v > 0 && v <= 35 ? Math.round(v * 12) : null }} onValue={(v) => v != null && set({ termMonths: v }, 'termMonths')} unit="năm" />
+        <NumIn label="Loan term" init={o.termMonths ? String(o.termMonths / 12) : ''} parse={(s) => { const v = parseRate(s); return v != null && v > 0 && v <= 35 ? Math.round(v * 12) : null }} onValue={(v) => v != null && set({ termMonths: v }, 'termMonths')} unit="years" />
       </>)}
       {row('method', <>
         <div className="seg">
           <button type="button" className={o.method === 'equal_principal' ? 'on' : ''} onClick={() => set({ method: 'equal_principal' }, 'method')}>
-            Gốc đều
+            Equal principal
           </button>
           <button type="button" className={o.method === 'annuity' ? 'on' : ''} onClick={() => set({ method: 'annuity' }, 'method')}>
-            Trả đều
+            Annuity
           </button>
         </div>
       </>)}
       {row('promo', <>
         <div className="inrow">
-          <NumIn label="Lãi ưu đãi" init={rs(o.sources.promo === 'unknown' && !o.promo[0].rate ? null : o.promo[0].rate)} parse={rate} onValue={(v) => v != null && set({ promo: [{ ...o.promo[0], rate: v }] }, 'promo')} unit="% trong" />
-          <NumIn label="Số tháng ưu đãi" init={String(o.promo[0].months)} parse={(s) => (/^\d+$/.test(s) && Number(s) <= 120 ? Number(s) : null)} onValue={(v) => v != null && set({ promo: [{ ...o.promo[0], months: v }] }, 'promo')} unit="tháng" />
+          <NumIn label="Promo rate" init={rs(o.sources.promo === 'unknown' && !o.promo[0].rate ? null : o.promo[0].rate)} parse={rate} onValue={(v) => v != null && set({ promo: [{ ...o.promo[0], rate: v }] }, 'promo')} unit="% for" />
+          <NumIn label="Promo months" init={String(o.promo[0].months)} parse={(s) => (/^\d+$/.test(s) && Number(s) <= 120 ? Number(s) : null)} onValue={(v) => v != null && set({ promo: [{ ...o.promo[0], months: v }] }, 'promo')} unit="months" />
         </div>
       </>, 'lai-uu-dai')}
       {row('baseRate', <>
-        <NumIn label="Lãi cơ sở" init={rs(o.baseRate || null)} parse={rate} onValue={(v) => v != null && set({ baseRate: v }, 'baseRate')} unit="%" />
+        <NumIn label="Base rate" init={rs(o.baseRate || null)} parse={rate} onValue={(v) => v != null && set({ baseRate: v }, 'baseRate')} unit="%" />
       </>, 'lai-co-so')}
       {row('margin', <>
-        <NumIn label="Biên độ" init={rs(o.margin || null)} parse={rate} onValue={(v) => v != null && set({ margin: v }, 'margin')} unit="điểm %" />
+        <NumIn label="Margin" init={rs(o.margin || null)} parse={rate} onValue={(v) => v != null && set({ margin: v }, 'margin')} unit="pts" />
       </>, 'bien-do')}
       {row('afterRate', <>
-        <NumIn label="Lãi sau ưu đãi ngân hàng báo" init={rs(o.afterRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ afterRate: v }, 'afterRate', v == null ? 'unknown' : undefined)} unit="%" placeholder="ví dụ 11,5" />
-        <p className="hint">Điền ô này nếu ngân hàng chỉ nói “sau ưu đãi khoảng 11,5%” mà chưa tách lãi cơ sở và biên độ. Nếu có đủ lãi cơ sở và biên độ, Floaty dùng công thức thay cho con số này.</p>
+        <NumIn label="Post-promo rate quoted by the bank" init={rs(o.afterRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ afterRate: v }, 'afterRate', v == null ? 'unknown' : undefined)} unit="%" placeholder="e.g. 11.5" />
+        <p className="hint">Fill this in if the bank only said “about 11.5% after the promo” without splitting base rate and margin. If you have both base rate and margin, Floaty uses the formula instead.</p>
       </>)}
       {row('floorRate', <>
-        <NumIn label="Lãi sàn" init={rs(o.floorRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ floorRate: v }, 'floorRate')} unit="%" placeholder="để trống nếu không có" />
+        <NumIn label="Floor rate" init={rs(o.floorRate)} parse={(s) => (s.trim() === '' ? null : rate(s))} onValue={(v) => set({ floorRate: v }, 'floorRate')} unit="%" placeholder="leave blank if none" />
       </>, 'lai-san')}
       {row('prepayFees', <>
         {o.prepayFees.map((f, i) => (
           <div className="inrow" key={i} style={{ marginBottom: 6 }}>
-            <span className="unit">Từ năm {f.fromYear}:</span>
+            <span className="unit">From year {f.fromYear}:</span>
             <NumIn
-              label={`Phí từ năm ${f.fromYear}`}
+              label={`Fee from year ${f.fromYear}`}
               init={rs(f.pct)}
               parse={(s) => { const v = parseRate(s); return v != null && v >= 0 && v <= 10 ? v : null }}
               onValue={(v) => v != null && set({ prepayFees: o.prepayFees.map((x, j) => (j === i ? { ...x, pct: v } : x)) }, 'prepayFees')}
@@ -233,45 +244,45 @@ export function OfferEdit({ offer }: { offer: Offer }) {
         <div className="acts">
           {o.prepayFees.length < 5 && (
             <button type="button" className="chip" onClick={() => set({ prepayFees: [...o.prepayFees, { fromYear: (o.prepayFees.at(-1)?.fromYear ?? 0) + 1, pct: 0 }] }, 'prepayFees')}>
-              + Thêm mốc năm
+              + Add a year
             </button>
           )}
           {o.prepayFees.length > 1 && (
             <button type="button" className="chip" onClick={() => set({ prepayFees: o.prepayFees.slice(0, -1) }, 'prepayFees')}>
-              Bớt mốc cuối
+              Remove last year
             </button>
           )}
         </div>
       </>, 'phi-tra-truoc')}
       {row('insurancePerYear', <>
-        <NumIn label="Phí bảo hiểm mỗi năm" init={ns(o.insurancePerYear)} parse={(s) => (s.trim() === '0' ? 0 : parseAmount(s))} onValue={(v) => v != null && set({ insurancePerYear: v }, 'insurancePerYear')} placeholder="3 triệu, hoặc 0" />
+        <NumIn label="Insurance per year" init={ns(o.insurancePerYear)} parse={(s) => (s.trim() === '0' ? 0 : parseAmount(s))} onValue={(v) => v != null && set({ insurancePerYear: v }, 'insurancePerYear')} placeholder="3m, or 0" />
       </>)}
       {row('upfrontFees', <>
-        <NumIn label="Chi phí một lần" init={ns(o.upfrontFees)} parse={(s) => (s.trim() === '0' ? 0 : parseAmount(s))} onValue={(v) => v != null && set({ upfrontFees: v }, 'upfrontFees')} placeholder="4 triệu, hoặc 0" />
+        <NumIn label="One-off costs" init={ns(o.upfrontFees)} parse={(s) => (s.trim() === '0' ? 0 : parseAmount(s))} onValue={(v) => v != null && set({ upfrontFees: v }, 'upfrontFees')} placeholder="4m, or 0" />
       </>)}
 
       {miss.length > 0 ? (
         <div className="warn-box">
-          <b>Còn thiếu vài số để so</b>
+          <b>A few numbers are missing</b>
           <p>{miss.join(', ')}.</p>
         </div>
       ) : (
         <div className="ok-box">
-          <b>Gói này đủ số để so</b>
+          <b>This offer is ready to compare</b>
         </div>
       )}
       <a className="btn" href="#/goi-vay/so">
-        Xem bảng so
+        See comparison
       </a>
       <details className="card" style={{ marginTop: 16 }}>
-        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Đã chọn gói này? Chuyển thành khoản vay để theo dõi tiếp</summary>
-        <p className="hint">Các ô đã biết, kể cả lãi sau ưu đãi, bảo hiểm và chi phí một lần, được chép sang kèm nguồn. Khoản vay ở trạng thái “Chưa giải ngân” cho tới khi bạn nhập ngày giải ngân.</p>
+        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Chose this offer? Turn it into a loan to keep tracking it</summary>
+        <p className="hint">Known fields, including the post-promo rate, insurance and one-off costs, are copied with their sources. The loan stays “Not disbursed” until you enter the disbursement date.</p>
         <div className="acts">
           <button className="chip" onClick={() => toLoan('home')}>
-            Khoản vay mua nhà
+            Home loan
           </button>
           <button className="chip" onClick={() => toLoan('car')}>
-            Khoản vay mua xe
+            Car loan
           </button>
         </div>
       </details>
@@ -283,7 +294,7 @@ export function OfferEdit({ offer }: { offer: Offer }) {
           window.location.hash = '#/goi-vay'
         }}
       >
-        Xoá gói này
+        Delete this offer
       </button>
     </>
   )
@@ -301,45 +312,45 @@ export function OffersCompare() {
   if (!c.ok)
     return (
       <>
-        <Top back="#/goi-vay" where="So gói vay" />
-        <h1>Còn thiếu vài số để so</h1>
+        <Top back="#/goi-vay" where="Compare offers" />
+        <h1>A few numbers are missing</h1>
         <div className="list">
           {c.missing.map((m) => (
             <div key={m.bank} className="li">
               <span>
                 <b>{m.bank}</b>
-                <p>Còn thiếu: {m.fields.join(', ')}.</p>
+                <p>Missing: {m.fields.join(', ')}.</p>
               </span>
             </div>
           ))}
         </div>
         <a className="btn" href="#/goi-vay">
-          Bổ sung số liệu
+          Add the numbers
         </a>
       </>
     )
 
   const R = c.results
-  const nm = (o: Offer) => o.bank.trim() || 'Gói chưa đặt tên'
+  const nm = (o: Offer) => o.bank.trim() || 'Unnamed offer'
   const src = (o: Offer, k: OfferKey) => <sup className="srcmark" title={SOURCE_LABEL[o.sources[k]]}>{SOURCE_SHORT[o.sources[k]]}</sup>
   const rows: [string, (i: number) => ReactNode][] = [
-    ['Lãi ưu đãi', (i) => <>{pct(R[i].offer.promo[0].rate)} · {R[i].offer.promo[0].months} th{src(R[i].offer, 'promo')}</>],
-    ['Lãi sau ưu đãi', (i) => <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</>],
-    ['Trả tháng đầu', (i) => money(R[i].firstPayment)],
-    ['Trả tháng đầu sau ưu đãi', (i) => (R[i].firstFloatPayment == null ? '—' : money(R[i].firstFloatPayment!))],
-    ['Tiền lãi trong ưu đãi', (i) => money(R[i].promoInterest)],
-    ['Tiền lãi sau ưu đãi', (i) => money(R[i].afterInterest)],
-    ['Tổng tiền lãi', (i) => money(R[i].totalInterest)],
-    ['Tổng phí', (i) => <>{money(R[i].fees)}{src(R[i].offer, 'upfrontFees')}</>],
-    ['Tổng chi phí khoản vay (ước tính)', (i) => <b>{money(R[i].totalCost)}</b>],
-    [`Nếu lãi tăng thêm ${STRESS} điểm: tháng đầu sau ưu đãi`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
-    [`Nếu lãi tăng thêm ${STRESS} điểm: tổng chi phí`, (i) => money(R[i].stress.totalCost)],
+    ['Promo rate', (i) => <>{R[i].offer.promo.map((t) => `${pct(t.rate)} · ${t.months} mo`).join(', then ')}{src(R[i].offer, 'promo')}</>],
+    ['Post-promo rate', (i) => (needsFloat(R[i].offer) ? <>{pct(R[i].floatRate)}{src(R[i].offer, hasFormula(R[i].offer) ? 'margin' : 'afterRate')}</> : 'None: promo covers the full term')],
+    ['First monthly payment', (i) => money(R[i].firstPayment)],
+    ['First post-promo payment', (i) => (R[i].firstFloatPayment == null ? '—' : money(R[i].firstFloatPayment!))],
+    ['Interest during promo', (i) => money(R[i].promoInterest)],
+    ['Interest after the promo', (i) => money(R[i].afterInterest)],
+    ['Total interest', (i) => money(R[i].totalInterest)],
+    ['Total fees', (i) => <>{money(R[i].fees)}{src(R[i].offer, 'upfrontFees')}</>],
+    ['Total cost of the loan (estimate)', (i) => <b>{money(R[i].totalCost)}</b>],
+    [`If rates rise ${STRESS} points: first post-promo payment`, (i) => (R[i].stress.firstFloatPayment == null ? '—' : money(R[i].stress.firstFloatPayment!))],
+    [`If rates rise ${STRESS} points: total cost`, (i) => money(R[i].stress.totalCost)],
   ]
 
   return (
     <>
-      <Top back="#/goi-vay" where="So gói vay" />
-      <h1>Mỗi gói lợi ở đâu, tốn ở đâu</h1>
+      <Top back="#/goi-vay" where="Compare offers" />
+      <h1>Where each offer saves and where it costs</h1>
       {c.warnings.map((w) => (
         <div key={w} className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
           <p style={{ margin: 0 }}>{w}</p>
@@ -365,20 +376,20 @@ export function OffersCompare() {
               </tr>
             ))}
             <tr>
-              <td>Chưa tính</td>
+              <td>Not counted</td>
               {R.map((r) => (
                 <td key={r.offer.id} style={{ fontWeight: 600, fontSize: 12.5 }}>
-                  {r.notes.length ? r.notes.join(', ') : 'không'}
+                  {r.notes.length ? r.notes.join(', ') : 'none'}
                 </td>
               ))}
             </tr>
           </tbody>
         </table>
       </div>
-      <p className="hint">Nguồn: HĐ = hợp đồng, NH = ngân hàng báo (lời tư vấn, tờ chào gói, thông báo), Tự = tự nhập, ? = chưa rõ.</p>
+      <p className="hint">Source: C = contract, B = bank (advice, offer sheet, notice), Me = entered by you, ? = not sure.</p>
 
       <section className="sec">
-        <h2>Khác nhau ở đâu</h2>
+        <h2>How they differ</h2>
         <div className="list">
           {c.tradeoffs.map((t) => (
             <div key={t} className="li">
@@ -390,14 +401,14 @@ export function OffersCompare() {
         </div>
       </section>
       <details className="card" style={{ marginTop: 16 }}>
-        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>Floaty tính thế nào</summary>
+        <summary style={{ fontWeight: 900, cursor: 'pointer' }}>How Floaty works it out</summary>
         <p className="hint">
-          Lãi sau ưu đãi = lãi cơ sở + biên độ, không thấp hơn lãi sàn nếu có, giữ cố định cả kỳ để so. Lãi tính theo số ngày thực tế / 365 trên dư
-          nợ. Tổng phí = phí bảo hiểm mỗi năm × số năm vay + chi phí một lần. Phí trả trước chỉ phát sinh nếu bạn trả trước, nên không cộng vào tổng.
-          Thực tế lãi cơ sở đổi theo từng kỳ. Dòng “tăng thêm {STRESS} điểm” chỉ để bạn thấy nếu lãi lên thì tốn thêm bao nhiêu, không phải dự báo.
+          Post-promo rate = base rate + margin, never below the floor rate if there is one, held fixed for the whole term so offers compare fairly. Interest uses actual days / 365 on the
+          balance. Total fees = insurance per year × years + one-off costs. Prepayment fees only apply if you prepay, so they are not added.
+          In reality the base rate changes over time. The “rates rise {STRESS} points” rows only show how much more you would pay if rates went up. They are not a forecast.
         </p>
       </details>
-      <p className="note">Floaty không xếp hạng ngân hàng và không nhận tiền giới thiệu từ ngân hàng nào.</p>
+      <p className="note">Floaty does not rank banks and takes no referral fees from any bank.</p>
     </>
   )
 }

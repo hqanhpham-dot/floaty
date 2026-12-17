@@ -46,7 +46,8 @@ p { line-height: 1.5; }
 .big h3 { font-size: 23px; line-height: 1.2; margin: 12px 0 4px; font-weight: 900; }
 .big p { margin: 0; font-size: 15px; color: #3d3530; }
 .big .num { font-size: 34px; font-weight: 900; letter-spacing: -0.02em; margin: 6px 0 0; }
-.big .num small { font-size: 15px; font-weight: 800; color: #3d3530; margin-left: 4px; }
+.big .num { line-height: 1.1; margin-bottom: 8px; }
+.big .num small { display: block; font-size: 15px; font-weight: 800; color: #3d3530; margin: 4px 0 0; letter-spacing: normal; line-height: 1.3; }
 .s-draft { background: var(--butter); }
 .s-unsigned { background: var(--lilac); }
 .s-promo { background: var(--sky); }
@@ -334,6 +335,7 @@ ol.checkin .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 
 table.sch td .sub { display: block; font-size: 11.5px; color: var(--mute); font-weight: 700; white-space: nowrap; }
 table.sch td { white-space: nowrap; }
+@media (max-width: 400px) { table.sch th, table.sch td { padding: 9px 6px; } }
 table.sch td .note-cell { white-space: normal; max-width: 140px; }
 .status-strip { padding: 14px 16px; margin-bottom: 12px; }
 .status-strip .kv2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -347,3 +349,10 @@ table.sch td .note-cell { white-space: normal; max-width: 140px; }
 @media (min-width: 1280px) {
   #root { max-width: 860px; margin-left: max(260px, calc(50% - 430px + 110px)); }
 }
+
+/* Trang đầu: ví dụ trước và sau ưu đãi */
+.ex-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 6px; }
+.ex-row dt { font-size: 13px; color: var(--mute); font-weight: 800; }
+.ex-row dd { margin: 2px 0 0; font-size: 22px; font-weight: 900; line-height: 1.2; }
+.ex-row dd small { display: block; font-size: 13px; font-weight: 700; color: var(--mute); }
+.ex-row dd.up { color: var(--tomato); }
