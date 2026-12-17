@@ -1,0 +1,5 @@
+pti_after_band,loans,share_pct,avg_pti_now_pct,avg_pti_after_pct,crossed_40pct_line
+1: under 40%,3766,47.0,28.9,32.3,0
+2: 40-50%,2667,33.3,40.1,44.9,1335
+3: 50-60%,1504,18.8,46.4,53.7,15
+4: 60%+,81,1.0,48.9,61.7,0

@@ -55,6 +55,25 @@ export interface RateRecord {
   recordedAt: string
   /** Tiền trả mỗi kỳ ngân hàng báo kèm, nếu có. */
   payment?: number | null
+  /** Mức này từ đâu: thông báo của ngân hàng (mặc định) hay gói vay ngân hàng chào trước khi ký. */
+  origin?: 'notice' | 'offer'
+}
+
+/**
+ * Một lần trả thật người dùng tự ghi (Sprint 3). Floaty không bao giờ tự tạo bản ghi này.
+ * Gốc, lãi, phí là số trên biên lai ngân hàng nếu có; không có thì để null.
+ */
+export interface PaymentRecord {
+  id: string
+  /** Kỳ trả theo lịch (1 = kỳ đầu tiên). */
+  k: number
+  paidOn: string
+  amount: number
+  principal: number | null
+  interest: number | null
+  fees: number | null
+  note?: string
+  recordedAt: string
 }
 
 export interface HistoryEntry {
@@ -68,6 +87,8 @@ export interface HistoryEntry {
 export interface AiNote {
   /** Đoạn chữ AI đọc được trên ảnh, để người dùng đối chiếu. */
   quote: string
+  /** When the user tapped "Correct" on this AI-read field (ISO date-time). Older data has none. */
+  confirmedAt?: string
 }
 
 export interface Loan {
@@ -99,6 +120,14 @@ export interface Loan {
   sources: Partial<Record<FieldKey, Source>>
   /** Lịch sử sửa, mới nhất ở cuối, tối đa 120 dòng. */
   history: HistoryEntry[]
+  /** Phí một lần lúc vay (thẩm định, công chứng, đăng ký thế chấp), nếu biết. Dữ liệu cũ không có. */
+  upfrontFees?: number | null
+  /** Ngày người dùng làm xong lần kiểm tra hằng tháng gần nhất. */
+  lastCheckIn?: string
+  /** Các lần trả thật người dùng đã ghi. Dữ liệu cũ không có trường này được nâng lên []. */
+  payments: PaymentRecord[]
+  /** Dư nợ ngân hàng báo (sao kê, app ngân hàng) vào một ngày. Chỉ để đối chiếu, không thay lịch. */
+  bankBalance?: { amount: number; asOf: string } | null
 }
 
 /** Thu chi của cả hộ, dùng chung cho mọi khoản vay. Mọi ô đều không bắt buộc. */
@@ -169,6 +198,7 @@ export type EventName =
   | 'offers_compared'
   | 'ai_fields_proposed'
   | 'ai_field_accepted'
+  | 'backup_saved'
   | 'ai_field_corrected'
   | 'cashflow_viewed'
 

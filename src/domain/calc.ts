@@ -43,6 +43,13 @@ export interface ScheduleOptions {
   logBefore?: string
   /** Cộng thêm vào lãi thả nổi (cả mức đã ghi), để thử lãi tăng. */
   floatDelta?: number
+  /** Các lần trả thêm gốc ngay sau kỳ afterPeriod (≥ 1). Có phí trả trước hạn như prepay. */
+  extras?: { afterPeriod: number; amount: number }[]
+  /**
+   * Sau khi trả thêm (extras): 'lower_payment' giữ kỳ hạn, giảm tiền mỗi kỳ (giống prepay);
+   * 'shorter_term' giữ tiền gốc (gốc đều) hoặc tiền trả mỗi kỳ (trả đều), trả xong sớm hơn.
+   */
+  extraMode?: 'lower_payment' | 'shorter_term'
 }
 
 type CalcLoan = Pick<
@@ -110,6 +117,10 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
   const delta = opts.floatDelta ?? 0
   const logs = [...(opts.rateLog ?? [])].sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn))
   let pre0 = 0
+  let nEff = n
+  const extraAt = new Map<number, number>()
+  for (const e of opts.extras ?? []) if (e.afterPeriod >= 1 && e.amount > 0) extraAt.set(e.afterPeriod, (extraAt.get(e.afterPeriod) ?? 0) + e.amount)
+  const shorter = opts.extraMode === 'shorter_term'
   if (opts.prepay && opts.prepay.afterPeriod === 0 && bal > 0) {
     pre0 = Math.min(Math.round(opts.prepay.amount), bal)
     bal -= pre0
@@ -130,18 +141,19 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
       }
       rate = round2(rate + delta)
     }
-    const remaining = n - k + 1
+    const remaining = nEff - k + 1
+    const last = k === nEff
     const opening = bal
     const interest = Math.round((bal * rate * days) / 36500)
     let principal: number
     if (loan.method === 'equal_principal') {
-      principal = k === n ? bal : Math.min(bal, Math.round(pp))
+      principal = last ? bal : Math.min(bal, Math.round(pp))
     } else {
       if (recalc || rate !== lastRate) {
         annPay = annuityPayment(bal, rate / 1200, remaining)
         recalc = false
       }
-      principal = k === n ? bal : Math.max(0, Math.min(bal, Math.round(annPay - interest)))
+      principal = last ? bal : Math.max(0, Math.min(bal, Math.round(annPay - interest)))
     }
     lastRate = rate
     bal -= principal
@@ -151,8 +163,21 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
       prepay = Math.min(Math.round(opts.prepay.amount), bal)
       fee = Math.round((prepay * feePct(loan, k + 1)) / 100)
       bal -= prepay
-      if (n - k > 0) pp = bal / (n - k)
+      if (nEff - k > 0) pp = bal / (nEff - k)
       recalc = true
+    }
+    const ex = Math.min(Math.round(extraAt.get(k) ?? 0), bal)
+    if (ex > 0 && k < nEff) {
+      fee += Math.round((ex * feePct(loan, k + 1)) / 100)
+      prepay += ex
+      bal -= ex
+      if (bal > 0 && shorter) {
+        const left = loan.method === 'equal_principal' ? Math.ceil(bal / Math.max(1, Math.round(pp))) : periodsToPay(bal, rate / 1200, annPay)
+        nEff = Math.min(nEff, k + Math.max(1, left))
+      } else if (bal > 0) {
+        pp = bal / (nEff - k)
+        recalc = true
+      }
     }
     rows.push({
       k,
@@ -172,6 +197,15 @@ export function schedule(loan: CalcLoan, opts: ScheduleOptions = {}): Row[] {
     prev = date
   }
   return rows
+}
+
+/** Số kỳ cần để trả hết `bal` nếu mỗi kỳ trả `pay` với lãi tháng `r`. */
+export function periodsToPay(bal: number, r: number, pay: number): number {
+  if (pay <= 0) return Number.POSITIVE_INFINITY
+  if (r === 0) return Math.ceil(bal / pay)
+  const x = 1 - (bal * r) / pay
+  if (x <= 0) return Number.POSITIVE_INFINITY
+  return Math.ceil(-Math.log(x) / Math.log(1 + r))
 }
 
 export interface Summary {
@@ -207,8 +241,12 @@ export interface ScenarioResult {
   insuranceTotal: number
 }
 
-export function scenario(loan: CalcLoan, rate: number): ScenarioResult {
-  const s = summarize(schedule(loan, { floatRate: rate }))
+/**
+ * Kịch bản lãi sau ưu đãi. Có `rateLog` và `today` thì các kỳ đã qua dùng mức lãi đã ghi,
+ * mức thử chỉ áp dụng từ hôm nay trở đi.
+ */
+export function scenario(loan: CalcLoan, rate: number, past?: { rateLog?: { effectiveOn: string; rate: number }[]; today?: string }): ScenarioResult {
+  const s = summarize(schedule(loan, { floatRate: rate, rateLog: past?.rateLog, logBefore: past?.rateLog?.length ? past.today : undefined }))
   return {
     rate,
     firstFloat: s.firstFloat,
@@ -299,23 +337,25 @@ export function compare(
 ): CompareResult {
   const missing: string[] = []
   const need: [keyof Loan['fields'], string][] = [
-    ['principal', 'Số tiền vay'],
-    ['disbursedOn', 'Ngày giải ngân'],
-    ['termMonths', 'Kỳ hạn'],
-    ['method', 'Cách trả nợ'],
-    ['promo', 'Lãi và thời gian ưu đãi'],
-    ['prepayFees', 'Phí trả nợ trước hạn'],
-    ['otherCloseFees', 'Phí khác khi tất toán'],
+    ['principal', 'Loan amount'],
+    ['disbursedOn', 'Disbursement date'],
+    ['termMonths', 'Loan term'],
+    ['method', 'Repayment method'],
+    ['promo', 'Promo rate and period'],
+    ['prepayFees', 'Prepayment fees'],
+    ['otherCloseFees', 'Other payoff fees'],
   ]
   for (const [k, label] of need) if (loan.fields[k] !== 'confirmed') missing.push(label)
-  if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('Lãi giả định sau ưu đãi (0–40%/năm)')
-  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so (khoản vay đã hết kỳ hạn)')
+  if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('Mức lãi sau ưu đãi bạn muốn thử (0–40%/năm)')
+  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Kỳ bắt đầu so: khoản vay chỉ còn kỳ cuối hoặc đã hết hạn, không còn gì để so')
+  if (!(input.floatRate >= 0 && input.floatRate <= 40)) missing.push('The post-promo rate you want to test (0–40% a year)')
+  if (!(input.atPeriod >= 0 && input.atPeriod < loan.termMonths)) missing.push('Start period: the loan has only its last payment left or has ended, so there is nothing to compare')
   if (input.newLoan) {
     const nl = input.newLoan
     if (!(nl.termMonths > 0) || !(nl.floatRate > 0) || nl.promo.some((t) => !(t.months > 0) || !(t.rate >= 0)))
-      missing.push('Điều kiện khoản vay mới (lãi, thời gian ưu đãi, lãi sau ưu đãi, kỳ hạn)')
-    if (!(nl.fees >= 0)) missing.push('Phí của khoản vay mới')
-    if (nl.floatRate > 40 || nl.promo.some((t) => t.rate > 40)) missing.push('Lãi của khoản vay mới (0–40%/năm)')
+      missing.push('New loan terms (rate, promo period, post-promo rate, term)')
+    if (!(nl.fees >= 0)) missing.push('New loan fees')
+    if (nl.floatRate > 40 || nl.promo.some((t) => t.rate > 40)) missing.push('New loan rate (0–40% a year)')
   }
   if (missing.length) return { ok: false, missing }
 
@@ -326,7 +366,7 @@ export function compare(
   const keepAfter = after(keepRows, at)
   const ins = insuranceLeft(loan, at)
   const notCounted: string[] = []
-  if (ins == null) notCounted.push('bảo hiểm của khoản vay hiện tại (chưa xác nhận điều kiện bảo hiểm)')
+  if (ins == null) notCounted.push('insurance on your current loan (insurance terms not checked yet)')
   const insKeep = ins ?? 0
   const keep = {
     cost: keepAfter.reduce((s, r) => s + r.payment, 0) + insKeep,
@@ -375,7 +415,7 @@ export function compare(
       { floatRate: nl.floatRate },
     )
     const newIns = nl.insurancePerYear == null ? 0 : nl.insurancePerYear * Math.ceil(nl.termMonths / 12)
-    if (nl.insurancePerYear == null) notCounted.push('bảo hiểm của khoản vay mới (bạn chưa nhập)')
+    if (nl.insurancePerYear == null) notCounted.push('insurance on the new loan (not entered)')
     refinance = {
       prepayFee,
       otherCloseFees: loan.otherCloseFees,

@@ -110,7 +110,7 @@ describe('so sánh: chuyển ngân hàng', () => {
 
   it('chưa nhập bảo hiểm khoản mới thì ghi rõ là chưa tính', () => {
     const r = ok(home, { newLoan: nl })
-    expect(r.notCounted.some((x) => x.includes('khoản vay mới'))).toBe(true)
+    expect(r.notCounted.some((x) => x.includes('new loan'))).toBe(true)
     const r2 = ok(home, { newLoan: { ...nl, insurancePerYear: 5_000_000 } })
     expect(r2.refinance!.insurance).toBe(50_000_000)
     expect(r2.refinance!.cost - r.refinance!.cost).toBe(50_000_000)
@@ -130,7 +130,7 @@ describe('bảo hiểm còn phải đóng', () => {
   it('chưa xác nhận thì không đoán, ghi là chưa tính', () => {
     const l: Loan = { ...car, fields: { ...car.fields, insurance: 'empty' } }
     expect(insuranceLeft(l, 0)).toBeNull()
-    expect(ok(l, {}).notCounted.some((x) => x.includes('bảo hiểm'))).toBe(true)
+    expect(ok(l, {}).notCounted.some((x) => x.includes('insurance'))).toBe(true)
   })
 })
 
