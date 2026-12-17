@@ -110,6 +110,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on every push 
 2. (Optional) Settings → Environment Variables: add `GEMINI_API_KEY` for Production, then Redeploy.
 3. Every merge to `main` deploys automatically. `vercel.json` sets security headers and caching for `sw.js`.
 
+## Lender-side analysis
+
+[`analytics/`](analytics/README.md) is a SQL case study on a synthetic book of 40,000 home loans: how big the reset wave is, who crosses an affordability line, whether a 30-day reset warning works in a randomised pilot, and whether it pays off for the bank.
+
 ## Known limits
 
 - Data lives in one browser only: no sync, no encryption. It is lost if browser data is cleared; users must export backups themselves.
