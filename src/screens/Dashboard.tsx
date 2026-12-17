@@ -5,6 +5,8 @@ import { useStore } from '../App'
 import { ACTION_TAG, allActions, type Action } from '../domain/actions'
 import { MON, addMonths, fmtMonth, fmtVN } from '../domain/dates'
 import { promoMonths } from '../domain/calc'
+import { STATE_LABEL, loanState, type LoanState } from '../domain/fields'
+import { currentFloatRate, forecast, isTrackable, overview, promoJump } from '../domain/forecast'
 import { STATE_LABEL, loanState } from '../domain/fields'
 import { currentFloatRate, forecast, householdPaidNote, isTrackable, overview, promoJump } from '../domain/forecast'
 import { money, pct } from '../domain/format'
@@ -22,6 +24,7 @@ function oneLine(l: Loan, today: string): string {
   if (s === 'promo') return `${money(l.principal)} · promo ends ${fmtVN(addMonths(l.disbursedOn, promoMonths(l)))}`
   if (s === 'floating') {
     const cr = currentFloatRate(l, today)
+    return cr?.source === 'log' ? `Lãi đang áp dụng (bạn ghi): ${pct(cr.rate)}` : 'Đã hết ưu đãi, chưa ghi lãi mới'
     return cr?.source === 'log' ? (cr.fromOffer ? `Rate ${pct(cr.rate)}, as offered by the bank` : `Current rate ${pct(cr.rate)}, logged by you`) : 'Promo ended, no new rate logged'
   }
   return 'Paid off'
@@ -189,6 +192,47 @@ export function Dashboard() {
         </p>
       )}
 
+      <section className="sec" aria-labelledby="next-h">
+        <div className="sec-h">
+          <h2 id="next-h">Kỳ trả tới</h2>
+        </div>
+        {ov.nextPayments.length === 0 ? (
+          <div className="list">
+            <div className="li">
+              <span>
+                <b>Chưa có kỳ trả nào để hiện</b>
+                <p>Cần khoản vay đã giải ngân, có số tiền, kỳ hạn, lãi ưu đãi và ngày giải ngân đã xác nhận.</p>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="list">
+              {ov.nextPayments.map((p) => (
+                <a key={p.loanId} className="li" href={`#/vay/${p.loanId}/da-tra`}>
+                  <span className="date-chip" aria-hidden="true">
+                    <b>{p.date.slice(8)}</b>
+                    <span>th {Number(p.date.slice(5, 7))}</span>
+                  </span>
+                  <span style={{ flex: 1 }}>
+                    <b>{p.amount == null ? 'Chưa biết số tiền' : money(p.amount)}</b>
+                    <p>
+                      {p.name} · ngày {fmtVN(p.date)}
+                      {p.amount == null ? ' · chưa biết lãi sau ưu đãi' : ''}
+                      {p.recorded > 0 && p.amount != null && p.recorded >= p.amount - 1000 ? ' · bạn đã ghi trả' : ''}
+                      {p.recorded > 0 && (p.amount == null || p.recorded < p.amount - 1000) ? ` · đã ghi ${money(p.recorded)}` : ''}
+                    </p>
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p className="hint">
+              Tổng phải trả trong 30 ngày tới: <b>{money(ov.due30)}</b>
+              {ov.due30Partial ? ', chưa gồm kỳ chưa biết lãi' : ''}. Số tiền theo lịch ước tính, ngân hàng báo mới là số chính xác.
+            </p>
+          </>
+        )}
+      </section>
       <BackupCard />
       {isSample && <SampleTour />}
 
