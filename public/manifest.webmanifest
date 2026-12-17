@@ -1,8 +1,8 @@
 {
-  "name": "Floaty: theo dõi khoản vay lãi thả nổi",
+  "name": "Floaty: track your floating-rate loan",
   "short_name": "Floaty",
-  "description": "Biết trước tiền trả mỗi tháng khi khoản vay mua nhà, mua xe hết ưu đãi. Dữ liệu chỉ lưu trên máy bạn.",
-  "lang": "vi",
+  "description": "Know your monthly payment before your home or car loan promo rate ends. Your data stays on your device.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

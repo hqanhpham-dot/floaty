@@ -1,5 +1,5 @@
 import { useStore } from '../App'
-import { addMonths, fmtVN } from '../domain/dates'
+import { MON, addMonths, fmtMonth, fmtVN } from '../domain/dates'
 import { isTrackable, loanNow } from '../domain/forecast'
 import { money } from '../domain/format'
 import { milestones, toICS, type Milestone } from '../domain/milestones'
@@ -19,9 +19,9 @@ function List({ items }: { items: { m: Milestone; loan?: Loan }[] }) {
       {items.map(({ m, loan }, i) => (
         <div className="row" key={i}>
           <span className="date" style={{ background: BG[m.kind] }}>
-            <b>{m.date.slice(8)}</b>
+            <b>{Number(m.date.slice(8))}</b>
             <span>
-              th {Number(m.date.slice(5, 7))}/{m.date.slice(2, 4)}
+              {MON[Number(m.date.slice(5, 7)) - 1]} ’{m.date.slice(2, 4)}
             </span>
           </span>
           <span>
@@ -41,23 +41,23 @@ export function MilestonesScreen({ loan }: { loan: Loan }) {
   return (
     <>
       <Top back={`#/vay/${loan.id}`} where={loan.name} />
-      <h1>Mốc và nhắc</h1>
-      <p className="lead">Thêm các mốc vào lịch điện thoại. Mỗi mốc có nhắc trước 60, 30 và 7 ngày, để bạn kịp hỏi ngân hàng hoặc chuẩn bị tiền.</p>
+      <h1>Dates and reminders</h1>
+      <p className="lead">Add these dates to your phone's calendar. Each one reminds you 60, 30 and 7 days ahead, so you have time to ask your bank or set money aside.</p>
       {ms.length === 0 ? (
-        <p className="lead">Để tạo mốc, Floaty cần ngày giải ngân và thời hạn vay bạn đã kiểm.</p>
+        <p className="lead">To create dates, Floaty needs a checked disbursement date and loan term.</p>
       ) : (
         <>
           <List items={ms.map((m) => ({ m }))} />
           <button className="btn" onClick={() => {
-            download(`floaty-${loan.id}.ics`, toICS(loan, ms), 'text/calendar')
+            download(`floaty-${loan.kind}-loan-reminders.ics`, toICS(loan, ms), 'text/calendar')
             track('ics_downloaded', { loanId: loan.id })
           }}>
-            Thêm vào lịch (.ics)
+            Add to calendar (.ics)
           </button>
         </>
       )}
       {loan.fields.resetEveryMonths !== 'confirmed' && (
-        <p className="note">Bạn chưa nhập chu kỳ điều chỉnh lãi, nên chưa có các ngày đổi lãi.</p>
+        <p className="note">You haven't entered the rate reset period, so there are no reset dates yet.</p>
       )}
     </>
   )
@@ -78,8 +78,8 @@ export function AllMilestones() {
       for (const r of n.rows.filter((r) => r.date >= today && r.date <= until))
         items.push({
           date: r.date,
-          title: n.unknown.has(r.k) ? `Kỳ trả ${r.k}: chưa biết số tiền` : `Kỳ trả ${r.k}: khoảng ${money(r.payment)}`,
-          detail: n.unknown.has(r.k) ? 'Chưa có lãi sau ưu đãi.' : 'Số ước tính. Số chính xác là số ngân hàng báo.',
+          title: n.unknown.has(r.k) ? `Payment ${r.k}: amount unknown` : `Payment ${r.k}: about ${money(r.payment)}`,
+          detail: n.unknown.has(r.k) ? 'No post-promo rate yet.' : 'Estimate. The exact amount is what your bank tells you.',
           loan: l,
           bg: 'var(--butter-s)',
           href: `#/vay/${l.id}/da-tra`,
@@ -92,30 +92,30 @@ export function AllMilestones() {
   return (
     <>
       <p className="hi">Floaty</p>
-      <h1>Lịch khoản vay</h1>
-      <p className="lead">Kỳ trả trong 3 tháng tới và các mốc như hết ưu đãi, ngày đổi lãi, phí trả trước giảm.</p>
+      <h1>Loan calendar</h1>
+      <p className="lead">Payments in the next 3 months, plus dates like promo end, rate resets and prepayment fee drops.</p>
       {shown.length === 0 ? (
         <div className="hero" style={{ paddingTop: 8 }}>
           <Mascot size={120} />
-          <p className="lead">Chưa có gì trong lịch. Khi bạn nhập khoản vay có ngày giải ngân và thời hạn vay, Floaty sẽ xếp các kỳ trả và mốc vào đây.</p>
+          <p className="lead">Nothing here yet. Once you add a loan with a disbursement date and term, Floaty lists its payments and key dates here.</p>
           <a className="btn" href="#/them">
-            Thêm khoản vay
+            Add a loan
           </a>
         </div>
       ) : (
         <>
           {months.map((ym) => (
-            <section key={ym} className="sec" aria-label={`Tháng ${Number(ym.slice(5))}/${ym.slice(0, 4)}`}>
+            <section key={ym} className="sec" aria-label={fmtMonth(ym)}>
               <h2>
-                Tháng {Number(ym.slice(5))}/{ym.slice(0, 4)}
+                {fmtMonth(ym)}
               </h2>
               {shown
                 .filter((x) => x.date.startsWith(ym))
                 .map((x, i) => (
                   <a className="row" key={i} href={x.href} style={{ textDecoration: 'none', color: 'inherit' }}>
                     <span className="date" style={{ background: x.bg }}>
-                      <b>{x.date.slice(8)}</b>
-                      <span>th {Number(x.date.slice(5, 7))}</span>
+                      <b>{Number(x.date.slice(8))}</b>
+                      <span>{MON[Number(x.date.slice(5, 7)) - 1]}</span>
                     </span>
                     <span>
                       <b style={{ fontWeight: 900 }}>{x.title}</b>
@@ -127,8 +127,8 @@ export function AllMilestones() {
             </section>
           ))}
           <p className="note">
-            Hôm nay là {fmtVN(today)}. Floaty không tự gửi thông báo. Muốn được nhắc, bạn mở từng khoản vay, vào “Mốc và nhắc” rồi thêm các mốc vào lịch
-            điện thoại; lịch điện thoại sẽ nhắc bạn.
+            Today is {fmtVN(today)}. Floaty doesn't send notifications. For reminders, open each loan, go to “Dates and reminders” and add the dates to your phone's
+            calendar; your calendar will remind you.
           </p>
         </>
       )}

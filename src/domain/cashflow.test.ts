@@ -9,7 +9,7 @@ describe('thu chi', () => {
   it('chưa đủ dữ liệu khi thiếu thu nhập hoặc chi phí sinh hoạt', () => {
     const c = cashflow(blankProfile(), [], today)
     expect(c.ready).toBe(false)
-    expect(c.missing).toEqual(['Thu nhập hằng tháng', 'Chi phí sinh hoạt'])
+    expect(c.missing).toEqual(['Monthly income', 'Living costs'])
     expect(c.debtRatio).toBeNull()
   })
   it('tính còn lại = thu nhập − chi phí − nợ', () => {

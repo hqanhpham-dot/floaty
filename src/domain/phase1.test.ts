@@ -93,7 +93,7 @@ describe('sức khoẻ', () => {
     const c = affordability(h)
     expect(h.debtPeak).toBeGreaterThan(30_000_000)
     expect(c.level).toBe('high')
-    expect(c.reason).toMatch(/\d+% thu nhập/)
+    expect(c.reason).toMatch(/\d+% of income/)
   })
   it('thiếu thu nhập thì chưa đủ dữ liệu', () => {
     expect(affordability(household(loans, blankProfile(), T)).level).toBe('unknown')
@@ -102,7 +102,7 @@ describe('sức khoẻ', () => {
   it('dòng tiền còn ít thì cần chú ý, có số tháng dự phòng', () => {
     const c = cashSafety(h, prof)
     expect(c.level).toBe('watch')
-    expect(c.reason).toContain('tháng')
+    expect(c.reason).toContain('months')
   })
   it('rủi ro lãi: nhà sắp hết ưu đãi cao, xe đang thả nổi thấp', () => {
     expect(rateRisk(home, T).level).toBe('high')
@@ -114,7 +114,7 @@ describe('sức khoẻ', () => {
   })
   it('phí: nhà đang 3%, xe chưa rõ phí tất toán', () => {
     expect(feeRisk(home, T).level).toBe('watch')
-    expect(feeRisk(car, T).reason).toContain('Chưa rõ phí khác')
+    expect(feeRisk(car, T).reason).toContain('Other payoff fees are unknown')
   })
   it('dữ liệu: ô hợp đồng không ghi thì cần chú ý', () => {
     expect(dataQuality(home).level).toBe('watch')
@@ -131,7 +131,7 @@ describe('so gói vay', () => {
     expect(r.totalCost).toBe(r.totalInterest + r.fees)
     expect(r.promoInterest + r.afterInterest).toBe(r.totalInterest)
     expect(r.stress.totalCost).toBeGreaterThan(r.totalCost)
-    expect(r.notes).toContain('chưa rõ lãi sàn')
+    expect(r.notes).toContain('floor rate unknown')
   })
   it('gói B có lãi sàn 11%', () => {
     expect(offerResult(offers[1]).floatRate).toBe(11.6)
@@ -142,12 +142,12 @@ describe('so gói vay', () => {
     if (!c.ok) return
     expect(c.tradeoffs.length).toBeGreaterThanOrEqual(3)
     const text = c.tradeoffs.join(' ').toLowerCase()
-    expect(text).not.toContain('tốt nhất')
+    expect(text).not.toContain('best')
     for (const b of BANNED_PHRASES) expect(text).not.toContain(b)
   })
   it('thiếu ô bắt buộc thì chưa đủ dữ liệu, nêu tên ô', () => {
     const bad = { ...offers[1], sources: { ...offers[1].sources, margin: 'unknown' as const } }
-    expect(missingFor(bad).join()).toContain('Lãi sau ưu đãi')
+    expect(missingFor(bad).join()).toContain('Post-promo rate')
     const c = compareOffers([offers[0], bad])
     expect(c.ok).toBe(false)
   })
@@ -172,7 +172,7 @@ describe('lịch sử và đo lường', () => {
     const next: Loan = { ...prev, margin: 3.8, fields: { ...prev.fields, margin: 'confirmed' } }
     const d = diffLoan(prev, next, '2026-12-10T10:00:00Z')
     expect(d.aiCorrected).toEqual(['margin'])
-    expect(d.entries[0]).toMatchObject({ field: 'margin', to: '3,8%' })
+    expect(d.entries[0]).toMatchObject({ field: 'margin', to: '3.8%' })
   })
   it('gộp lần gõ liên tiếp', () => {
     const e = (at: string, to: string) => ({ at, field: 'principal', label: 'Số tiền vay', from: 'x', to })

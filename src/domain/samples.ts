@@ -8,13 +8,13 @@ import type { FieldKey, FieldStatus, Loan, Offer, Profile, Source } from './type
  */
 export const SAMPLE_NOTE: Record<string, string> = {
   'mau-nha':
-    'Chuyện chị Hà ở Hà Nội kể với CafeF (28/10/2026): vay 1,8 tỷ, ưu đãi khoảng 6% trong 18 tháng, ngân hàng báo sắp lên 11–12%, thu nhập gia đình giảm từ 55 xuống 35 triệu. Floaty giả định: vay 20 năm, trả đều, giải ngân 15/7/2025, lãi mới 12%. Báo không nói biên độ, phí trả trước.',
+    'Ms Hà in Hanoi, as told to CafeF (28 Oct 2026): borrowed ₫1.8B at a promo rate of about 6% for 18 months; the bank said the rate would rise to 11–12%; household income fell from ₫55M to ₫35M. Floaty assumes: 20-year term, annuity, disbursed 15 Jul 2025, new rate 12%. The article doesn\'t give the margin or prepayment fees.',
   'mau-xe':
-    'Chuyện anh N.T.K. ở TP.HCM kể với CafeF và Tiền Phong (8/10/2026): vay 353 triệu mua xe, 7 năm, cố định 8,2% năm đầu, sau đó lên 18%. Floaty giả định: trả gốc đều, giải ngân 8/9/2025. Báo không nói biên độ, phí, bảo hiểm.',
+    'Mr N.T.K. in Ho Chi Minh City, as told to CafeF and Tiền Phong (8 Oct 2026): borrowed ₫353M for a car over 7 years, fixed at 8.2% for the first year, then 18%. Floaty assumes: equal principal, disbursed 8 Sep 2025. The articles don\'t give the margin, fees or insurance.',
   'mau-vcb':
-    'Gói “Mua nhà an cư” của Vietcombank theo Dân Trí (4/12/2026): 9% cố định 12 tháng đầu, sau ưu đãi khoảng 11,5% theo thông báo của ngân hàng lúc đó; chỉ cho dự án đã có sổ hồng. Số tiền, kỳ hạn, cách trả: Floaty đặt giống gói bên cạnh để so. Báo không nói phí.',
+    'Vietcombank\'s home-buyer loan, per Dân Trí (4 Dec 2026): 9% fixed for 12 months, then about 11.5% per the bank\'s notice at that time; only for projects with a title deed. Amount, term and method: Floaty uses the same as the other offer so they compare. The article doesn\'t give fees.',
   'mau-agri':
-    'Gói cho người dưới 35 tuổi của Agribank theo Thương gia (7/12/2026): 6,5% trong 5 năm đầu, 7,5% trong 10 năm tiếp theo. Floaty đặt kỳ hạn 15 năm cho vừa hai mức này. Báo không nói phí và lãi sau 15 năm.',
+    'Agribank\'s under-35 home loan, per Thương gia (7 Dec 2026): 6.5% for the first 5 years, 7.5% for the next 10. Floaty sets a 15-year term to match. The article doesn\'t give fees or the rate after 15 years.',
 }
 
 /** Thu chi mẫu: chỉ có thu nhập chị Hà kể; các ô khác báo không nói nên để trống. */
@@ -51,7 +51,7 @@ export function sampleOffers(nowISO: string): Offer[] {
     blankOffer(nowISO, {
       ...base,
       id: 'mau-vcb',
-      bank: 'Vietcombank · Mua nhà an cư (mẫu)',
+      bank: 'Vietcombank · home-buyer loan (sample)',
       promo: [{ months: 12, rate: 9 }],
       afterRate: 11.5,
       sources: src({ afterRate: 'bank' }),
@@ -60,7 +60,7 @@ export function sampleOffers(nowISO: string): Offer[] {
     blankOffer(nowISO, {
       ...base,
       id: 'mau-agri',
-      bank: 'Agribank · dưới 35 tuổi (mẫu)',
+      bank: 'Agribank · under 35 (sample)',
       promo: [
         { months: 60, rate: 6.5 },
         { months: 120, rate: 7.5 },
@@ -83,7 +83,7 @@ export function sampleLoans(nowISO: string): Loan[] {
   return [
     {
       id: 'mau-nha',
-      name: 'Căn hộ của chị Hà (mẫu)',
+      name: 'Ms Hà\'s apartment (sample)',
       kind: 'home',
       isSample: true,
       principal: 1_800_000_000,
@@ -112,7 +112,7 @@ export function sampleLoans(nowISO: string): Loan[] {
     },
     {
       id: 'mau-xe',
-      name: 'Xe của anh N.T.K. (mẫu)',
+      name: 'Mr N.T.K.\'s car (sample)',
       kind: 'car',
       isSample: true,
       principal: 353_000_000,
