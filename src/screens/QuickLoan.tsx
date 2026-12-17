@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { clearDrafts, useDraft } from '../ui/draft'
 import { useStore } from '../App'
 import { isISODate } from '../domain/dates'
-import { dong, parseAmount, parseRate } from '../domain/format'
+import { dong, parseAmount, parseRate, plural } from '../domain/format'
 import { blankLoan } from '../domain/store'
 import type { LoanKind, Method } from '../domain/types'
 import { Term, Top } from '../ui/parts'
@@ -24,12 +24,12 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
   const r = parseRate(rate)
   const m = Number(months)
   const errs = {
-    amount: p == null || p < 1_000_000 ? 'Nhập số tiền vay, ví dụ 1,5 tỷ hoặc 700 triệu.' : null,
-    term: term == null ? 'Chọn kỳ hạn.' : null,
-    rate: r == null || r <= 0 || r > 30 ? 'Nhập lãi ưu đãi, ví dụ 8,5.' : null,
-    months: !Number.isInteger(m) || m < 0 || (term != null && m > term * 12) ? 'Số tháng ưu đãi không hợp lệ.' : null,
-    date: !notYet && !isISODate(date) ? 'Chọn ngày giải ngân.' : null,
-    method: method == null ? 'Chọn cách trả nợ. Nếu chưa biết, xem lịch trả nợ ngân hàng gửi hoặc hỏi ngân hàng.' : null,
+    amount: p == null || p < 1_000_000 ? 'Enter the loan amount, e.g. 1.5b or 700m.' : null,
+    term: term == null ? 'Choose the loan term.' : null,
+    rate: r == null || r <= 0 || r > 30 ? 'Enter the promo rate, e.g. 8.5.' : null,
+    months: !Number.isInteger(m) || m < 0 || (term != null && m > term * 12) ? 'Promo months must be a whole number no longer than the loan term.' : null,
+    date: !notYet && !isISODate(date) ? 'Choose the disbursement date.' : null,
+    method: method == null ? 'Choose the repayment method. If unsure, check the schedule your bank sent or ask the bank.' : null,
   }
   const ok = Object.values(errs).every((e) => e == null)
 
@@ -66,25 +66,25 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
 
   return (
     <>
-      <Top back="#/them" where={kind === 'car' ? 'Vay mua xe · nhập nhanh' : 'Vay mua nhà · nhập nhanh'} />
-      <h1>6 con số chính</h1>
-      <p className="lead">Đủ để thấy tiền trả trong thời gian ưu đãi. Biên độ, phí, bảo hiểm bổ sung sau, kể cả khi chưa có hợp đồng.</p>
+      <Top back="#/them" where={kind === 'car' ? 'Car loan · quick entry' : 'Home loan · quick entry'} />
+      <h1>6 key numbers</h1>
+      <p className="lead">Enough to see your payments during the promo. Add the margin, fees and insurance later, even before you have the contract.</p>
 
       <div className="card">
-        <label className="lbl" htmlFor="q-amt">Số tiền vay</label>
+        <label className="lbl" htmlFor="q-amt">Loan amount</label>
         <div className="inrow">
-          <input id="q-amt" className="in" inputMode="decimal" placeholder={kind === 'home' ? '1,5 tỷ' : '700 triệu'} value={amount} onChange={(e) => setAmount(e.target.value)} {...desc('amount')} />
+          <input id="q-amt" className="in" inputMode="decimal" placeholder={kind === 'home' ? '1.5b' : '700m'} value={amount} onChange={(e) => setAmount(e.target.value)} {...desc('amount')} />
         </div>
         {p != null && p >= 1_000_000 && <p className="hint">= {dong(p)}</p>}
         {e('amount')}
       </div>
 
       <div className="card">
-        <span className="lbl">Kỳ hạn vay</span>
-        <div className="acts" role="group" aria-label="Kỳ hạn" {...desc('term')}>
+        <span className="lbl">Loan term</span>
+        <div className="acts" role="group" aria-label="Loan term" {...desc('term')}>
           {years.map((y) => (
             <button key={y} type="button" className={`chip ${term === y ? 'on' : ''}`} onClick={() => setTerm(y)} aria-pressed={term === y}>
-              {y} năm
+              {y} years
             </button>
           ))}
         </div>
@@ -93,53 +93,53 @@ export function QuickLoan({ kind }: { kind: LoanKind }) {
 
       <div className="card">
         <span className="lbl">
-          <Term k="lai-uu-dai">Lãi ưu đãi</Term>
+          <Term k="lai-uu-dai">Promo rate</Term>
         </span>
         <div className="inrow">
-          <input className="in" inputMode="decimal" placeholder="8,5" value={rate} onChange={(e) => setRate(e.target.value)} aria-label="Lãi ưu đãi, % mỗi năm" {...desc('rate')} />
-          <span className="unit">%/năm, trong</span>
-          <input className="in" inputMode="numeric" style={{ maxWidth: 90 }} value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} aria-label="Số tháng ưu đãi" {...desc('months')} />
-          <span className="unit">tháng</span>
+          <input className="in" inputMode="decimal" placeholder="8.5" value={rate} onChange={(e) => setRate(e.target.value)} aria-label="Promo rate, % a year" {...desc('rate')} />
+          <span className="unit">% a year, for</span>
+          <input className="in" inputMode="numeric" style={{ maxWidth: 90 }} value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} aria-label="Promo months" {...desc('months')} />
+          <span className="unit">months</span>
         </div>
         {e('rate')}
         {e('months')}
       </div>
 
       <div className="card">
-        <label className="lbl" htmlFor="q-date">Ngày giải ngân</label>
+        <label className="lbl" htmlFor="q-date">Disbursement date</label>
         <input id="q-date" className="in sm" type="date" value={date} disabled={notYet} onChange={(e) => setDate(e.target.value)} {...desc('date')} />
         <label className="hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
           <input type="checkbox" checked={notYet} onChange={(e) => setNotYet(e.target.checked)} />
-          Chưa giải ngân (đang cân nhắc hoặc chưa ký)
+          Not disbursed yet (still deciding or not signed)
         </label>
         {e('date')}
       </div>
 
       <div className="card">
-        <span className="lbl">Cách trả nợ</span>
-        <div className="seg" role="group" aria-label="Cách trả nợ" {...desc('method')}>
+        <span className="lbl">Repayment method</span>
+        <div className="seg" role="group" aria-label="Repayment method" {...desc('method')}>
           <button type="button" className={method === 'equal_principal' ? 'on' : ''} onClick={() => setMethod('equal_principal')} aria-pressed={method === 'equal_principal'}>
-            Gốc đều
+            Equal principal
             <br />
-            <small>tháng đầu trả nhiều nhất</small>
+            <small>first payment is the largest</small>
           </button>
           <button type="button" className={method === 'annuity' ? 'on' : ''} onClick={() => setMethod('annuity')} aria-pressed={method === 'annuity'}>
-            Trả đều
+            Annuity
             <br />
-            <small>mỗi tháng gần như bằng nhau</small>
+            <small>about the same each month</small>
           </button>
         </div>
         <p className="hint">
-          <Term k="goc-deu">Gốc đều là gì?</Term> · <Term k="tra-deu">Trả đều là gì?</Term>
+          <Term k="goc-deu">What is equal principal?</Term> · <Term k="tra-deu">What is an annuity?</Term>
         </p>
         {e('method')}
       </div>
 
       <button className="btn" onClick={create}>
-        Tạo khoản vay
+        Create loan
       </button>
-      {tried && !ok && <p className="err" role="alert">Còn {Object.values(errs).filter(Boolean).length} ô cần sửa ở trên.</p>}
-      <p className="note">Các số này được ghi là “bạn tự nhập”. Khi có hợp đồng, bạn đối chiếu lại ở mục Kiểm hợp đồng.</p>
+      {tried && !ok && <p className="err" role="alert">{plural(Object.values(errs).filter(Boolean).length, 'field above needs', 'fields above need')} fixing.</p>}
+      <p className="note">These numbers are marked “You entered”. When you have the contract, check them under Contract check.</p>
     </>
   )
 }

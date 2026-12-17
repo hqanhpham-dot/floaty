@@ -17,12 +17,12 @@ import type { Loan, PaymentRecord } from './types'
 export type PayStatus = 'paid' | 'partial' | 'overdue' | 'upcoming' | 'not_tracked' | 'recorded'
 
 export const PAY_LABEL: Record<PayStatus, string> = {
-  paid: 'Đã trả',
-  partial: 'Trả một phần',
-  overdue: 'Quá hạn',
-  upcoming: 'Sắp tới',
-  not_tracked: 'Chưa ghi',
-  recorded: 'Đã ghi',
+  paid: 'Paid',
+  partial: 'Partly paid',
+  overdue: 'Past due, not logged',
+  upcoming: 'Upcoming',
+  not_tracked: 'Not logged',
+  recorded: 'Logged',
 }
 
 const TOLERANCE = 1000
@@ -92,13 +92,78 @@ export interface PaymentDraft {
 /** Kiểm một bản ghi trước khi lưu. Trả về danh sách lỗi theo ô. */
 export function checkPayment(d: PaymentDraft, loan: Pick<Loan, 'termMonths' | 'disbursedOn'>, today: string): Partial<Record<keyof PaymentDraft, string>> {
   const e: Partial<Record<keyof PaymentDraft, string>> = {}
-  if (!Number.isInteger(d.k) || d.k < 1 || d.k > loan.termMonths) e.k = `Chọn một kỳ từ 1 tới ${loan.termMonths}.`
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.paidOn)) e.paidOn = 'Chọn ngày trả.'
-  else if (d.paidOn > today) e.paidOn = 'Ngày trả không thể sau hôm nay. Floaty chỉ ghi lần đã trả.'
-  else if (d.paidOn < loan.disbursedOn) e.paidOn = 'Ngày trả trước ngày giải ngân.'
-  if (d.amount == null || !(d.amount > 0)) e.amount = 'Nhập số tiền đã trả.'
-  for (const k of ['principal', 'interest', 'fees'] as const) if (d[k] != null && d[k]! < 0) e[k] = 'Không được âm.'
+  if (!Number.isInteger(d.k) || d.k < 1 || d.k > loan.termMonths) e.k = `Choose a payment from 1 to ${loan.termMonths}.`
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.paidOn)) e.paidOn = 'Choose the payment date.'
+  else if (d.paidOn > today) e.paidOn = 'The payment date can\'t be after today. Floaty only logs payments already made.'
+  else if (d.paidOn < loan.disbursedOn) e.paidOn = 'The payment date is before the disbursement date.'
+  if (d.amount == null || !(d.amount > 0)) e.amount = 'Enter the amount paid.'
+  for (const k of ['principal', 'interest', 'fees'] as const) if (d[k] != null && d[k]! < 0) e[k] = 'Can\'t be negative.'
   const parts = (d.principal ?? 0) + (d.interest ?? 0) + (d.fees ?? 0)
-  if (d.amount != null && parts > d.amount + TOLERANCE) e.principal = 'Gốc + lãi + phí lớn hơn số tiền đã trả.'
+  if (d.amount != null && parts > d.amount + TOLERANCE) e.principal = 'Principal + interest + fees is more than the amount paid.'
   return e
+}
+
+/** Chênh lệch đáng để ý: từ 50.000 đ hoặc 1% số ước tính, tuỳ số nào lớn hơn. */
+export const DIFF_MIN = 50_000
+export const meaningful = (diff: number, base: number) => Math.abs(diff) >= Math.max(DIFF_MIN, Math.abs(base) * 0.01)
+
+export interface PeriodDiff {
+  k: number
+  date: string
+  expected: number
+  paid: number
+  diff: number
+  /** Lãi bạn ghi theo sao kê và lãi Floaty ước tính cho kỳ đó (khi bạn có ghi phần lãi). */
+  interestRecorded: number | null
+  interestEstimated: number
+  /** Ngày trả gần nhất bạn ghi cho kỳ này. */
+  paidOn: string
+  /** Ghi chú của các lần trả trong kỳ. */
+  notes: string[]
+}
+
+export interface ActualVsEstimate {
+  /** Số kỳ so được: có ghi trả và biết số ước tính. */
+  periods: number
+  expected: number
+  paid: number
+  /** Mọi kỳ so được, kỳ gần nhất trước. */
+  list: PeriodDiff[]
+  /** Các kỳ chênh đáng để ý, kỳ gần nhất trước. */
+  flagged: PeriodDiff[]
+  /** Các kỳ có ghi phần lãi mà lãi ngân hàng tính khác ước tính đáng kể (gợi ý lãi thật khác lãi Floaty đang dùng). */
+  interestFlagged: PeriodDiff[]
+}
+
+/**
+ * So tiền bạn ghi đã trả với số Floaty ước tính cho từng kỳ.
+ * Chỉ so các kỳ có ghi trả và biết lãi. Không suy ra dư nợ thật: số dư vẫn là ước tính.
+ */
+export function actualVsEstimate(pays: PeriodPay[], rows: Row[]): ActualVsEstimate {
+  const rowByK = new Map(rows.map((r) => [r.k, r]))
+  const list: PeriodDiff[] = []
+  for (const p of pays) {
+    if (p.expected == null || p.paid <= 0) continue
+    const r = rowByK.get(p.k)
+    const withInterest = p.records.filter((x) => x.interest != null)
+    list.push({
+      k: p.k,
+      date: p.date,
+      expected: p.expected,
+      paid: p.paid,
+      diff: p.paid - p.expected,
+      interestRecorded: withInterest.length ? withInterest.reduce((s, x) => s + (x.interest ?? 0), 0) : null,
+      interestEstimated: r?.interest ?? 0,
+      paidOn: p.records[p.records.length - 1]?.paidOn ?? p.date,
+      notes: p.records.map((x) => x.note?.trim() ?? '').filter(Boolean),
+    })
+  }
+  return {
+    periods: list.length,
+    expected: list.reduce((s, x) => s + x.expected, 0),
+    paid: list.reduce((s, x) => s + x.paid, 0),
+    list: [...list].reverse(),
+    flagged: list.filter((x) => meaningful(x.diff, x.expected)).reverse(),
+    interestFlagged: list.filter((x) => x.interestRecorded != null && meaningful(x.interestRecorded - x.interestEstimated, x.interestEstimated)).reverse(),
+  }
 }
