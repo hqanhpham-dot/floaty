@@ -1,26 +1,14 @@
-import { useState } from 'react'
 import { useStore } from '../App'
 import { schedule, summarize } from '../domain/calc'
 import { money } from '../domain/format'
 import { sampleLoans } from '../domain/samples'
-import { Mascot } from '../ui/parts'
+import { useLang } from '../ui/lang'
+import { LangToggle, Mascot } from '../ui/parts'
 
 /**
- * Trang đầu khi chưa có khoản vay. Song ngữ: mặc định tiếng Việt cho người vay ở Việt Nam, có nút English.
- * Chỉ trang này song ngữ; phần còn lại của app vẫn bằng tiếng Anh.
+ * Trang đầu khi chưa có khoản vay. Song ngữ, xem src/ui/lang.ts.
  * Ví dụ kết quả tính bằng chính bộ tính của Floaty trên khoản vay mẫu "Ms Hà" (CafeF, 28/10/2026), không phụ thuộc ngày hôm nay.
  */
-export type LandingLang = 'vi' | 'en'
-const KEY = 'floaty.lang'
-
-function readLang(): LandingLang {
-  try {
-    return localStorage.getItem(KEY) === 'en' ? 'en' : 'vi'
-  } catch {
-    return 'vi'
-  }
-}
-
 /** Số tiền kiểu Việt Nam: 12,9 triệu đồng. */
 export function trieu(x: number): string {
   return `${(Math.round(x / 100_000) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu đồng`
@@ -57,14 +45,13 @@ const T = {
     data: [
       'Không cần tài khoản. Không cần tên, số điện thoại, số tài khoản hay số hợp đồng.',
       'Mọi số bạn nhập chỉ nằm trong trình duyệt trên máy này. Floaty không có máy chủ lưu khoản vay.',
-      'Xoá dữ liệu trình duyệt là mất. Hãy xuất file sao lưu trong mục Data (Export backup file) để giữ hoặc chuyển sang máy khác.',
+      'Xoá dữ liệu trình duyệt là mất. Hãy xuất file sao lưu trong mục Dữ liệu (nút Export backup file) để giữ hoặc chuyển sang máy khác.',
       'Floaty không kết nối với ngân hàng nào.',
     ],
     notBank: 'Floaty không phải ngân hàng. Floaty không cho vay, không giới thiệu khoản vay và không nhận tiền từ ngân hàng nào. Mọi con số là ước tính để bạn hiểu và chuẩn bị, không phải lời khuyên tài chính. Trước khi trả trước hạn hoặc chuyển ngân hàng, hãy hỏi ngân hàng con số chính xác.',
-    appNote: 'Các màn hình bên trong app hiện bằng tiếng Anh.',
+    appNote: 'Phần nhập 6 số và thử lãi sau ưu đãi có tiếng Việt. Các màn còn lại trong app hiện vẫn bằng tiếng Anh.',
     about: 'Floaty làm gì và không làm gì',
     terms: 'Điều khoản và liên hệ',
-    switchTo: 'English',
   },
   en: {
     h1: 'When your promo rate ends, what will you pay each month?',
@@ -95,33 +82,20 @@ const T = {
     appNote: '',
     about: 'What Floaty does and doesn’t do',
     terms: 'Terms and contact',
-    switchTo: 'Tiếng Việt',
   },
 }
 
 export function Landing() {
   const { loadSamples } = useStore()
-  const [lang, setLang] = useState<LandingLang>(readLang)
+  const [lang] = useLang()
   const t = T[lang]
   const ex = landingExample()
   const fmt = (x: number) => (lang === 'vi' ? trieu(x) : money(x))
   const big = (x: number) => (lang === 'vi' ? trieu(x).replace(' đồng', '') : money(x))
-  const flip = () => {
-    const next = lang === 'vi' ? 'en' : 'vi'
-    setLang(next)
-    try {
-      localStorage.setItem(KEY, next)
-    } catch {
-      /* chế độ riêng tư: vẫn đổi được trong lần xem này */
-    }
-  }
-
   return (
     <div lang={lang}>
       <p style={{ textAlign: 'right', margin: '0 4px' }}>
-        <button className="link" onClick={flip} lang={lang === 'vi' ? 'en' : 'vi'}>
-          {t.switchTo}
-        </button>
+        <LangToggle />
       </p>
       <div className="hero" style={{ paddingTop: 4 }}>
         <Mascot size={64} />

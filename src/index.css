@@ -34,6 +34,7 @@ a { color: inherit; }
 .page { flex: 1; padding: 12px 20px 120px; }
 .top { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .top .back { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--card); box-shadow: 0 3px 0 var(--line); display: grid; place-items: center; cursor: pointer; text-decoration: none; font-size: 20px; font-weight: 900; }
+.lang-toggle { margin-left: auto; min-height: 44px; padding: 0 4px; font-size: 14px; }
 .top .where { font-size: 14px; font-weight: 800; color: var(--mute); }
 .hi { font-size: 15px; color: var(--mute); margin: 8px 2px 2px; font-weight: 700; }
 h1 { font-size: 29px; line-height: 1.15; font-weight: 900; margin: 4px 2px 14px; letter-spacing: -0.01em; }

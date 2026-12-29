@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode, useSyncExternalStore } from 'react'
 import { STATUS_LABEL } from '../domain/fields'
 import type { FieldStatus } from '../domain/types'
-import { GLOSSARY } from '../domain/glossary'
+import { GLOSSARY, GLOSSARY_VI } from '../domain/glossary'
+import type { Lang } from '../domain/format'
+import { useLang } from './lang'
 
 /** Linh vật: chiếc phao nhỏ có mắt chấm. */
 export function Mascot({ size = 120, mood = 'calm' }: { size?: number; mood?: 'calm' | 'happy' | 'think' }) {
@@ -22,17 +24,29 @@ export function Mascot({ size = 120, mood = 'calm' }: { size?: number; mood?: 'c
   )
 }
 
-export function Top({ back, where }: { back?: string; where?: string }) {
+/** Nút đổi ngôn ngữ, chỉ có trên các màn song ngữ. */
+export function LangToggle() {
+  const [lang, flip] = useLang()
+  return (
+    <button type="button" className="link lang-toggle" onClick={flip} lang={lang === 'vi' ? 'en' : 'vi'}>
+      {lang === 'vi' ? 'English' : 'Tiếng Việt'}
+    </button>
+  )
+}
+
+/** Truyền `lang` ở màn song ngữ để có nút đổi ngôn ngữ; màn chỉ có tiếng Anh thì bỏ trống. */
+export function Top({ back, where, lang }: { back?: string; where?: string; lang?: Lang }) {
   return (
     <div className="top">
       {back != null && (
-        <a className="back" href={back} aria-label="Back">
+        <a className="back" href={back} aria-label={lang === 'vi' ? 'Quay lại' : 'Back'}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </a>
       )}
       {where && <span className="where">{where}</span>}
+      {lang && <LangToggle />}
     </div>
   )
 }
@@ -41,7 +55,9 @@ export function StatusChip({ s }: { s: FieldStatus }) {
   return <span className={`st st-${s}`}>{STATUS_LABEL[s]}</span>
 }
 
-export function Estimate() {
+export function Estimate({ lang = 'en' }: { lang?: Lang }) {
+  if (lang === 'vi')
+    return <p className="note">Đây là số ước tính từ những gì bạn nhập, không phải lời khuyên tài chính. Floaty không kết nối với ngân hàng nào. <a href="#/ve-floaty">Cách Floaty tính (tiếng Anh)</a></p>
   return <p className="note">These are estimates from the details you checked, not financial advice. Floaty isn't connected to any bank. <a href="#/ve-floaty">How Floaty calculates</a></p>
 }
 
@@ -66,20 +82,22 @@ const icons = {
 }
 
 export function Tabs({ route }: { route: string }) {
+  const [lang] = useLang()
+  const vi = lang === 'vi'
   const on = (p: string) => (p === '#/' ? route === '#/' || route.startsWith('#/vay') : route.startsWith(p))
   const items: [string, keyof typeof TAB_ICONS, string][] = [
-    ['#/', 'home', 'Overview'],
-    ['#/moc', 'cal', 'Calendar'],
-    ['#/goi-vay', 'scale', 'Offers'],
-    ['#/thu-chi', 'wallet', 'Budget'],
-    ['#/cai-dat', 'gear', 'Data'],
+    ['#/', 'home', vi ? 'Tổng quan' : 'Overview'],
+    ['#/moc', 'cal', vi ? 'Lịch' : 'Calendar'],
+    ['#/goi-vay', 'scale', vi ? 'Gói vay' : 'Offers'],
+    ['#/thu-chi', 'wallet', vi ? 'Thu chi' : 'Budget'],
+    ['#/cai-dat', 'gear', vi ? 'Dữ liệu' : 'Data'],
   ]
   return (
     <div className="tabs">
       <p className="tabs-brand" aria-hidden="true">
         Floaty
       </p>
-      <nav aria-label="Main navigation">
+      <nav aria-label={vi ? 'Điều hướng chính' : 'Main navigation'} lang={lang}>
         {items.map(([href, ic, label]) => (
           <a key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}>
             {TAB_ICONS[ic]}
@@ -119,11 +137,11 @@ export function LevelPill({ level, children }: { level: 'good' | 'watch' | 'high
 }
 
 /** Chữ có gạch chấm; bấm để mở giải thích thuật ngữ. */
-export function Term({ k, children }: { k: string; children?: ReactNode }) {
+export function Term({ k, lang = 'en', children }: { k: string; lang?: Lang; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
-  const g = GLOSSARY[k]
+  const g = (lang === 'vi' && GLOSSARY_VI[k]) || GLOSSARY[k]
   const close = () => {
     setOpen(false)
     trigger.current?.focus()
@@ -155,7 +173,7 @@ export function Term({ k, children }: { k: string; children?: ReactNode }) {
             <h3 id={titleId}>{g.term}</h3>
             <p>{g.text}</p>
             <button ref={closeBtn} className="btn sec" style={{ marginTop: 16 }} onClick={close}>
-              Got it
+              {lang === 'vi' ? 'Đã hiểu' : 'Got it'}
             </button>
           </div>
         </div>
@@ -204,7 +222,16 @@ export function OfflineBar() {
 }
 
 /** Màn cần đủ số cơ bản mới tính được: nói rõ thiếu gì và đi đâu để nhập. */
-export function NeedBasics({ loanId, why }: { loanId: string; why: string }) {
+export function NeedBasics({ loanId, why, lang = 'en' }: { loanId: string; why: string; lang?: Lang }) {
+  if (lang === 'vi')
+    return (
+      <>
+        <p className="lead">Để {why}, Floaty cần số tiền vay, thời hạn vay, cách trả nợ và lãi ưu đãi. Bạn nhập và đối chiếu các số này với hợp đồng trước nhé.</p>
+        <a className="btn" href={`#/vay/${loanId}/nhap/0`}>
+          Nhập thông tin khoản vay
+        </a>
+      </>
+    )
   return (
     <>
       <p className="lead">
