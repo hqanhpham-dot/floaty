@@ -52,6 +52,31 @@ export function parseAmount(input: string): number | null {
   return Number.isFinite(v) ? Math.round(v * mult) : null
 }
 
+/** Ngôn ngữ của các màn song ngữ. */
+export type Lang = 'vi' | 'en'
+
+const viNum = (x: number, digits: number) => x.toLocaleString('vi-VN', { maximumFractionDigits: digits })
+
+/** Số tiền rút gọn theo ngôn ngữ: "18,5 triệu", "1,48 tỷ" hoặc "₫18.5M", "₫1.48B". */
+export function moneyIn(lang: Lang, n: number): string {
+  if (lang === 'en') return money(n)
+  const a = Math.abs(n)
+  const sign = n < 0 ? '−' : ''
+  if (a >= 1e9) return `${sign}${viNum(a / 1e9, 2)} tỷ`
+  if (a >= 1e6) return `${sign}${viNum(a / 1e6, 1)} triệu`
+  return `${sign}${viNum(Math.round(a), 0)} đồng`
+}
+
+/** Số tiền đầy đủ: "18.516.438 đồng" hoặc "₫18,516,438". */
+export function dongIn(lang: Lang, n: number): string {
+  return lang === 'en' ? dong(n) : `${viNum(Math.round(n), 0)} đồng`
+}
+
+/** "12,5%" hoặc "12.5%". */
+export function pctIn(lang: Lang, n: number): string {
+  return lang === 'en' ? pct(n) : `${viNum(n, 2)}%`
+}
+
 /** Reads a rate or percent: "9.8" or "9,8" -> 9.8 */
 export function parseRate(input: string): number | null {
   const s = input.trim().replace('%', '').replace(',', '.')
@@ -74,6 +99,11 @@ export const BANNED_PHRASES = [
   'rates will fall',
   'approved',
   'partner bank',
+  'bạn nên chuyển',
+  'bạn nên trả',
+  'lựa chọn tốt nhất',
+  'lãi sẽ tăng',
+  'lãi sẽ giảm',
   // Tone: avoid canned, machine-like phrases
   'awesome',
   'don\'t worry',

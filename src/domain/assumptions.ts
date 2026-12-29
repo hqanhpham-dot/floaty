@@ -3,7 +3,7 @@
  * Không đổi cách tính: chỉ nói rõ con số lấy từ đâu, giữ cố định bao lâu, và điều gì Floaty không biết.
  */
 import { fmtVN } from './dates'
-import { pct } from './format'
+import { pct, pctIn, type Lang } from './format'
 import type { Loan } from './types'
 
 export type RateSource = 'log' | 'formula' | 'input'
@@ -52,9 +52,25 @@ export function floatAssumptions(loan: Loan, used: RateUsed, opts: { usesLog?: b
   return out
 }
 
+/** Các giả định của màn thử lãi bằng tiếng Việt: cùng nội dung với floatAssumptions, trừ câu đầu vì mức lãi đã hiện trên từng thẻ. */
+export function floatAssumptionsVi(loan: Loan, rate: number): string[] {
+  const reset = loan.fields.resetEveryMonths === 'confirmed' && loan.resetEveryMonths > 0 ? `${loan.resetEveryMonths} tháng một lần` : 'theo kỳ điều chỉnh ghi trong hợp đồng (bạn chưa kiểm mục này)'
+  const out = [`Floaty giữ nguyên mức lãi này tới hết hạn vay. Thực tế ngân hàng điều chỉnh lãi ${reset}, dựa trên lãi cơ sở lúc đó, và Floaty không biết lãi cơ sở sẽ lên hay xuống.`]
+  if (loan.fields.floorRate === 'confirmed' && loan.floorRate != null)
+    out.push(
+      rate < loan.floorRate
+        ? `Mức này thấp hơn lãi sàn ${pctIn('vi', loan.floorRate)} trong hợp đồng. Ngân hàng không tính lãi dưới mức sàn, nên số tiền thật sẽ cao hơn số ở đây.`
+        : `Hợp đồng của bạn có lãi sàn ${pctIn('vi', loan.floorRate)}: lãi không xuống dưới mức này.`,
+    )
+  else if (loan.fields.floorRate === 'not_in_contract') out.push('Hợp đồng của bạn không có lãi sàn.')
+  else out.push('Bạn chưa kiểm lãi sàn, nên Floaty không biết lãi có thể xuống thấp tới đâu.')
+  out.push('Trong thời gian ưu đãi, Floaty dùng mức lãi ưu đãi bạn đã nhập.')
+  return out
+}
+
 /** Cảnh báo ngắn khi mức thử thấp hơn lãi sàn đã kiểm. */
-export function belowFloor(loan: Loan, rate: number): string | null {
+export function belowFloor(loan: Loan, rate: number, lang: Lang = 'en'): string | null {
   if (loan.fields.floorRate === 'confirmed' && loan.floorRate != null && rate < loan.floorRate)
-    return `Below the ${pct(loan.floorRate)} floor in your contract; the bank won't apply this rate.`
+    return lang === 'vi' ? `Thấp hơn lãi sàn ${pctIn('vi', loan.floorRate)} trong hợp đồng; ngân hàng không áp dụng mức này.` : `Below the ${pct(loan.floorRate)} floor in your contract; the bank won't apply this rate.`
   return null
 }

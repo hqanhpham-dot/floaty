@@ -78,6 +78,11 @@ P1, trải nghiệm:
 - https://floaty-seven.vercel.app là project Vercel trùng `floaty`, build cùng `main` nhưng không có khoá Gemini nên AI đọc hợp đồng báo `not_configured`. Không dùng link này.
 - Kiểm: vitest 183, lint 0 lỗi (11 cảnh báo), build ra đúng bundle đang chạy production (`index-BjNVYNyr.js`). Vercel: không có lỗi runtime trong 7 ngày.
 
+## Chuẩn bị thử với người vay, 29/12/2026
+- Thay một phần quyết định "chỉ tiếng Anh" ngày 14/12: trang đầu, nhập nhanh, thử lãi sau ưu đãi và thanh điều hướng có tiếng Việt (mặc định) và tiếng Anh. Các màn còn lại vẫn tiếng Anh. Xem `src/ui/lang.ts`.
+- Nhập nhanh: giải thích số tiền vay ban đầu khác số còn nợ. Xong 6 số thì sang thẳng `#/vay/:id/kich-ban`; chưa biết lãi thì để trống và chỉ cách tìm, không tự đặt số.
+- Công thức tính không đổi. Chưa thử với người vay thật.
+
 ## Còn lại / vấn đề đã biết
 - Chưa thử với người dùng thật trên điện thoại thật; nhân vật lấy từ báo chí.
 - Dư nợ vẫn là "theo lịch"; dư nợ ngân hàng báo chỉ để đối chiếu (thiếu quy tắc trừ nợ của từng ngân hàng để tính lại).

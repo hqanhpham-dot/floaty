@@ -14,3 +14,12 @@ export const GLOSSARY: Record<string, { term: string; text: string }> = {
   'du-no': { term: 'Balance', text: 'The principal you still owe the bank.' },
   'ty-le-tra-no': { term: 'Debt-to-income ratio', text: 'Monthly loan payments divided by monthly income. The lower it is, the more room you have when something unexpected happens.' },
 }
+
+/** Bản tiếng Việt cho các thuật ngữ xuất hiện ở màn song ngữ. */
+export const GLOSSARY_VI: Record<string, { term: string; text: string }> = {
+  'lai-uu-dai': { term: 'Lãi ưu đãi', text: 'Mức lãi thấp, thường cố định, trong vài tháng hoặc vài năm đầu. Hết thời gian này, khoản vay chuyển sang lãi thả nổi.' },
+  'lai-co-so': { term: 'Lãi cơ sở', text: 'Mức lãi ngân hàng công bố theo từng thời kỳ và dùng làm gốc để tính lãi thả nổi. Mỗi ngân hàng đặt tên và cách tính khác nhau.' },
+  'bien-do': { term: 'Biên độ', text: 'Số điểm % cộng thêm vào lãi cơ sở. Ví dụ lãi cơ sở 9% + biên độ 3,5% = 12,5%. Biên độ thường giữ nguyên suốt hợp đồng, nhưng bạn cần xem lại trong hợp đồng của mình.' },
+  'goc-deu': { term: 'Gốc đều', text: 'Mỗi tháng trả một phần gốc bằng nhau, cộng lãi tính trên số còn nợ. Kỳ đầu trả nhiều nhất, sau đó giảm dần nếu lãi không đổi.' },
+  'tra-deu': { term: 'Trả góp đều', text: 'Mỗi tháng trả một khoản gần bằng nhau, gồm cả gốc và lãi. Khi lãi thay đổi, khoản này được tính lại.' },
+}

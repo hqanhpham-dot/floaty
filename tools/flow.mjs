@@ -7,8 +7,10 @@ import { mkdirSync } from 'node:fs'
 mkdirSync(out, { recursive: true })
 const base = 'http://localhost:4173/?hom-nay=2026-12-10'
 const ok = (c, m) => { if (!c) { errs.push('FAIL ' + m); console.log('FAIL', m) } else console.log('ok', m) }
-async function page(w, h, expectFailedRequests = false) {
+async function page(w, h, expectFailedRequests = false, lang = 'en') {
   const p = await b.newPage({ viewport: { width: w, height: h } })
+  // Mặc định của app là tiếng Việt; phần lớn kịch bản dưới đây đọc chữ tiếng Anh nên đặt sẵn.
+  if (lang) await p.addInitScript((l) => localStorage.getItem('floaty.lang') ?? localStorage.setItem('floaty.lang', l), lang)
   p.on('pageerror', (e) => errs.push(String(e)))
   // Màn thử lỗi AI cố ý trả 4xx/5xx: trình duyệt ghi "Failed to load resource", không phải lỗi của app.
   p.on('console', (m) => m.type() === 'error' && !(expectFailedRequests && m.text().startsWith('Failed to load resource')) && errs.push(m.text()))
@@ -19,7 +21,7 @@ const store = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('floaty.v1
 const go = async (p, h) => { await p.goto(base + h); await p.waitForTimeout(120) }
 
 // 1. Người mới: tổng quan trống
-let p = await page(390, 860)
+let p = await page(390, 860, false, null)
 await go(p, '#/')
 ok(await seen(p, 'text=Tính cho khoản vay của tôi'), 'trang đầu: mặc định tiếng Việt, có một nút chính')
 ok(await seen(p, 'text=Ví dụ, không phải số của bạn'), 'trang đầu: có ví dụ kết quả, ghi rõ là ví dụ')
@@ -38,17 +40,32 @@ await go(p, '#/')
 
 // 2. Nhập nhanh, bấm tạo khi thiếu ô thì báo lỗi
 await p.click('text=Tính cho khoản vay của tôi')
-await p.click('text=Create loan')
-ok(await seen(p, 'text=4 fields above need fixing'), 'nhập nhanh báo ô thiếu')
-await p.fill('#q-amt', '1.2b')
-await p.click('button:has-text("20 years")')
-await p.fill('input[aria-label="Promo rate, % a year"]', '8.5')
-await p.fill('input[aria-label="Promo months"]', '24')
+await p.click('button.btn:has-text("Xem tiền trả sau ưu đãi")')
+ok(await seen(p, 'text=Còn 4 ô ở trên cần sửa'), 'nhập nhanh báo ô thiếu')
+ok(await seen(p, 'text=Đây không phải số bạn còn nợ hôm nay'), 'nhập nhanh: giải thích số tiền vay ban đầu')
+await p.fill('#q-amt', '1,2 tỷ')
+ok(await seen(p, 'text=1.200.000.000 đồng'), 'nhập nhanh: đọc lại số tiền kiểu Việt Nam')
+await p.click('button:has-text("20 năm")')
+await p.fill('input[aria-label="Lãi ưu đãi, % một năm"]', '8,5')
+await p.fill('input[aria-label="Số tháng ưu đãi"]', '24')
 await p.fill('#q-date', '2025-06-15')
-await p.click('button:has-text("Equal principal")')
+await p.click('button:has-text("English")')
+ok((await p.inputValue('#q-amt')) === '1,2 tỷ' && (await seen(p, 'text=Original loan amount')), 'nhập nhanh: đổi ngôn ngữ không mất số đã nhập')
+await p.click('button:has-text("Tiếng Việt")')
+await p.click('.seg button:has-text("Gốc đều")')
 await p.screenshot({ path: `${out}/02-quick.png`, fullPage: true })
-await p.click('text=Create loan')
-await p.waitForURL(/#\/vay\//)
+await p.click('button.btn:has-text("Xem tiền trả sau ưu đãi")')
+await p.waitForURL(/#\/vay\/.+\/kich-ban$/)
+ok(await seen(p, 'text=Còn thiếu một số: lãi sau ưu đãi'), 'sau 6 số: sang thẳng bước tiền trả sau ưu đãi, nói rõ còn thiếu gì')
+ok((await p.inputValue('input[aria-label="Mức lãi thử 1"]')) === '', 'sau 6 số: không tự đặt mức lãi')
+await p.screenshot({ path: `${out}/02b-after-empty.png`, fullPage: true })
+await p.fill('input[aria-label="Mức lãi thử 1"]', '12,5')
+ok(await seen(p, '.sc .pay >> text=triệu') && (await seen(p, 'text=Nhiều hơn kỳ đầu tiên')), 'thử lãi: có tiền trả sau ưu đãi, so với kỳ đầu')
+await p.screenshot({ path: `${out}/02c-after.png`, fullPage: true })
+await p.click('button:has-text("English")')
+ok(await seen(p, 'text=more than the first payment') && (await p.inputValue('input[aria-label="Test rate 1"]')) === '12,5', 'thử lãi: có bản tiếng Anh, giữ mức đang thử')
+await p.click('a.btn:has-text("Go to the loan page")')
+await p.waitForURL(/#\/vay\/[^/]+$/)
 let d = await store(p)
 ok(d.loans.length === 1 && d.loans[0].sources.principal === 'self' && d.loans[0].fields.method === 'confirmed', 'tạo khoản vay nhanh, nguồn tự nhập')
 await p.screenshot({ path: `${out}/03-loan.png`, fullPage: true })

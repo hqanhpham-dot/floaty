@@ -69,3 +69,8 @@ export function fmtStamp(iso: string | undefined | null): string | null {
   const ymd = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`
   return `${fmtVN(ymd)}, ${p2(t.getHours())}:${p2(t.getMinutes())}`
 }
+
+/** Ngày theo ngôn ngữ: "15/01/2027" hoặc "15 Jan 2027". */
+export function dateIn(lang: 'vi' | 'en', d: string): string {
+  return lang === 'en' ? fmtVN(d) : d.split('-').reverse().join('/')
+}
