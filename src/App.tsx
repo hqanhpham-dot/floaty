@@ -6,6 +6,7 @@ import { VALUE_EVENTS } from './domain/events'
 import { load, save, wipe, emptySaved, type Saved } from './domain/store'
 import { sampleLoans, sampleOffers, sampleProfile } from './domain/samples'
 import type { AppEvent, EventName, Loan, Offer, Profile } from './domain/types'
+import { suggestLang } from './ui/lang'
 import { OfflineBar, Tabs } from './ui/parts'
 import { Dashboard } from './screens/Dashboard'
 import { NewLoan, PhotoRead } from './screens/NewLoan'
@@ -296,10 +297,12 @@ export default function App() {
   )
 }
 
-/** Đường dẫn #/mau: thêm dữ liệu mẫu rồi về tổng quan, để chia sẻ bản demo. */
+/** Đường dẫn #/mau: thêm dữ liệu mẫu rồi về tổng quan, để chia sẻ bản demo.
+ * Các màn có dữ liệu mẫu viết bằng tiếng Anh, nên menu cũng theo tiếng Anh; trang đầu vẫn mặc định tiếng Việt. */
 function LoadSamples() {
   const { loadSamples } = useStore()
   useEffect(() => {
+    suggestLang('en')
     loadSamples()
     window.location.replace('#/')
   }, [loadSamples])
