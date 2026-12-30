@@ -79,7 +79,7 @@ npm ci
 npm run dev          # http://localhost:5173
 ```
 
-Add `?hom-nay=2026-12-10` to the URL to fix the date for a demo. `#/mau` loads the sample data.
+Add `?hom-nay=2026-12-10` to the URL to fix the date for a demo. `#/mau` loads the sample data and opens in English unless the visitor has already picked a language.
 
 To try AI locally: `npx vercel dev` with `GEMINI_API_KEY` in `.env.local` (never commit this file).
 

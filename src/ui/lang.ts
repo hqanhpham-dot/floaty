@@ -19,6 +19,17 @@ function read(): Lang {
   }
 }
 
+/** Đặt ngôn ngữ khi người xem chưa từng tự chọn; lựa chọn đã lưu thì giữ nguyên. */
+export function suggestLang(lang: Lang) {
+  try {
+    if (memory || localStorage.getItem(KEY)) return
+    localStorage.setItem(KEY, lang)
+  } catch {
+    memory = lang
+  }
+  subs.forEach((cb) => cb())
+}
+
 export function useLang(): [Lang, () => void] {
   const lang = useSyncExternalStore(
     (cb) => {

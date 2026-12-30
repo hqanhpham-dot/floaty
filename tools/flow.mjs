@@ -270,6 +270,18 @@ ok(d.loans.some((l) => l.id === car.id), 'hoàn tác khôi phục khoản vay')
   await ap.close()
 }
 
+// 9b2. Link chia sẻ #/mau: nội dung mẫu bằng tiếng Anh nên menu cũng tiếng Anh, trừ khi người xem đã tự chọn tiếng Việt
+{
+  const np = await page(390, 844, false, null)
+  await go(np, '#/mau')
+  ok(await seen(np, 'nav a:has-text("Overview")'), 'link mẫu: người mới thấy menu tiếng Anh')
+  await np.close()
+  const vp = await page(390, 844, false, 'vi')
+  await go(vp, '#/mau')
+  ok(await seen(vp, 'nav a:has-text("Tổng quan")'), 'link mẫu: giữ tiếng Việt nếu người xem đã chọn')
+  await vp.close()
+}
+
 // 9c. Kiểm tra hằng tháng và đi thử với dữ liệu mẫu
 {
   const cp = await page(390, 844)
